@@ -1,0 +1,212 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+<style>
+html,body{background:#0d0b0a}
+.view{position:absolute;inset:0;overflow:hidden;background:#15110f;perspective:820px;perspective-origin:50% 50%}
+.world{position:absolute;left:50%;top:50%;transform-style:preserve-3d}
+.pl{position:absolute;left:0;top:0;backface-visibility:visible}
+.pl .lt{position:absolute;inset:0}
+.glowb{position:absolute;left:0;top:0;border-radius:50%;pointer-events:none}
+.post{position:absolute;inset:0;pointer-events:none}
+.vig{background:radial-gradient(120% 85% at 50% 48%,transparent 55%,rgba(0,0,0,.55))}
+.grain{background:url(grain.png);opacity:.07;mix-blend-mode:overlay}
+.dark{background:#000}
+.scrim{position:absolute;left:0;right:0;top:0;height:820px;background:linear-gradient(rgba(10,8,7,.82),rgba(10,8,7,.55) 55%,transparent)}
+.scrimb{position:absolute;left:0;right:0;bottom:0;height:760px;background:linear-gradient(transparent,rgba(10,8,7,.75) 55%,rgba(10,8,7,.85))}
+.logo{left:84px;top:150px;width:220px}
+.bars{left:84px;right:84px;top:112px;display:flex;gap:10px}
+.bars i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+.bars u{display:block;height:100%;width:0;background:#D9C29A}
+.txt{left:84px;right:84px;top:300px}
+.gk{font-weight:600;font-size:26px;letter-spacing:.34em;text-transform:uppercase;color:#D9C29A}
+.gh{font-weight:700;font-size:74px;line-height:1.1;text-transform:uppercase;letter-spacing:.01em;color:#F7F1E8;margin-top:22px}
+.gold{color:#D9C29A}
+.num{display:flex;align-items:center;gap:20px}
+.num em{font-style:normal;font-weight:500;font-size:64px;color:#D9C29A;letter-spacing:.02em}
+.num span{font-weight:600;font-size:24px;letter-spacing:.3em;text-transform:uppercase;color:#E09A8A;border:1.5px solid rgba(224,154,138,.6);padding:8px 16px;border-radius:999px}
+.ln{position:relative;display:inline-block}
+.strike{position:absolute;left:-4px;top:54%;height:6px;border-radius:3px;background:#D98A7A;width:0}
+.fix{left:84px;right:84px;top:1380px;background:rgba(20,16,14,.6);backdrop-filter:blur(14px);border:1.5px solid rgba(217,194,154,.35);border-radius:28px;padding:34px 42px}
+.fix b{display:block;font-weight:600;font-size:24px;letter-spacing:.3em;text-transform:uppercase;color:#D9C29A;margin-bottom:14px}
+.fix p{font-weight:600;font-size:42px;line-height:1.32;color:#F7F1E8}
+.cta{left:84px;top:1430px;display:inline-flex;align-items:center;gap:20px;background:#D9C29A;color:#1E1712;font-weight:700;font-size:40px;border-radius:999px;padding:30px 50px;letter-spacing:.02em}
+.city{left:84px;top:1580px;font-weight:600;font-size:26px;letter-spacing:.3em;text-transform:uppercase;color:rgba(247,241,232,.7)}
+.tag3d{position:absolute;left:0;top:0;font-weight:700;font-size:40px;color:#1E1712;background:#D9C29A;padding:10px 26px;border-radius:999px;white-space:nowrap}
+</style></head><body>
+<div class="view" id="view"><div class="world" id="world"></div></div>
+<div class="post" id="dust"></div><div class="post vig"></div>
+<div class="post grain" id="grain"></div>
+<div class="scrim" id="scrim"></div><div class="scrimb" id="scrimb"></div>
+<div class="abs bars"><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i></div>
+<img class="abs logo" src="logo_w.svg">
+<div class="abs txt" id="hook"><div class="gk">PartnerZ · кухни на заказ</div><div class="gh">3 ошибки, которые испортят даже <span class="gold">дорогую</span> кухню</div></div>
+<div class="abs txt" id="t1"><div class="num"><em>01</em><span>Ошибка</span></div><div class="gh"><span class="ln">Розеток меньше,<i class="strike"></i></span><br><span class="ln">чем техники<i class="strike"></i></span></div></div>
+<div class="abs txt" id="t2"><div class="num"><em>02</em><span>Ошибка</span></div><div class="gh"><span class="ln">Экономия<i class="strike"></i></span><br><span class="ln">на фурнитуре<i class="strike"></i></span></div></div>
+<div class="abs txt" id="t3"><div class="num"><em>03</em><span>Ошибка</span></div><div class="gh"><span class="ln">Тесная<i class="strike"></i></span><br><span class="ln">рабочая зона<i class="strike"></i></span></div></div>
+<div class="abs txt" id="end"><div class="gk">PartnerZ · с 2008 года</div><div class="gh">Кухня, в которой продумана <span class="gold">каждая деталь</span></div></div>
+<div class="abs fix" id="f1"><b>Как правильно</b><p>Посчитайте всю технику и добавьте 2–3 розетки про запас</p></div>
+<div class="abs fix" id="f2"><b>Как правильно</b><p>Петли и направляющие работают каждый день — на них не экономят</p></div>
+<div class="abs fix" id="f3"><b>Как правильно</b><p>Между мойкой и плитой — от 60 см свободной столешницы</p></div>
+<div class="abs cta" id="cta">Обсудить проект в Direct <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#1E1712" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+<div class="abs city" id="city">Астана · Алматы</div>
+<div class="post dark" id="dark"></div>
+<script src="common.js"></script>
+<script>
+window.DURATION=32;
+const world=$('#world');
+const TX={
+ marble:'url(marble.jpg) center/600px',walnut:'url(walnut.jpg) center/500px',graphite:'url(graphite.jpg) center/300px',
+ plaster:'url(plaster.jpg) center/700px',oak:'url(oak_herring.jpg) 0 0/360px',brass:'linear-gradient(135deg,#8C6A3C,#E7CE9A 45%,#9C7745 70%,#D9BC84)',
+ glass:'linear-gradient(160deg,#2a2a2c,#0b0b0c 60%,#1c1c1e)',black:'linear-gradient(#141414,#0a0a0a)'};
+// plane: centered, transform string
+function plane(par,w,h,tf,bg,light=''){const d=document.createElement('div');d.className='pl';d.style.cssText=`width:${w}px;height:${h}px;margin-left:${-w/2}px;margin-top:${-h/2}px;background:${bg};transform:${tf}`;
+ if(light)d.innerHTML=`<div class="lt" style="background:${light}"></div>`;par.appendChild(d);return d}
+function bx(par,w,h,d,tex,pos,shade){const g=box(par,w,h,d,tex,{shade:shade||[0,.3,.22,.12,0,.45]});g.style.transform=T3(...pos);return g}
+// ---- ROOM (1 m = 200 px). floor y=300, ceiling y=-260, back wall z=-700
+const FY=300,CY=-260,BZ=-700,XL=-800,XR=800,ZF=1300;
+const cullers=[]; // {el, pts:[[x,y,z]...]}
+for(let z=BZ;z<ZF;z+=100){
+ for(let xi=0;xi<4;xi++){const x0=XL+xi*400;
+ const f=plane(world,404,104,`translate3d(${x0+200}px,${FY}px,${z+50}px) rotateX(90deg)`,TX.oak.replace('0 0',`${-xi*400}px ${-(z-BZ)}px`),`linear-gradient(90deg,rgba(0,0,0,${[.35,.1,0,.1][xi]}),rgba(0,0,0,${[.1,0,.1,.3][xi]}))`);
+ cullers.push({el:f,pts:[[x0,FY,z],[x0+400,FY,z],[x0,FY,z+100],[x0+400,FY,z+100]]});
+ const c=plane(world,404,104,`translate3d(${x0+200}px,${CY}px,${z+50}px) rotateX(90deg)`,TX.plaster,'rgba(0,0,0,.22)');
+ cullers.push({el:c,pts:[[x0,CY,z],[x0+400,CY,z],[x0,CY,z+100],[x0+400,CY,z+100]]});}
+ // left wall (window between z -620..-80)
+ const lw=plane(world,104,FY-CY,`translate3d(${XL}px,${(FY+CY)/2}px,${z+50}px) rotateY(90deg)`,TX.plaster,'linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.35))');
+ cullers.push({el:lw,pts:[[XL,FY,z],[XL,CY,z],[XL,FY,z+100],[XL,CY,z+100]]});
+ if(z>=-600&&z<-100){lw.style.background='transparent';lw.firstChild.style.background='transparent';}
+ const rw=plane(world,104,FY-CY,`translate3d(${XR}px,${(FY+CY)/2}px,${z+50}px) rotateY(-90deg)`,`repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 4px,transparent 4px 34px),${TX.walnut}`,'linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.5))');
+ cullers.push({el:rw,pts:[[XR,FY,z],[XR,CY,z],[XR,FY,z+100],[XR,CY,z+100]]});
+}
+// window: sky + frame
+plane(world,520,440,`translate3d(${XL-6}px,20px,-350px) rotateY(90deg)`,'url(window.jpg) center/cover');
+for(const zz of [-610,-350,-90]) bx(world,10,450,14,TX.black,[XL+4,20,zz]);
+for(const yy of [-200,240]) bx(world,10,14,530,TX.black,[XL+4,yy,-350]);
+plane(world,10,180,`translate3d(${XL+2}px,-110px,-350px) rotateY(90deg)`,'transparent'); // spacer
+// back wall
+plane(world,XR-XL,FY-CY,`translate3d(0,${(FY+CY)/2}px,${BZ}px)`,TX.plaster,'linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.1) 40%,rgba(0,0,0,.35))');
+// ---- KITCHEN RUN
+const TOPY=120; // base top
+// tall walnut columns
+for(const sx of [-1,1]){const cx=sx*520;bx(world,240,480,130,TX.walnut,[cx,FY-240,BZ+66]);
+ plane(world,2,470,`translate3d(${cx}px,${FY-240}px,${BZ+132}px)`,'rgba(0,0,0,.5)');}
+// oven (left col) + fridge seams (right)
+plane(world,200,130,`translate3d(-520px,0px,${BZ+132}px)`,TX.glass,'linear-gradient(160deg,rgba(255,255,255,.12),transparent 40%)');
+plane(world,180,4,`translate3d(-520px,-80px,${BZ+133}px)`,TX.brass);
+plane(world,4,140,`translate3d(${520-100}px,${FY-240}px,${BZ+133}px)`,TX.brass);
+// base cabinets graphite with brass handle lines
+bx(world,800,180,130,TX.graphite,[0,FY-90,BZ+66]);
+for(let i=0;i<4;i++){const x=-300+i*200;plane(world,2,176,`translate3d(${x+100}px,${FY-90}px,${BZ+132}px)`,'rgba(0,0,0,.6)');plane(world,150,4,`translate3d(${x}px,${TOPY+16}px,${BZ+132}px)`,TX.brass);plane(world,196,2,`translate3d(${x}px,${FY-90}px,${BZ+132}px)`,'rgba(0,0,0,.6)');}
+// plinth shadow
+plane(world,800,10,`translate3d(0,${FY-5}px,${BZ+128}px)`,'rgba(0,0,0,.7)');
+// countertop marble
+bx(world,810,12,140,TX.marble,[0,TOPY-6,BZ+70],[0,.2,.1,.1,0,.4]);
+// backsplash marble slab
+plane(world,800,300,`translate3d(0,${TOPY-12-150}px,${BZ+1}px)`,TX.marble,'linear-gradient(rgba(0,0,0,.1),transparent 40%,rgba(0,0,0,.08))');
+// floating walnut shelf + LED
+bx(world,760,10,46,TX.walnut,[0,-70,BZ+24]);
+const ledShelf=plane(world,740,3,`translate3d(0,-64px,${BZ+40}px) rotateX(90deg)`,'#FFE4B8');
+const shelfGlow=plane(world,800,240,`translate3d(0,40px,${BZ+2}px)`,'radial-gradient(60% 70% at 50% 0%,rgba(255,206,150,.55),transparent 70%)');
+// decor on shelf
+bx(world,40,60,30,'linear-gradient(#e9e2d6,#cfc6b8)',[-250,-105,BZ+24]);bx(world,30,40,30,'linear-gradient(#3b3532,#211d1b)',[-200,-95,BZ+24]);bx(world,90,24,30,TX.walnut,[220,-87,BZ+24]);
+// sink (undermount, dark inset) + brass faucet
+plane(world,170,100,`translate3d(-200px,${TOPY-12.5}px,${BZ+76}px) rotateX(90deg)`,'linear-gradient(#2b2b2b,#1a1a1a)');
+bx(world,8,70,8,TX.brass,[-200,TOPY-48,BZ+24]);bx(world,8,8,60,TX.brass,[-200,TOPY-82,BZ+50]);
+// cooktop flush black glass
+plane(world,200,110,`translate3d(190px,${TOPY-12.5}px,${BZ+76}px) rotateX(90deg)`,`radial-gradient(circle at 25% 30%,transparent 26px,rgba(255,255,255,.18) 27px,transparent 29px),radial-gradient(circle at 75% 30%,transparent 20px,rgba(255,255,255,.18) 21px,transparent 23px),radial-gradient(circle at 25% 75%,transparent 20px,rgba(255,255,255,.18) 21px,transparent 23px),radial-gradient(circle at 75% 75%,transparent 26px,rgba(255,255,255,.18) 27px,transparent 29px),${TX.glass}`);
+// outlets on backsplash (hidden until mistake 1)
+const outs=[];[-330,-90,-40,60,330].forEach(x=>{const o=bx(world,34,34,4,'linear-gradient(#1b1b1b,#0e0e0e)',[x,TOPY-60,BZ+3]);o.faces[0].insertAdjacentHTML('beforeend','<div style="position:absolute;inset:6px;border-radius:4px;border:2px solid #C9A86E"></div>');outs.push({o,x})});
+// ---- ISLAND marble waterfall
+const IZ=-250,IW=540,ID=210,IH=184;
+bx(world,IW-24,IH-12,ID-20,TX.graphite,[0,FY-(IH-12)/2,IZ]);
+bx(world,IW,12,ID,TX.marble,[0,FY-IH+6,IZ],[0,.2,.1,.1,0,.4]);
+for(const sx of [-1,1])bx(world,12,IH,ID,TX.marble,[sx*(IW/2-6),FY-IH/2,IZ],[0,.2,.08,.08,0,.4]);
+// island front drawers (camera side z = IZ+ID/2-10)
+const IF=IZ+(ID-20)/2;
+for(let i=0;i<3;i++){const y=FY-IH+12+ (IH-12)/3*i;plane(world,IW-26,2,`translate3d(0,${y+1}px,${IF+1}px)`,'rgba(0,0,0,.6)');}
+plane(world,2,IH-12,`translate3d(${-IW/6}px,${FY-(IH-12)/2}px,${IF+1}px)`,'rgba(0,0,0,.6)');
+// sliding drawer (right, top row)
+const drw=grp(world);const DW=IW/2-30,DH=(IH-12)/3-4;
+box(drw,DW,DH,10,TX.graphite).style.transform=T3(0,0,0);
+const tray=box(drw,DW-20,DH-14,170,TX.walnut);tray.style.transform=T3(0,4,-90);
+plane(drw,DW-24,166,`translate3d(0,${-DH/2+10}px,-90px) rotateX(90deg)`,`repeating-linear-gradient(90deg,rgba(40,25,15,.9) 0 4px,transparent 4px 52px),linear-gradient(#6a4a32,#523825)`);
+plane(drw,140,4,`translate3d(0,${-DH/2+10}px,6px)`,TX.brass);
+const DX=IW/4-10,DY=FY-IH+12+DH/2+2;
+// brass handle lines for other drawers
+for(let i=0;i<3;i++)plane(world,140,4,`translate3d(${-IW/4+10}px,${FY-IH+22+(IH-12)/3*i}px,${IF+2}px)`,TX.brass);
+for(let i=1;i<3;i++)plane(world,140,4,`translate3d(${DX}px,${FY-IH+22+(IH-12)/3*i}px,${IF+2}px)`,TX.brass);
+// shadow under island
+plane(world,IW+60,ID+60,`translate3d(0,${FY-1}px,${IZ}px) rotateX(90deg)`,'radial-gradient(closest-side,rgba(0,0,0,.55),transparent)');
+// bar stools (2), left part
+const stools=[];for(const x of [-190,-60]){const g=grp(world);bx(g,64,10,64,TX.walnut,[0,0,0]);for(const [a,b] of [[-26,-26],[26,-26],[-26,26],[26,26]])bx(g,4,150,4,TX.brass,[a,80,b]);bx(g,60,4,4,TX.brass,[0,110,26]);
+ g.style.transform=T3(x,FY-155,IZ+ID/2+60);stools.push(g)}
+// pendants
+const pend=[];for(const x of [-160,160]){bx(world,2,190,2,TX.black,[x,CY+95,IZ]);
+ const gb=document.createElement('div');gb.className='pl';gb.style.cssText='width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fffaf0,#ffe2b0 35%,rgba(240,190,120,.9) 62%,rgba(160,110,60,.9) 100%);box-shadow:0 0 40px 14px rgba(255,210,150,.55)';world.appendChild(gb);
+ const gl=document.createElement('div');gl.className='pl';gl.style.cssText='width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,214,160,.55),rgba(255,190,120,.18) 45%,transparent 72%)';world.appendChild(gl);
+ const pool=plane(world,300,220,`translate3d(${x}px,${FY-IH-0.5}px,${IZ}px) rotateX(90deg)`,'radial-gradient(closest-side,rgba(255,220,170,.5),transparent)');
+ pend.push({x,gl,gb,pool})}
+// ceiling cove LED lines + spots
+const cove=[];for(const [w,tf] of [[1560,`translate3d(0,${CY+2}px,${BZ+30}px) rotateX(90deg)`],[1900,`translate3d(${XL+30}px,${CY+2}px,300px) rotateX(90deg) rotateZ(90deg)`],[1900,`translate3d(${XR-30}px,${CY+2}px,300px) rotateX(90deg) rotateZ(90deg)`]])cove.push(plane(world,w,6,tf,'#FFE7C4'));
+const coveGlow=plane(world,1600,300,`translate3d(0,${CY+150}px,${BZ+2}px)`,'linear-gradient(rgba(255,214,160,.55),transparent)');
+// sun beams + floor light patch
+const beams=[];for(const [z,w] of [[-480,140],[-260,110]]){beams.push(plane(world,w,900,`translate3d(${XL+380}px,60px,${z}px) rotateY(90deg) rotateX(0deg) rotateZ(-38deg) translateZ(0)`,'linear-gradient(rgba(255,226,180,.0),rgba(255,226,180,.16) 40%,rgba(255,226,180,0))'))}
+const patch=plane(world,520,500,`translate3d(${XL+330}px,${FY-1}px,-330px) rotateX(90deg)`,'radial-gradient(closest-side,rgba(255,224,170,.42),transparent)');
+// dimension on countertop
+const dim=grp(world);const dbar=plane(dim,1,5,'',TX.brass);const dt1=plane(dim,4,26,'',TX.brass),dt2=plane(dim,4,26,'',TX.brass);
+const tag=document.createElement('div');tag.className='tag3d';tag.textContent='от 60 см';world.appendChild(tag);
+
+// ---- camera
+function cam(t){const K=[
+ // t, x, y, z, yaw, pitch
+ [0, 0,170,820, 0,8],[4.2,0,-40,470,0,4],
+ [5.2,-60,-10,80,4,-1],[10.6,40,-10,10,-4,-1],
+ [11.6,330,60,170,-28,-9],[17.6,290,60,140,-20,-9],
+ [18.6,-30,-225,-70,0,-40],[24.6,0,-225,-90,0,-42],
+ [25.6,-230,-40,560,-10,4],[32,230,-40,520,10,4]];
+ let i=0;while(i<K.length-1&&t>K[i+1][0])i++;const a=K[i],b=K[Math.min(i+1,K.length-1)];const x=a===b?1:eio(prog(t,a[0],b[0]));
+ const v=a.map((q,j)=>lerp(q,b[j],x));
+ // gimbal sway
+ v[1]+=Math.sin(t*.9)*3;v[4]+=Math.sin(t*.6)*.6;v[5]+=Math.sin(t*.75)*.4;return v}
+const PER=820;
+function viewZ(p,c){const yw=c[4]*Math.PI/180,pt=c[5]*Math.PI/180;let x=p[0]-c[1],y=p[1]-c[2],z=p[2]-c[3];
+ let x1=x*Math.cos(yw)+z*Math.sin(yw),z1=-x*Math.sin(yw)+z*Math.cos(yw);let y2=y*Math.cos(pt)-z1*Math.sin(pt),z2=y*Math.sin(pt)+z1*Math.cos(pt);return -z2}
+window.render=function(t){
+ const c=cam(t);
+ world.style.transform=`translateZ(${PER}px) rotateX(${c[5]}deg) rotateY(${c[4]}deg) translate3d(${-c[1]}px,${-c[2]}px,${-c[3]}px)`;
+ for(const k of cullers){let mn=1e9;for(const p of k.pts)mn=Math.min(mn,viewZ(p,c));k.el.style.display=mn<12?'none':''}
+ stools.forEach(s=>s.style.display=(t>18.2&&t<25.2)?'none':'');
+ const bb=`rotateY(${-c[4]}deg) rotateX(${-c[5]}deg)`;
+ // lights on sequence
+ const L1=eo(prog(t,.4,1.6)),L2=eo(prog(t,1.2,2.4)),L3=eo(prog(t,2.0,3.2));
+ $('#dark').style.opacity=lerp(1,0,eo(prog(t,0,1.0)))*0.9;
+ cove.forEach(e=>{e.style.opacity=L1;e.style.boxShadow=`0 0 30px 8px rgba(255,214,160,${.7*L1})`});coveGlow.style.opacity=L1*.8;
+ pend.forEach((p,i)=>{const l=eo(prog(t,1.2+i*.25,2.0+i*.25));p.gl.style.transform=`translate3d(${p.x}px,${CY+232}px,${IZ}px) ${bb}`;p.gb.style.transform=`translate3d(${p.x}px,${CY+232}px,${IZ}px) ${bb}`;p.gl.style.opacity=l;p.gb.style.filter=`brightness(${.35+.65*l})`;p.pool.style.opacity=l});
+ ledShelf.style.opacity=L3;ledShelf.style.boxShadow=`0 0 24px 8px rgba(255,206,150,${.8*L3})`;shelfGlow.style.opacity=L3;
+ const sun=.75+.25*Math.sin(t*.4);beams.forEach(b=>b.style.opacity=sun);patch.style.opacity=sun;
+ // outlets pop
+ outs.forEach(({o,x},j)=>{const q=prog(t,6.6+j*.22,7.1+j*.22);const s=q<=0?.001:back(q);o.style.transform=T3(x,TOPY-60,BZ+3)+` scale(${s})`;o.style.opacity=q>0?1:0;
+   {const g=1-prog(t,7.2+j*.22,8.4+j*.22);o.faces[0].style.boxShadow=q>0&&g>0?`0 0 ${36*g}px ${10*g}px rgba(217,194,154,${.9*g})`:'none'}});
+ // drawer slide (soft close)
+ const o=eio(prog(t,13.0,14.3))*(1-eo(prog(t,15.6,17.2)));drw.style.transform=T3(DX,DY,IF+5+o*150);
+ // dimension
+ const dq=eio(prog(t,20.0,21.2)),x1=-112,x2=88,len=(x2-x1)*dq,yy=TOPY-13,zz=BZ+120;
+ dim.style.opacity=t>19.9&&t<25.2?1:0;
+ dbar.style.transform=`translate3d(${x1+len/2}px,${yy}px,${zz}px) rotateX(90deg) scaleX(${Math.max(len,1)})`;
+ dt1.style.transform=`translate3d(${x1}px,${yy}px,${zz}px) rotateX(90deg)`;dt2.style.transform=`translate3d(${x1+len}px,${yy}px,${zz}px) rotateX(90deg)`;
+ tag.style.transform=`translate3d(${(x1+x2)/2-100}px,${yy-60}px,${zz}px) ${bb} scale(${back(prog(t,21.1,21.6))})`;tag.style.opacity=t<25.2?prog(t,21.1,21.3):0;
+ // dust
+ if(!window._dust){window._dust=[];const D=$('#dust');for(let i=0;i<46;i++){const e=document.createElement('div');const sz=3+(i*7)%9;e.style.cssText=`position:absolute;width:${sz}px;height:${sz}px;border-radius:50%;background:rgba(255,236,200,.55);filter:blur(${(i%3)}px)`;D.appendChild(e);window._dust.push({e,x:(i*277)%1080,y:(i*523)%1920,sp:.3+(i%5)*.15,ph:i})}}
+ window._dust.forEach(d=>{d.e.style.transform=`translate(${(d.x+Math.sin(t*d.sp+d.ph)*40-c[4]*18+2000)%1080}px,${(d.y-t*22*d.sp+3840)%1920}px)`;d.e.style.opacity=(.35+.35*Math.sin(t*1.7+d.ph))*(1-$('#dark').style.opacity)});
+ // grain jitter
+ $('#grain').style.backgroundPosition=`${(t*977)%256}px ${(t*613)%256}px`;
+ // texts
+ const us=document.querySelectorAll('.bars u');[[0,4.6],[4.6,11.4],[11.4,18.4],[18.4,25.4],[25.4,32]].forEach(([a,b],i)=>us[i].style.width=prog(t,a,b)*100+'%');
+ appear($('#hook'),t,1.4,4.4,40,.7);
+ [['#t1','#f1',4.8],['#t2','#f2',11.8],['#t3','#f3',18.8]].forEach(([ti,fi,a])=>{appear($(ti),t,a,a+6.3,40,.6);
+   $(ti).querySelectorAll('.strike').forEach((s,j)=>s.style.width=eio(prog(t,a+1.5+j*.25,a+1.9+j*.25))*104+'%');
+   appear($(fi),t,a+2.4,a+6.3,50,.6);});
+ appear($('#end'),t,26.0,null,40,.7);appear($('#cta'),t,27.0,null,30,.6);appear($('#city'),t,27.5,null,20,.6);
+};
+render(0);
+</script></body></html>
