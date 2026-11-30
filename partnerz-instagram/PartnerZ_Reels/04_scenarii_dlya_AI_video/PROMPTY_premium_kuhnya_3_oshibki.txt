@@ -1,0 +1,171 @@
+PartnerZ — РИЛС «3 ОШИБКИ, КОТОРЫЕ ИСПОРТЯТ ДАЖЕ ДОРОГУЮ КУХНЮ»
+Премиум-интерьер, гиперреализм. 5 сцен по 10 секунд = 50 секунд.
+(Если нужно короче, сцену 1 или 5 можно обрезать до 5 секунд.)
+
+═══════════════════════════════════════════════════════════
+КАК ГЕНЕРИРОВАТЬ, ЧТОБЫ БЫЛО КРАСИВО И ОДИНАКОВО
+═══════════════════════════════════════════════════════════
+1. Сначала делаете КАДР-КАРТИНКУ по «Image prompt»
+   (Midjourney, Flux, Ideogram, Leonardo — где удобно). Формат 9:16.
+2. Лучшую картинку загружаете в видеогенератор как первый кадр
+   (Kling: «Image to Video», Runway, Hailuo, Veo) и вставляете «Video prompt».
+   Длина 10 секунд, формат 9:16, максимальное качество (Kling — режим Professional).
+3. Negative prompt вставляйте в поле «Negative prompt», если оно есть.
+4. Не просите генератор писать текст или логотип: он искажает буквы.
+   Текст и логотип наложите потом в CapCut или пришлите видео мне,
+   и я сделаю титры в фирменном стиле.
+5. Генерируйте 2–4 варианта каждой сцены и берите лучший.
+
+Чтобы кухня была ОДНОЙ И ТОЙ ЖЕ во всех сценах, в каждом промпте уже есть
+одинаковое описание интерьера («ДНК кухни»). Не меняйте его.
+В Midjourney ещё лучше: после первой картинки добавляйте к остальным
+--sref [ссылка на первую картинку].
+
+ДНК КУХНИ (уже вставлено в промпты ниже):
+luxury modern kitchen in a penthouse with a 4.5-meter double-height ceiling,
+floor-to-ceiling windows with a city skyline view, large kitchen island with
+book-matched Calacatta marble waterfall edges, handleless matte graphite cabinet
+fronts with thin brushed brass details, floor-to-ceiling smoked walnut tall units
+with integrated appliances, fluted walnut wall panels, full-height Calacatta marble
+backsplash slab, wide-plank light oak floor, recessed warm LED cove lighting,
+sculptural brass pendant lights above the island
+
+ОБЩИЙ NEGATIVE PROMPT (для всех сцен):
+low ceiling, cramped room, cheap furniture, plastic, laminate, glossy cheap
+surfaces, clutter, distorted geometry, warped lines, melting objects, extra
+fingers, deformed hands, text, letters, watermark, logo, blurry, low resolution,
+oversaturated, cartoon, CGI look, flickering
+
+
+═══════════════════════════════════════════════════════════
+СЦЕНА 1 · 0–10 с · ВХОД: «ВАУ-ЭФФЕКТ»
+═══════════════════════════════════════════════════════════
+Текст на экране: «3 ошибки, которые испортят даже дорогую кухню»
+
+IMAGE PROMPT:
+Ultra-photorealistic interior photography, wide shot from the entrance of a
+luxury modern kitchen in a penthouse with a 4.5-meter double-height ceiling,
+floor-to-ceiling windows with a city skyline view at blue hour, large kitchen
+island with book-matched Calacatta marble waterfall edges, handleless matte
+graphite cabinet fronts with thin brushed brass details, floor-to-ceiling smoked
+walnut tall units with integrated appliances, fluted walnut wall panels,
+full-height Calacatta marble backsplash slab, wide-plank light oak floor,
+recessed warm LED cove lighting, sculptural brass pendant lights above the
+island, lights off, moody dim atmosphere, architectural digest style,
+shot on Sony A7R V 16mm, symmetrical composition, 8k --ar 9:16 --style raw
+
+VIDEO PROMPT:
+Slow cinematic gimbal dolly forward from the doorway into the dark kitchen.
+As the camera moves, warm LED cove lights in the ceiling turn on one by one,
+then the brass pendant lights above the island softly glow, then the LED strip
+under the floating shelf lights up the marble. Reflections slide across the
+marble and the polished oak floor. Smooth, steady, luxurious, real estate
+showcase film, no people, 10 seconds.
+
+
+═══════════════════════════════════════════════════════════
+СЦЕНА 2 · 10–20 с · ОШИБКА 01: «РОЗЕТОК МЕНЬШЕ, ЧЕМ ТЕХНИКИ»
+═══════════════════════════════════════════════════════════
+Текст: «01 · Розеток меньше, чем техники»
+Через 4–5 секунд: «Как правильно: посчитайте всю технику
+и добавьте 2–3 розетки про запас»
+
+IMAGE PROMPT:
+Ultra-photorealistic close-up of a Calacatta marble kitchen countertop in a
+luxury penthouse kitchen with handleless matte graphite fronts and brushed brass
+details, an espresso machine and a toaster on the counter, a clean integrated
+pop-up power socket tower in brushed brass flush with the marble surface,
+full-height marble backsplash with a hidden LED strip, warm evening light from
+floor-to-ceiling windows, shallow depth of field, editorial interior
+photography, 85mm lens, 8k --ar 9:16 --style raw
+
+VIDEO PROMPT:
+Slow macro tracking shot along the marble countertop. A brushed brass pop-up
+power socket smoothly rises out of the marble surface. A hand gently plugs in
+the espresso machine, the machine lights up and steam rises in warm backlight.
+Camera slowly pushes in, shallow depth of field, elegant and calm, premium
+commercial look, 10 seconds.
+
+
+═══════════════════════════════════════════════════════════
+СЦЕНА 3 · 20–30 с · ОШИБКА 02: «ЭКОНОМИЯ НА ФУРНИТУРЕ»
+═══════════════════════════════════════════════════════════
+Текст: «02 · Экономия на фурнитуре»
+Через 4–5 секунд: «Как правильно: петли и направляющие работают
+каждый день — на них не экономят»
+
+IMAGE PROMPT:
+Ultra-photorealistic close-up of a wide handleless matte graphite drawer in a
+Calacatta marble kitchen island, the drawer is open and lined with smoked walnut,
+neatly organized with walnut dividers, premium cutlery and ceramic plates,
+precise soft-close metal runners visible on the side, thin brushed brass edge
+detail, warm pendant light from above, luxury penthouse kitchen with a
+4.5-meter ceiling softly blurred in the background, 50mm lens, 8k
+--ar 9:16 --style raw
+
+VIDEO PROMPT:
+A hand lightly pushes the wide drawer. The drawer glides smoothly and slows down
+by itself at the end, closing silently with a soft-close motion. Then a
+handleless door next to it opens with a gentle push-to-open movement. Slow
+motion, camera static then slow push-in, satisfying precise mechanics, warm
+light, premium furniture commercial, 10 seconds.
+
+
+═══════════════════════════════════════════════════════════
+СЦЕНА 4 · 30–40 с · ОШИБКА 03: «ТЕСНАЯ РАБОЧАЯ ЗОНА»
+═══════════════════════════════════════════════════════════
+Текст: «03 · Тесная рабочая зона»
+Через 4–5 секунд: «Как правильно: между мойкой и плитой —
+от 60 см свободной столешницы»
+
+IMAGE PROMPT:
+Ultra-photorealistic top-down overhead view of a long Calacatta marble kitchen
+countertop: an undermount sink with a brushed brass faucet on the left, a flush
+black glass induction hob on the right, and a generous free working area in
+between with a walnut cutting board, fresh vegetables and a chef's knife,
+handleless matte graphite fronts, luxury penthouse kitchen, soft warm daylight,
+food styling, editorial photography, 8k --ar 9:16 --style raw
+
+VIDEO PROMPT:
+Slow overhead camera rotation above the marble countertop. Hands chop fresh
+vegetables on the walnut board in the spacious working area between the sink and
+the induction hob, then slide them into a pan on the hob. Calm, precise,
+cinematic food commercial, soft daylight, smooth rotation, 10 seconds.
+
+
+═══════════════════════════════════════════════════════════
+СЦЕНА 5 · 40–50 с · ФИНАЛ
+═══════════════════════════════════════════════════════════
+Текст: «Кухня, в которой продумана каждая деталь»
+Потом логотип PartnerZ + «Обсудить проект в Direct · Астана · Алматы»
+
+IMAGE PROMPT:
+Ultra-photorealistic wide shot of a luxury modern kitchen in a penthouse with a
+4.5-meter double-height ceiling at golden hour, floor-to-ceiling windows with a
+city skyline and sunset, large kitchen island with book-matched Calacatta marble
+waterfall edges, handleless matte graphite fronts with brushed brass details,
+floor-to-ceiling smoked walnut tall units, fluted walnut wall panels, wide-plank
+light oak floor, glowing sculptural brass pendant lights, warm LED cove lighting,
+three walnut bar stools, architectural digest cover, 24mm lens, 8k
+--ar 9:16 --style raw
+
+VIDEO PROMPT:
+Slow cinematic orbit around the marble island while the sunset light turns into
+evening: the city lights outside the windows switch on, the pendants glow warmer,
+the camera rises up slowly to reveal the full double-height space. Elegant,
+dreamy, luxury real estate film ending shot, no people, 10 seconds.
+
+
+═══════════════════════════════════════════════════════════
+МУЗЫКА И МОНТАЖ
+═══════════════════════════════════════════════════════════
+• Музыка: спокойный deep house / lounge, или трендовый «luxury» трек
+  из библиотеки Instagram.
+• Склейки между сценами: плавное затемнение 0,3 с или переход «наплыв».
+• Текст: белый, крупный, по центру верхней части кадра,
+  ключевое слово — золотым (#D9C29A).
+• Нижние ~25% кадра закрывает интерфейс Instagram, текст туда не ставить.
+
+Важно: видео сгенерировано AI, поэтому не подписывайте его как
+«наш проект». Подходящая подпись: «Кухня, какую мы можем сделать для вас».
+Ваши реальные объекты добавляйте отдельными рилсами — им доверяют больше.
