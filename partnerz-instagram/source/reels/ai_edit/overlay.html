@@ -1,0 +1,65 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"><style>
+html,body{background:#0d0b0a}
+.view{position:absolute;inset:0;overflow:hidden;background:#15110f;perspective:820px;perspective-origin:50% 50%}
+.world{position:absolute;left:50%;top:50%;transform-style:preserve-3d}
+.pl{position:absolute;left:0;top:0;backface-visibility:visible}
+.pl .lt{position:absolute;inset:0}
+.glowb{position:absolute;left:0;top:0;border-radius:50%;pointer-events:none}
+.post{position:absolute;inset:0;pointer-events:none}
+.vig{background:radial-gradient(120% 85% at 50% 48%,transparent 55%,rgba(0,0,0,.55))}
+.grain{background:url(grain.png);opacity:.07;mix-blend-mode:overlay}
+.dark{background:#000}
+.scrim{position:absolute;left:0;right:0;top:0;height:820px;background:linear-gradient(rgba(10,8,7,.82),rgba(10,8,7,.55) 55%,transparent)}
+.scrimb{position:absolute;left:0;right:0;bottom:0;height:760px;background:linear-gradient(transparent,rgba(10,8,7,.75) 55%,rgba(10,8,7,.85))}
+.logo{left:84px;top:150px;width:220px}
+.bars{left:84px;right:84px;top:112px;display:flex;gap:10px}
+.bars i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+.bars u{display:block;height:100%;width:0;background:#D9C29A}
+.txt{left:84px;right:84px;top:300px}
+.gk{font-weight:600;font-size:26px;letter-spacing:.34em;text-transform:uppercase;color:#D9C29A}
+.gh{font-weight:700;font-size:74px;line-height:1.1;text-transform:uppercase;letter-spacing:.01em;color:#F7F1E8;margin-top:22px}
+.gold{color:#D9C29A}
+.num{display:flex;align-items:center;gap:20px}
+.num em{font-style:normal;font-weight:500;font-size:64px;color:#D9C29A;letter-spacing:.02em}
+.num span{font-weight:600;font-size:24px;letter-spacing:.3em;text-transform:uppercase;color:#E09A8A;border:1.5px solid rgba(224,154,138,.6);padding:8px 16px;border-radius:999px}
+.ln{position:relative;display:inline-block}
+.strike{position:absolute;left:-4px;top:54%;height:6px;border-radius:3px;background:#D98A7A;width:0}
+.fix{left:84px;right:84px;top:1380px;background:rgba(20,16,14,.6);backdrop-filter:blur(14px);border:1.5px solid rgba(217,194,154,.35);border-radius:28px;padding:34px 42px}
+.fix b{display:block;font-weight:600;font-size:24px;letter-spacing:.3em;text-transform:uppercase;color:#D9C29A;margin-bottom:14px}
+.fix p{font-weight:600;font-size:42px;line-height:1.32;color:#F7F1E8}
+.cta{left:84px;top:1430px;display:inline-flex;align-items:center;gap:20px;background:#D9C29A;color:#1E1712;font-weight:700;font-size:40px;border-radius:999px;padding:30px 50px;letter-spacing:.02em}
+.city{left:84px;top:1580px;font-weight:600;font-size:26px;letter-spacing:.3em;text-transform:uppercase;color:rgba(247,241,232,.7)}
+.tag3d{position:absolute;left:0;top:0;font-weight:700;font-size:40px;color:#1E1712;background:#D9C29A;padding:10px 26px;border-radius:999px;white-space:nowrap}
+
+html,body{background:transparent!important}
+.scrim{height:900px;background:linear-gradient(rgba(12,9,7,.78),rgba(12,9,7,.5) 50%,transparent)}
+.scrimb{height:820px;background:linear-gradient(transparent,rgba(12,9,7,.55) 45%,rgba(12,9,7,.78))}
+.fix{background:rgba(20,16,14,.55)}
+.endlogo{left:50%;top:1150px;width:520px;margin-left:-260px}
+</style></head><body>
+<div class="scrim" id="scrim"></div><div class="scrimb" id="scrimb"></div>
+<div class="abs bars"><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i></div>
+<img class="abs logo" id="logo" src="logo_w.svg">
+<div class="abs txt" id="hook"><div class="gk">PartnerZ · кухни на заказ</div><div class="gh">3 ошибки, которые испортят даже <span class="gold">дорогую</span> кухню</div></div>
+<div class="abs txt" id="t1"><div class="num"><em>01</em><span>Ошибка</span></div><div class="gh"><span class="ln">Розеток меньше,<i class="strike"></i></span><br><span class="ln">чем техники<i class="strike"></i></span></div></div>
+<div class="abs txt" id="t2"><div class="num"><em>02</em><span>Ошибка</span></div><div class="gh"><span class="ln">Экономия<i class="strike"></i></span><br><span class="ln">на фурнитуре<i class="strike"></i></span></div></div>
+<div class="abs txt" id="t3"><div class="num"><em>03</em><span>Ошибка</span></div><div class="gh"><span class="ln">Тесная<i class="strike"></i></span><br><span class="ln">рабочая зона<i class="strike"></i></span></div></div>
+<div class="abs txt" id="end"><div class="gk">PartnerZ · с 2008 года</div><div class="gh">Кухня, в которой продумана <span class="gold">каждая деталь</span></div></div>
+<div class="abs fix" id="f1"><b>Как правильно</b><p>Посчитайте всю технику и добавьте 2–3 розетки про запас</p></div>
+<div class="abs fix" id="f2"><b>Как правильно</b><p>Петли и направляющие работают каждый день — на них не экономят</p></div>
+<div class="abs fix" id="f3"><b>Как правильно</b><p>Между мойкой и плитой — от 60 см свободной столешницы</p></div>
+<div class="abs cta" id="cta">Обсудить проект в Direct <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#1E1712" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+<div class="abs city" id="city">Астана · Алматы</div>
+<script src="common.js"></script><script>
+window.DURATION=45.1;
+window.render=function(t){
+ const us=document.querySelectorAll('.bars u');[[0,6.4],[6.4,16],[16,25.6],[25.6,35.3],[35.3,45.1]].forEach(([a,b],i)=>us[i].style.width=prog(t,a,b)*100+'%');
+ appear($('#hook'),t,0.5,5.8,40,.7);
+ [['#t1','#f1',6.7],['#t2','#f2',16.3],['#t3','#f3',25.9]].forEach(([ti,fi,a])=>{appear($(ti),t,a,a+8.7,40,.6);
+   $(ti).querySelectorAll('.strike').forEach((s,j)=>s.style.width=eio(prog(t,a+1.8+j*.25,a+2.2+j*.25))*104+'%');
+   appear($(fi),t,a+3.6,a+8.7,50,.6);});
+ const sb=t<6.4?0:(t<35.3?1:prog(t,36.5,37.5));$('#scrimb').style.opacity=sb;
+ appear($('#end'),t,36.0,null,40,.8);appear($('#cta'),t,37.4,null,30,.6);appear($('#city'),t,37.9,null,20,.6);
+};
+render(0);
+</script></body></html>
