@@ -1,0 +1,140 @@
+PartnerZ — ГОТОВЫЕ ЦЕЛЬНЫЕ ПРОМПТЫ ДЛЯ ВИДЕО (версия 2)
+Стиль собран по вашим удачным роликам: белый мрамор, тёплые серые
+матовые фасады, латунь, подсветка, тёмный паркет «ёлочкой», закат в окне.
+
+Каждый промпт самостоятельный: копируете целиком в генератор видео
+(text-to-video), формат 9:16, длина 8–10 секунд. Ничего добавлять не нужно.
+
+Уже есть у вас (совпали по стилю):
+  ✓ Розетка в столешнице + кофемашина  → сцена 2
+  ✓ Проезд вдоль столешницы к плите    → сцена 4 (вариант А)
+  ✓ Нарезка сверху + сковорода         → сцена 4 (вариант Б)
+  ✓ Общий план кухни на закате         → сцена 1 / финал
+Осталось сгенерировать: СЦЕНА 3 (фурнитура) и СЦЕНА 5 (финал).
+Промпты для остальных сцен тоже ниже, если захотите перегенерировать.
+
+
+────────────────────────────────────────────
+СЦЕНА 3 · ФУРНИТУРА (НОВЫЙ, ГЛАВНЫЙ)
+────────────────────────────────────────────
+Hyperrealistic cinematic close-up in a bright modern luxury kitchen. Warm greige
+matte handleless lower cabinets with thin integrated brass edge profiles, white
+Calacatta marble countertop with soft grey veins, white Calacatta marble
+backsplash, warm LED strip glowing under the upper cabinets, a brushed brass
+faucet and a small vase with an olive branch softly blurred in the background,
+dark smoked oak herringbone floor, warm sunset light coming from a large window
+on the right. A woman's hand with a natural manicure gently pulls the top wide
+drawer open by its edge; the drawer glides out smoothly and silently on hidden
+soft-close runners, revealing a light walnut cutlery organizer with neatly
+arranged brushed brass cutlery. She lightly pushes the drawer and it slows down
+by itself and closes softly with no gap. Camera at drawer height, slow gentle
+push-in, shallow depth of field, light and airy warm tones, premium furniture
+commercial, photorealistic, 9:16 vertical.
+Avoid: black cabinets, dark marble, dark room, handles, clutter, distorted hands,
+extra fingers, text, watermark.
+
+
+────────────────────────────────────────────
+СЦЕНА 3 · ЗАПАСНОЙ ВАРИАНТ (без рук — надёжнее)
+────────────────────────────────────────────
+Hyperrealistic cinematic close-up in a bright modern luxury kitchen. Warm greige
+matte handleless lower cabinets with thin integrated brass edge profiles under a
+white Calacatta marble countertop with soft grey veins, warm LED strip glow,
+dark smoked oak herringbone floor, warm sunset light from a large window. The
+wide top drawer slowly opens by itself on hidden soft-close runners, revealing a
+light walnut organizer with neatly arranged brushed brass cutlery and white
+ceramic bowls, then slowly glides back and closes softly and perfectly flush.
+Static camera at drawer height with a very slow push-in, shallow depth of field,
+light and airy warm tones, premium furniture commercial, photorealistic,
+9:16 vertical.
+Avoid: black cabinets, dark marble, dark room, handles, people, text, watermark.
+
+
+────────────────────────────────────────────
+СЦЕНА 5 · ФИНАЛ (НОВЫЙ)
+────────────────────────────────────────────
+Hyperrealistic cinematic wide shot of a modern luxury kitchen at golden hour.
+A long run of warm greige matte handleless cabinets with thin brass edge
+profiles, white Calacatta marble countertop and full-height marble backsplash,
+upper handleless cabinets with an open lit shelf niche holding ceramic jars,
+warm LED strips under the cabinets and in the ceiling cove, brushed brass faucet,
+walnut cutting board, a bowl of lemons and an olive branch in a vase, black
+induction hob with a black pot, dark smoked oak herringbone floor, floor-to-ceiling
+window at the end of the room with a city skyline and a pink-orange sunset.
+Slow smooth camera dolly backward along the kitchen, revealing the whole space
+and the high ceiling, the warm light glows softly, calm and expensive
+atmosphere, no people, architectural digest style, photorealistic, 9:16 vertical.
+Avoid: black cabinets, dark marble, low ceiling, clutter, distorted lines, text,
+watermark.
+
+
+────────────────────────────────────────────
+СЦЕНА 5 · ЗАПАСНОЙ ФИНАЛ (уютный, под логотип)
+────────────────────────────────────────────
+Hyperrealistic cinematic close-up on a white Calacatta marble kitchen countertop
+at dusk in a modern luxury kitchen with warm greige matte handleless cabinets
+and a brushed brass faucet. Two glasses of white wine, a bowl of lemons and a
+small vase with an olive branch stand on the marble, warm LED strip glowing under
+the upper cabinets, behind them a large window with blurred city lights and a
+fading pink sunset. Very slow camera push-in, soft warm bokeh, calm and
+elegant, no people, photorealistic, 9:16 vertical.
+Avoid: dark marble, black cabinets, text, watermark.
+
+
+────────────────────────────────────────────
+СЦЕНА 1 · ВСТУПЛЕНИЕ (если нужен новый)
+────────────────────────────────────────────
+Hyperrealistic cinematic shot of a modern luxury kitchen at sunset. A long run of
+warm greige matte handleless cabinets with thin brass edge profiles, white
+Calacatta marble countertop and full-height marble backsplash, upper handleless
+cabinets with an open shelf niche, brushed brass faucet, walnut cutting board,
+lemons and an olive branch in a vase, dark smoked oak herringbone floor,
+floor-to-ceiling window with a city skyline and sunset at the end of the room.
+The room starts dim, then the warm LED strips under the cabinets and in the
+ceiling cove turn on one after another while the camera slowly glides forward
+along the countertop. No people, smooth gimbal motion, premium interior film,
+photorealistic, 9:16 vertical.
+Avoid: black cabinets, dark marble, low ceiling, text, watermark.
+
+
+────────────────────────────────────────────
+СЦЕНА 2 · РОЗЕТКИ (у вас уже есть — для перегенерации)
+────────────────────────────────────────────
+Hyperrealistic cinematic macro shot on a white Calacatta marble kitchen
+countertop with soft grey veins in a modern luxury kitchen with warm greige
+handleless cabinets. A woman's finger presses a round brushed brass pop-up socket
+flush with the marble; the brass power tower smoothly rises out of the
+countertop, she plugs in a black espresso machine, the machine lights up and
+steam gently rises in warm backlight. Slow push-in, shallow depth of field,
+warm tones, photorealistic, 9:16 vertical.
+Avoid: dark marble, distorted hands, extra fingers, text, watermark.
+
+
+────────────────────────────────────────────
+СЦЕНА 4 · РАБОЧАЯ ЗОНА (у вас уже есть — для перегенерации)
+────────────────────────────────────────────
+Hyperrealistic cinematic side shot along a long white Calacatta marble
+countertop in a modern luxury kitchen with warm greige matte handleless cabinets
+and thin brass edge profiles. In the foreground an undermount stainless sink with
+a brushed brass faucet, then a wide free working area with a walnut cutting board,
+a bowl of lemons and an olive branch in a vase, and at the end a black induction
+hob with a black pot with light steam. Warm LED strip under the upper cabinets,
+sunset light from a window. Slow smooth lateral camera slide from the sink toward
+the hob, no people, photorealistic, 9:16 vertical.
+Avoid: dark marble, black cabinets, clutter, text, watermark.
+
+
+────────────────────────────────────────────
+ПОРЯДОК В РИЛСЕ И ТЕКСТЫ
+────────────────────────────────────────────
+1. Вступление / общий план   «3 ошибки, которые испортят даже дорогую кухню»
+2. Розетка + кофемашина      «01 · Розеток меньше, чем техники»
+                             → «Посчитайте технику и добавьте 2–3 розетки про запас»
+3. Ящик с доводчиком         «02 · Экономия на фурнитуре»
+                             → «Петли и направляющие работают каждый день — на них не экономят»
+4. Рабочая зона              «03 · Тесная рабочая зона»
+                             → «Между мойкой и плитой — от 60 см свободной столешницы»
+5. Финал                     «Кухня, в которой продумана каждая деталь»
+                             + логотип PartnerZ · «Обсудить проект в Direct»
+
+Пришлите готовые ролики, и я соберу рилс с титрами и логотипом.
