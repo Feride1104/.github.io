@@ -112,48 +112,90 @@ light, premium furniture commercial, 10 seconds.
 
 
 ═══════════════════════════════════════════════════════════
-СЦЕНА 4 · 30–40 с · ОШИБКА 03: «ТЕСНАЯ РАБОЧАЯ ЗОНА»
+СЦЕНА 4 · 30–40 с · ОШИБКА 03: «ТЕСНАЯ РАБОЧАЯ ЗОНА»   (ПЕРЕДЕЛАНА)
 ═══════════════════════════════════════════════════════════
 Текст: «03 · Тесная рабочая зона»
 Через 4–5 секунд: «Как правильно: между мойкой и плитой —
 от 60 см свободной столешницы»
 
+Что изменено: убраны руки, нарезка и вид строго сверху. На них генераторы
+чаще всего ломаются (кривые пальцы, «плавающие» овощи, искажённая
+столешница). Теперь в кадре одно простое движение камеры и всё статично.
+
 IMAGE PROMPT:
-Ultra-photorealistic top-down overhead view of a long Calacatta marble kitchen
-countertop: an undermount sink with a brushed brass faucet on the left, a flush
-black glass induction hob on the right, and a generous free working area in
-between with a walnut cutting board, fresh vegetables and a chef's knife,
-handleless matte graphite fronts, luxury penthouse kitchen, soft warm daylight,
-food styling, editorial photography, 8k --ar 9:16 --style raw
+Ultra-photorealistic eye-level side view along a long Calacatta marble kitchen
+countertop in a luxury penthouse kitchen with a 4.5-meter ceiling. In the
+foreground an undermount sink with a brushed brass faucet, in the background a
+flush black glass induction hob with a matte black pot, and between them a wide
+empty stretch of clean marble with only a walnut cutting board, a bowl of lemons
+and a small olive branch. Handleless matte graphite fronts with thin brushed
+brass details below, full-height marble backsplash with a warm hidden LED strip,
+soft daylight from floor-to-ceiling windows, calm minimal styling, editorial
+interior photography, 35mm lens, shallow depth of field, 8k --ar 9:16 --style raw
 
 VIDEO PROMPT:
-Slow overhead camera rotation above the marble countertop. Hands chop fresh
-vegetables on the walnut board in the spacious working area between the sink and
-the induction hob, then slide them into a pan on the hob. Calm, precise,
-cinematic food commercial, soft daylight, smooth rotation, 10 seconds.
+Slow smooth lateral camera slide along the countertop from the sink toward the
+induction hob, revealing the wide free working area between them. Light steam
+gently rises from the pot. Everything else stays still. Steady gimbal movement,
+calm, premium kitchen commercial, 10 seconds.
+
+ЗАПАСНОЙ ВАРИАНТ (если боковой проезд не получается):
+Video prompt: Very slow camera push-in toward the walnut cutting board in the
+middle of the wide marble working area, sink softly blurred on the left, hob on
+the right, gentle steam from the pot, warm daylight, static scene, 10 seconds.
 
 
 ═══════════════════════════════════════════════════════════
-СЦЕНА 5 · 40–50 с · ФИНАЛ
+СЦЕНА 5 · 40–50 с · ФИНАЛ   (ПЕРЕДЕЛАН)
 ═══════════════════════════════════════════════════════════
 Текст: «Кухня, в которой продумана каждая деталь»
-Потом логотип PartnerZ + «Обсудить проект в Direct · Астана · Алматы»
+Последние 3 секунды: логотип PartnerZ + «Обсудить проект в Direct · Астана · Алматы»
+
+Что изменено: убраны облёт вокруг острова, смена заката на вечер и
+загорание огней. Генераторы плохо держат геометрию при облёте и
+«плавят» мебель, когда меняется свет. Теперь камера плавно отъезжает
+назад по прямой, свет не меняется. Это самый надёжный финальный кадр.
 
 IMAGE PROMPT:
-Ultra-photorealistic wide shot of a luxury modern kitchen in a penthouse with a
-4.5-meter double-height ceiling at golden hour, floor-to-ceiling windows with a
-city skyline and sunset, large kitchen island with book-matched Calacatta marble
-waterfall edges, handleless matte graphite fronts with brushed brass details,
-floor-to-ceiling smoked walnut tall units, fluted walnut wall panels, wide-plank
-light oak floor, glowing sculptural brass pendant lights, warm LED cove lighting,
-three walnut bar stools, architectural digest cover, 24mm lens, 8k
---ar 9:16 --style raw
+Ultra-photorealistic wide front view of a luxury modern penthouse kitchen in the
+evening, 4.5-meter double-height ceiling with warm recessed LED cove lighting,
+floor-to-ceiling windows with glowing city lights at night, a large kitchen island
+with book-matched Calacatta marble waterfall edges in the center, two glowing
+sculptural brass pendant lights above it, handleless matte graphite fronts with
+brushed brass details, floor-to-ceiling smoked walnut tall units on both sides,
+full-height marble backsplash, wide-plank light oak floor reflecting the warm
+light, perfectly symmetrical composition, cozy and expensive atmosphere,
+architectural digest style, 24mm lens, 8k --ar 9:16 --style raw
 
 VIDEO PROMPT:
-Slow cinematic orbit around the marble island while the sunset light turns into
-evening: the city lights outside the windows switch on, the pendants glow warmer,
-the camera rises up slowly to reveal the full double-height space. Elegant,
-dreamy, luxury real estate film ending shot, no people, 10 seconds.
+Slow cinematic dolly-out straight backward away from the marble island,
+revealing the full height of the room and the night city behind the windows.
+Lighting stays constant, warm pendant glow, subtle reflections on the floor.
+Perfectly smooth and symmetrical, no people, luxury real estate film ending,
+10 seconds.
+
+ЗАПАСНОЙ ВАРИАНТ ФИНАЛА (более «уютный»):
+Image prompt: Ultra-photorealistic close-up of the corner of a Calacatta marble
+kitchen island in a luxury penthouse at night, two glasses of red wine and a
+small vase with a single branch on the marble, glowing brass pendant above,
+blurred night city lights through floor-to-ceiling windows in the background,
+warm bokeh, 50mm lens, 8k --ar 9:16 --style raw
+Video prompt: Very slow push-in toward the wine glasses, soft bokeh of the city
+lights shimmering in the background, gentle warm glow, static scene, 10 seconds.
+(На этом кадре хорошо смотрится логотип по центру в конце.)
+
+
+═══════════════════════════════════════════════════════════
+ЕСЛИ СЦЕНА ВСЁ РАВНО «ПЛЫВЁТ»
+═══════════════════════════════════════════════════════════
+• Всегда генерируйте видео из картинки (Image to Video), а не только из текста.
+• В Kling уменьшите «Creativity / Relevance» в сторону точности к промпту,
+  а в Runway выставьте Motion 3–4 вместо 5+.
+• Одно движение камеры на сцену. Не смешивайте «облёт + подъём + смена света».
+• Если ломаются последние 2–3 секунды, просто обрежьте сцену до 7–8 секунд:
+  в рилсе это незаметно.
+• Не используйте в промптах людей и руки крупно, если нет хорошего
+  генератора: это самое слабое место AI-видео.
 
 
 ═══════════════════════════════════════════════════════════
