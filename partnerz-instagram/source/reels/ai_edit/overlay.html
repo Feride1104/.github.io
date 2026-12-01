@@ -51,15 +51,15 @@ html,body{background:transparent!important}
 <div class="abs cta" id="cta">Обсудить проект в Direct <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#1E1712" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
 <div class="abs city" id="city">Астана · Алматы</div>
 <script src="common.js"></script><script>
-window.DURATION=45.1;
+window.DURATION=40.15;
 window.render=function(t){
- const us=document.querySelectorAll('.bars u');[[0,6.4],[6.4,16],[16,25.6],[25.6,35.3],[35.3,45.1]].forEach(([a,b],i)=>us[i].style.width=prog(t,a,b)*100+'%');
- appear($('#hook'),t,0.5,5.8,40,.7);
- [['#t1','#f1',6.7],['#t2','#f2',16.3],['#t3','#f3',25.9]].forEach(([ti,fi,a])=>{appear($(ti),t,a,a+8.7,40,.6);
-   $(ti).querySelectorAll('.strike').forEach((s,j)=>s.style.width=eio(prog(t,a+1.8+j*.25,a+2.2+j*.25))*104+'%');
-   appear($(fi),t,a+3.6,a+8.7,50,.6);});
- const sb=t<6.4?0:(t<35.3?1:prog(t,36.5,37.5));$('#scrimb').style.opacity=sb;
- appear($('#end'),t,36.0,null,40,.8);appear($('#cta'),t,37.4,null,30,.6);appear($('#city'),t,37.9,null,20,.6);
+ const us=document.querySelectorAll('.bars u');[[0,5.8],[5.8,13],[13,21.6],[21.6,30.6],[30.6,40.15]].forEach(([a,b],i)=>us[i].style.width=prog(t,a,b)*100+'%');
+ appear($('#hook'),t,0.4,5.3,40,.7);
+ [['#t1','#f1',5.9,12.7,3.0],['#t2','#f2',13.2,21.2,3.2],['#t3','#f3',21.8,30.0,3.2]].forEach(([ti,fi,a,b,fd])=>{appear($(ti),t,a,b,40,.6);
+   $(ti).querySelectorAll('.strike').forEach((s,j)=>s.style.width=eio(prog(t,a+1.5+j*.25,a+1.9+j*.25))*104+'%');
+   appear($(fi),t,a+fd,b,50,.6);});
+ const sb=t<5.6?0:(t<30.4?1:prog(t,31.5,32.5));$('#scrimb').style.opacity=sb;
+ appear($('#end'),t,31.0,null,40,.8);appear($('#cta'),t,32.3,null,30,.6);appear($('#city'),t,32.8,null,20,.6);
 };
 render(0);
 </script></body></html>
