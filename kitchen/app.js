@@ -1,9 +1,10 @@
 import {
-  CURRENCY, DECORS, BODIES, FACADES, TOPS, APRONS, HINGES, RUNNERS, HANDLES, MODULE_TYPES,
+  CURRENCY, PHONE_PLACEHOLDER, PRICES, DECORS, BODIES, EDGES, BACKS, FACADES, FINISHES, STYLES, TOPS, APRONS,
+  HINGES, RUNNERS, LIFTS, HANDLES, HW_PRESETS, MODULE_TYPES,
 } from './config.js';
 import {
   defaultState, autofillAll, autofillWall, normalize, price, wallsFor, usableLength, heights,
-  minWidth, cornerAllowed, newId, find,
+  minWidth, cornerAllowed, newId, find, LIFT_MAX_H,
 } from './model.js';
 
 const tg = window.Telegram?.WebApp;
@@ -21,7 +22,7 @@ const STEPS = [
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const money = n => new Intl.NumberFormat('ru-RU').format(Math.round(n / 1000) * 1000) + ' ' + CURRENCY;
+const money = n => new Intl.NumberFormat('ru-RU').format(Math.round(n / 10) * 10) + '\u00a0' + CURRENCY;
 const getPath = (o, p) => p.split('.').reduce((a, k) => a?.[k], o);
 const setPath = (o, p, v) => { const ks = p.split('.'); const last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; };
 const haptic = (t = 'light') => { try { tg?.HapticFeedback?.impactOccurred(t); } catch { /* вне Telegram */ } };
@@ -98,14 +99,18 @@ function selectField(label, path, list) {
     ${list.map(o => `<option value="${o.id}" ${o.id === v ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}
   </select></div>`;
 }
-function optionList(path, list, showPrice = true) {
+function optionList(path, list, showPrice = true, unit = '') {
   const v = getPath(state, path);
   return `<div class="opts">${list.map(o => `
     <button class="opt ${o.id === v ? 'on' : ''}" data-set="${path}" data-value="${o.id}">
       <span class="dot"></span>
-      <span><span class="t">${esc(o.name)}</span>${o.note ? `<span class="n">${esc(o.note)}</span>` : ''}</span>
-      ${showPrice && o.price ? `<span class="p">${money(o.price)}</span>` : ''}
+      <span>${o.brand ? `<span class="brand b-${o.brand.toLowerCase()}">${o.brand}</span>` : ''}<span class="t">${esc(o.name)}</span>${o.note ? `<span class="n">${esc(o.note)}</span>` : ''}</span>
+      ${showPrice && o.price ? `<span class="p">${money(o.price)}${unit ? `<small>${unit}</small>` : ''}</span>` : ''}
     </button>`).join('')}</div>`;
+}
+function chips(path, list) {
+  const v = getPath(state, path);
+  return `<div class="types">${list.map(o => `<button class="${o.id === v ? 'on' : ''}" data-set="${path}" data-value="${o.id}">${esc(o.name)}</button>`).join('')}</div>`;
 }
 function toggle(path, title, note = '') {
   return `<label class="switch"><span><b>${title}</b>${note ? `<small>${note}</small>` : ''}</span>
@@ -126,11 +131,11 @@ function swatchGrid(key, path, allowed) {
   return list.map(d => `<button class="sw ${d.id === v ? 'on' : ''}" data-set="${path}" data-value="${d.id}">
     <span style="${swatchStyle(d)}"></span>${esc(d.name)}</button>`).join('');
 }
-function decorPicker(key, title, matPath, decorPath, mats) {
+function decorPicker(key, title, matPath, decorPath, mats, extra = '') {
   const mat = find(mats, getPath(state, matPath));
   const decor = DECORS.find(d => d.id === getPath(state, decorPath));
   return card(`${title} · ${esc(decor?.name || '')}`,
-    `${selectField('Материал', matPath, mats)}
+    `${selectField('Материал', matPath, mats)}${extra}
      <label class="lbl">Цвет и декор</label>
      <input class="search" type="search" data-search="${key}" placeholder="Поиск: дуб, белый, мрамор…" value="${esc(ui.search[key])}">
      <div class="swatches" data-swatches="${key}" data-path="${decorPath}">${swatchGrid(key, decorPath, mat.decors)}</div>`,
@@ -142,6 +147,17 @@ const ICONS = {
   L: '<svg viewBox="0 0 56 56"><path class="sh" fill="#cdbfae" d="M10 10h40v12H22v26H10z"/><path fill="#2b211b" d="M6 6h46v3H9v43H6z"/></svg>',
   U: '<svg viewBox="0 0 56 56"><path class="sh" fill="#cdbfae" d="M10 10h36v38H34V22H22v26H10z"/><path fill="#2b211b" d="M6 6h44v46h-3V9H9v43H6z"/></svg>',
 };
+
+const decorName = id => DECORS.find(d => d.id === id)?.name || '';
+const hwName = (list, key) => { const o = find(list, state.hw[key]); return `${o.brand ? o.brand + ' ' : ''}${o.name}`; };
+function facadeText() {
+  const f = state.finish;
+  return `${find(FACADES, f.facadeMat).name}, ${STYLES[f.facadeStyle].name.toLowerCase()}, ${FINISHES[f.facadeFinish].name.toLowerCase()}, ${decorName(f.facadeDecor)}${f.glassUppers && state.dims.uppers ? ' + витрины со стеклом' : ''}`;
+}
+function bodyText() {
+  const f = state.finish;
+  return `${find(BODIES, f.bodyMat).name}, ${decorName(f.bodyDecor)}, кромка ${find(EDGES, f.edge).name}, задняя стенка ${find(BACKS, f.back).name}`;
+}
 
 // ── шаги ────────────────────────────────────────────────────
 const WALL_NAMES = { A: 'Стена A — основная', B: 'Стена B — слева', C: 'Стена C — справа' };
@@ -173,11 +189,18 @@ const RENDER = {
         `<p class="hint">Столешница ${top.thickness} мм → рабочая поверхность на высоте <b>${H.counter} мм</b>. Удобно, когда она на 10–15 см ниже локтя.</p>`)}
       ${card('Верхние модули',
         toggle('dims.uppers', 'Верхние шкафы', 'Отключите, если нужны только полки или окно') +
-        (state.dims.uppers ? `<div style="margin-top:16px">${
+        (state.dims.uppers ? `<label class="lbl" style="margin-top:16px">Высота верха</label>
+          ${chips('dims.upperMode', [{ id: 'standard', name: 'Стандартные' }, { id: 'ceiling', name: 'До потолка' }, { id: 'two', name: 'Два ряда до потолка' }])}
+          <div style="margin-top:16px">${
+          (state.dims.upperMode !== 'standard' ? rangeField('Высота потолка', 'dims.ceiling', 2400, 3300, 10) : '') +
           rangeField('Высота фартука', 'dims.apron', 450, 800, 10) +
-          rangeField('Высота верхних шкафов', 'dims.upperH', 360, 960, 10) +
+          (state.dims.upperMode !== 'ceiling' ? rangeField(state.dims.upperMode === 'two' ? 'Высота нижнего ряда' : 'Высота верхних шкафов', 'dims.upperH', 360, 960, 10) : '') +
           rangeField('Глубина верхних', 'dims.upperD', 250, 400, 10)}</div>
-          <p class="hint">Верх гарнитура на высоте <b>${H.upperTop} мм</b>.</p>` : ''))}`;
+          <p class="hint">${{
+            standard: `Верх гарнитура на высоте <b>${H.upperTop} мм</b>.`,
+            ceiling: `Верхние шкафы <b>${H.upperH} мм</b> — от фартука до потолка, без пыльной полки сверху.${H.upperH > LIFT_MAX_H ? ' Для такой высоты подъёмники не ставятся — будут дверцы на петлях.' : ''}`,
+            two: `Нижний ряд ${H.upperH} мм + антресоли <b>${H.mezzH} мм</b> до потолка ${state.dims.ceiling} мм.`,
+          }[state.dims.upperMode]}</p>` : ''))}`;
   },
 
   modules() {
@@ -234,18 +257,36 @@ const RENDER = {
   },
 
   hardware() {
+    const preset = HW_PRESETS.find(p => Object.entries(p.hw).every(([k, v]) => state.hw[k] === v));
     return `
-      ${card('Петли', optionList('hw.hinge', HINGES), '', '')}
-      ${card('Направляющие ящиков', optionList('hw.runner', RUNNERS))}
-      ${card('Ручки', optionList('hw.handle', HANDLES), 'Видно на 3D-модели')}`;
+      <p class="step-lead">Названия — как в каталогах Blum и Hettich. Цены за единицу, количество посчитаем сами.</p>
+      ${card('Готовый комплект', `<div class="types">${HW_PRESETS.map(p => `<button class="${preset?.id === p.id ? 'on' : ''}" data-act="preset" data-preset="${p.id}">${p.name}</button>`).join('')}</div>
+        <p class="hint">Комплект меняет петли, направляющие и подъёмники. Дальше можно поменять любую позицию.</p>`)}
+      ${card('Петли', optionList('hw.hinge', HINGES, true, 'за шт.'), 'С монтажными планками')}
+      ${card('Направляющие ящиков', optionList('hw.runner', RUNNERS, true, 'за ящик'))}
+      ${card('Подъёмники верхних шкафов', optionList('hw.lift', LIFTS, true, 'за шкаф'), state.dims.uppers ? 'Видно на 3D — нажмите «Открыть двери»' : 'Верхние шкафы отключены')}
+      ${card('Ручки и открывание', optionList('hw.handle', HANDLES), 'Видно на 3D-модели')}`;
   },
 
   finish() {
+    const f = state.finish;
+    const fac = find(FACADES, f.facadeMat);
+    const facExtra = `
+      <label class="lbl">Фрезеровка</label>
+      ${chips('finish.facadeStyle', fac.styles.map(id => ({ id, name: STYLES[id].name + (STYLES[id].add ? ` +${money(STYLES[id].add)}/м²` : '') })))}
+      <label class="lbl">Покрытие</label>
+      ${chips('finish.facadeFinish', fac.finishes.map(id => ({ id, name: FINISHES[id].name + (FINISHES[id].mult > 1 ? ` +${Math.round((FINISHES[id].mult - 1) * 100)}%` : '') })))}
+      ${state.dims.uppers ? `<div style="margin-top:16px">${toggle('finish.glassUppers', 'Верхние фасады со стеклом', `Алюминиевая рамка, ${money(PRICES.glassFrame)} за м²`)}</div>` : ''}`;
+    const bodyExtra = `
+      <label class="lbl">Кромка</label>
+      ${chips('finish.edge', EDGES.map(e => ({ id: e.id, name: `${e.name} · ${money(e.price)}/м` })))}
+      <label class="lbl">Задняя стенка</label>
+      ${chips('finish.back', BACKS)}`;
     return `
-      ${decorPicker('facade', 'Фасады', 'finish.facadeMat', 'finish.facadeDecor', FACADES)}
-      ${decorPicker('body', 'Цвет корпуса', 'finish.bodyMat', 'finish.bodyDecor', BODIES)}
+      ${decorPicker('facade', 'Фасады', 'finish.facadeMat', 'finish.facadeDecor', FACADES, facExtra)}
+      ${decorPicker('body', 'Корпус', 'finish.bodyMat', 'finish.bodyDecor', BODIES, bodyExtra)}
       ${decorPicker('top', 'Столешница', 'finish.topMat', 'finish.topDecor', TOPS)}
-      ${card('Фартук', optionList('finish.apron', APRONS), 'Цена за м²')}`;
+      ${card('Фартук', optionList('finish.apron', APRONS, true, 'за м²'))}`;
   },
 
   total() {
@@ -268,14 +309,18 @@ const RENDER = {
       ${card('Ваш проект', `<dl class="kv">
         <dt>Форма</dt><dd>${{ straight: 'Прямая', L: 'Угловая', U: 'П-образная' }[state.layout]}, ${wallsFor(state.layout).map(k => state.lengths[k]).join(' × ')} мм</dd>
         <dt>Модули</dt><dd>${modules}</dd>
-        <dt>Фасады</dt><dd>${find(FACADES, f.facadeMat).name}, ${dn(f.facadeDecor)}</dd>
-        <dt>Корпус</dt><dd>${find(BODIES, f.bodyMat).name}, ${dn(f.bodyDecor)}</dd>
+        <dt>Верх</dt><dd>${!state.dims.uppers ? 'без верхних шкафов' : { standard: 'стандартные шкафы', ceiling: `до потолка ${state.dims.ceiling} мм`, two: `два ряда до потолка ${state.dims.ceiling} мм` }[state.dims.upperMode]}</dd>
+        <dt>Фасады</dt><dd>${facadeText()}</dd>
+        <dt>Корпус</dt><dd>${bodyText()}</dd>
         <dt>Столешница</dt><dd>${find(TOPS, f.topMat).name}, ${dn(f.topDecor)}</dd>
-        <dt>Фурнитура</dt><dd>${find(HINGES, state.hw.hinge).name}, ${find(HANDLES, state.hw.handle).name.toLowerCase()}</dd>
+        <dt>Петли</dt><dd>${hwName(HINGES, 'hinge')}</dd>
+        <dt>Ящики</dt><dd>${hwName(RUNNERS, 'runner')}</dd>
+        ${state.dims.uppers ? `<dt>Подъёмники</dt><dd>${hwName(LIFTS, 'lift')}</dd>` : ''}
+        <dt>Ручки</dt><dd>${hwName(HANDLES, 'handle')}</dd>
       </dl>`)}
       ${card('Заявка на замер', `
         <label class="lbl">Имя</label><input class="field" data-text="contact.name" value="${esc(state.contact.name)}" placeholder="Как к вам обращаться" autocomplete="name">
-        <label class="lbl">Телефон</label><input class="field" data-text="contact.phone" value="${esc(state.contact.phone)}" placeholder="+998 __ ___ __ __" inputmode="tel" autocomplete="tel">
+        <label class="lbl">Телефон</label><input class="field" data-text="contact.phone" value="${esc(state.contact.phone)}" placeholder="${PHONE_PLACEHOLDER}" inputmode="tel" autocomplete="tel">
         <label class="lbl">Комментарий</label><textarea class="field" data-text="contact.comment" placeholder="Район, удобное время, пожелания">${esc(state.contact.comment)}</textarea>
         <div class="row"><button class="btn primary block" data-act="send">Отправить заявку</button></div>
         <div class="row"><button class="btn ghost small" data-act="share">Поделиться расчётом</button></div>`)}`;
@@ -376,8 +421,10 @@ function summary() {
   return [
     `Кухня «${state.name}»`,
     `${{ straight: 'Прямая', L: 'Угловая', U: 'П-образная' }[state.layout]}: ${wallsFor(state.layout).map(k => state.lengths[k]).join(' × ')} мм`,
-    `Фасады: ${find(FACADES, f.facadeMat).name}, ${dn(f.facadeDecor)}`,
-    `Корпус: ${dn(f.bodyDecor)} · Столешница: ${find(TOPS, f.topMat).name}, ${dn(f.topDecor)}`,
+    `Фасады: ${facadeText()}`,
+    `Корпус: ${bodyText()}`,
+    `Столешница: ${find(TOPS, f.topMat).name}, ${dn(f.topDecor)}`,
+    `Фурнитура: ${hwName(HINGES, 'hinge')}; ${hwName(RUNNERS, 'runner')}${state.dims.uppers ? '; ' + hwName(LIFTS, 'lift') : ''}; ${hwName(HANDLES, 'handle')}`,
     `Итого: ${money(p.total)}`,
   ].join('\n');
 }
@@ -393,8 +440,10 @@ function payload() {
     layout: state.layout,
     lengths: wallsFor(state.layout).map(k => state.lengths[k]),
     walls: Object.fromEntries(wallsFor(state.layout).map(k => [k, state.walls[k].map(m => `${MODULE_TYPES[m.type].short} ${m.w}`).join(', ')])),
-    facade: `${find(FACADES, f.facadeMat).name}, ${DECORS.find(d => d.id === f.facadeDecor)?.name}`,
-    body: `${find(BODIES, f.bodyMat).name}, ${DECORS.find(d => d.id === f.bodyDecor)?.name}`,
+    upper: state.dims.uppers ? { standard: 'стандарт', ceiling: `до потолка ${state.dims.ceiling}`, two: `2 ряда до потолка ${state.dims.ceiling}` }[state.dims.upperMode] : 'нет',
+    facade: facadeText(),
+    body: bodyText(),
+    hw: `${hwName(HINGES, 'hinge')}; ${hwName(RUNNERS, 'runner')}${state.dims.uppers ? '; ' + hwName(LIFTS, 'lift') : ''}; ${hwName(HANDLES, 'handle')}`,
     top: `${find(TOPS, f.topMat).name}, ${DECORS.find(d => d.id === f.topDecor)?.name}`,
     total: Math.round(p.total),
     currency: CURRENCY,
@@ -447,6 +496,11 @@ panel.addEventListener('click', e => {
   const act = el.dataset.act;
   if (act === 'send') return send();
   if (act === 'share') return share();
+  if (act === 'preset') {
+    Object.assign(state.hw, HW_PRESETS.find(p => p.id === el.dataset.preset).hw);
+    haptic();
+    return changed();
+  }
   moduleAction(act, el);
 });
 

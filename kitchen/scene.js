@@ -1,8 +1,8 @@
 // 3D-сцена гарнитура на three.js. Всё строится из коробок по текущему состоянию.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { DECORS, FACADES, TOPS, APRONS } from './config.js';
-import { geometry, heights, find } from './model.js';
+import { DECORS, FACADES, FINISHES, TOPS, RUNNERS, LIFTS } from './config.js';
+import { geometry, heights, find, LIFT_MAX_H } from './model.js';
 
 const FT = 0.018;   // толщина фасада, м
 const GAP = 0.0025; // зазор между фасадами
@@ -64,9 +64,27 @@ function decorTexture(decor) {
   return t;
 }
 
+let fluteBase = null;
+function fluteTexture(repeat) {
+  if (!fluteBase) {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 8;
+    const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 64, 0);
+    gr.addColorStop(0, '#000'); gr.addColorStop(0.12, '#fff'); gr.addColorStop(0.88, '#fff'); gr.addColorStop(1, '#000');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 8);
+    fluteBase = new THREE.CanvasTexture(c);
+    fluteBase.wrapS = fluteBase.wrapT = THREE.RepeatWrapping;
+  }
+  const t = fluteBase.clone();
+  t.repeat.set(repeat, 1);
+  t.needsUpdate = true;
+  return t;
+}
+
 const matCache = new Map();
-function decorMat(id, { rough = 0.75, rot = false } = {}) {
-  const key = `${id}|${rough}|${rot}`;
+function decorMat(id, { rough = 0.75, rot = false, flutes = 0 } = {}) {
+  const key = `${id}|${rough}|${rot}|${flutes}`;
   if (matCache.has(key)) return matCache.get(key);
   const decor = DECORS.find(d => d.id === id) || DECORS[0];
   let map = decorTexture(decor);
@@ -77,6 +95,7 @@ function decorMat(id, { rough = 0.75, rot = false } = {}) {
     map.needsUpdate = true;
   }
   const m = new THREE.MeshStandardMaterial({ color: map ? 0xffffff : decor.hex, map, roughness: rough, metalness: 0 });
+  if (flutes) { m.bumpMap = fluteTexture(flutes); m.bumpScale = 6; }
   matCache.set(key, m);
   return m;
 }
@@ -92,6 +111,9 @@ const FIXED = {
   wall: new THREE.MeshStandardMaterial({ color: '#f1e8dc', roughness: 1 }),
   apronGlass: new THREE.MeshStandardMaterial({ color: '#f4f4f2', roughness: 0.1, metalness: 0.1 }),
   tray: new THREE.MeshStandardMaterial({ color: '#e7e4df', roughness: 0.6 }),
+  trayMetal: new THREE.MeshStandardMaterial({ color: '#9c9fa3', roughness: 0.35, metalness: 0.6 }),
+  frame: new THREE.MeshStandardMaterial({ color: '#3a3b3d', roughness: 0.35, metalness: 0.6 }),
+  pane: new THREE.MeshStandardMaterial({ color: '#d7e6e6', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.38 }),
 };
 
 function floorTexture() {
@@ -183,6 +205,7 @@ export class KitchenScene {
 
     this.doors = [];
     this.drawers = [];
+    this.lifts = [];
     this.open = 0;
     this.openTarget = 0;
     this.fitKey = '';
@@ -225,6 +248,10 @@ export class KitchenScene {
     const e = t * t * (3 - 2 * t);
     for (const d of this.doors) d.pivot.rotation.y = d.sign * e * 1.65;
     for (const d of this.drawers) d.group.position.z = e * d.travel;
+    for (const d of this.lifts) {
+      if (d.kind === 'lift') { d.pivot.position.y = d.y + e * d.h * 0.92; d.pivot.position.z = d.z + e * 0.03; }
+      else d.pivot.rotation.x = -e * 1.4;
+    }
   }
 
   _clear() {
@@ -237,6 +264,7 @@ export class KitchenScene {
     }
     this.doors = [];
     this.drawers = [];
+    this.lifts = [];
   }
 
   // Группа, стоящая на стене в точке a (мм от начала стены); локально: x — вдоль стены, z — от стены в комнату
@@ -260,26 +288,30 @@ export class KitchenScene {
     this._clear();
     const d = s.dims, f = s.finish;
     const top = find(TOPS, f.topMat);
-    const fac = find(FACADES, f.facadeMat);
+    const fin = FINISHES[f.facadeFinish] || FINISHES.matte;
     const H = heights(d, top.thickness);
+    const lift = find(LIFTS, s.hw.lift);
     const c = {
       P: mm(d.plinth), LH: mm(d.lowerH), D: mm(d.depth), T: mm(top.thickness),
-      UB: mm(H.upperBottom), UH: mm(d.upperH), UD: mm(d.upperD), AH: mm(d.apron),
+      UB: mm(H.upperBottom), UH: mm(H.upperH), MH: mm(H.mezzH), TOP: mm(H.top), UD: mm(d.upperD), AH: mm(d.apron),
       uppers: d.uppers, handle: s.hw.handle,
+      style: f.facadeStyle, glass: f.glassUppers, rough: fin.rough, decor: f.facadeDecor,
+      lift: lift.kind, metalBox: find(RUNNERS, s.hw.runner).box,
       M: {
         body: decorMat(f.bodyDecor),
-        facade: decorMat(f.facadeDecor, { rough: fac.rough }),
+        facade: decorMat(f.facadeDecor, { rough: fin.rough }),
         top: decorMat(f.topDecor, { rough: 0.45, rot: true }),
         apron: f.apron === 'glass' ? FIXED.apronGlass : f.apron === 'panel' ? decorMat(f.topDecor, { rough: 0.45 }) : null,
         ...FIXED,
       },
     };
-    const upperTop = c.UB + c.UH;
+    const upperTop = c.TOP;
+    const toCeiling = d.uppers && d.upperMode !== 'standard';
     const walls = geometry(s);
 
     for (const w of walls) {
       // стена комнаты
-      const wh = Math.max(2.6, upperTop + 0.25);
+      const wh = toCeiling ? mm(d.ceiling) : Math.max(2.6, upperTop + 0.25);
       const plane = new THREE.Mesh(new THREE.PlaneGeometry(mm(w.length) + 0.002, wh), c.M.wall);
       plane.position.copy(this._worldAt(w, w.length / 2, -0.001, wh / 2));
       plane.rotation.y = Math.atan2(w.n[0], w.n[1]);
@@ -292,7 +324,7 @@ export class KitchenScene {
       if (rem > 0 && rem < 300) this._filler(c, w, w.offset0 + w.used, rem);
       if (w.key !== 'A' && c.uppers && c.D > c.UD) {
         const g = this._place(w, (d.upperD + d.depth) / 2);
-        g.add(box(c.D - c.UD, c.UH, c.UD, c.M.body, 0, c.UB + c.UH / 2, c.UD / 2));
+        g.add(box(c.D - c.UD, c.UH + c.MH, c.UD, c.M.body, 0, c.UB + (c.UH + c.MH) / 2, c.UD / 2));
       }
 
       // размеры
@@ -393,7 +425,7 @@ export class KitchenScene {
         break;
       }
       case 'dishwasher':
-        g.add(box(W - 2 * GAP, fh - 2 * GAP, FT, M.facade, 0, P + fh / 2, CD + FT / 2));
+        this._front(g, c, W - 2 * GAP, fh - 2 * GAP, 0, P + fh / 2, CD + FT / 2);
         this._handle(g, c, 0, P + fh - 0.06, 'h', W, CD);
         break;
       case 'corner': {
@@ -432,7 +464,7 @@ export class KitchenScene {
   }
 
   _upper(g, c, W, m) {
-    const { UB, UH, UD, M } = c;
+    const { UB, UH, MH, UD, M } = c;
     const UCD = UD - FT;
     let y0 = UB, h = UH;
     if (m.type === 'cooktop') {
@@ -440,28 +472,49 @@ export class KitchenScene {
       y0 = UB + UH - h;
       g.add(box(Math.min(W - 0.02, 0.6), 0.08, UCD + 0.04, M.steel, 0, y0 - 0.04, (UCD + 0.04) / 2));
     }
-    this._carcass(g, W, h, UCD, y0, M.body, h > 0.5 ? 1 : 0);
+    this._carcass(g, W, h, UCD, y0, M.body, h > 0.5 ? Math.max(1, Math.round(h / 0.4) - 1) : 0);
     if (m.type === 'corner') {
       const len = W - UD;
       const a0 = m.cornerSide === 'start' ? UD : 0;
       this._doors(g, c, this._region(g, W, a0, len), len, y0, h, UCD, true, true);
     } else {
-      this._doors(g, c, -W / 2, W, y0, h, UCD, m.type === 'cooktop', true);
+      this._upperFront(g, c, W, y0, h, UCD, m.type !== 'cooktop' && c.glass, m.type === 'cooktop');
+    }
+    if (MH > 0.05) {
+      this._carcass(g, W, MH, UCD, UB + UH, M.body, 0);
+      this._upperFront(g, c, W, UB + UH, MH, UCD, false, false);
     }
   }
 
+  // Фасад верхнего шкафа: подъёмник (одна створка) или дверцы
+  _upperFront(g, c, W, y0, h, z, glass, single) {
+    if (c.lift !== 'none' && h * 1000 <= LIFT_MAX_H) return this._liftDoor(g, c, W, y0, h, z, glass);
+    this._doors(g, c, -W / 2, W, y0, h, z, single, true, glass);
+  }
+
+  _liftDoor(g, c, W, y0, h, z, glass) {
+    const pivot = new THREE.Group();
+    const top = y0 + h;
+    pivot.position.set(0, top, z);
+    g.add(pivot);
+    this._front(pivot, c, W - 2 * GAP, h - 2 * GAP, 0, -h / 2, FT / 2, glass);
+    this._handle(pivot, c, 0, -h + 0.05, 'h', W, 0);
+    this.lifts.push({ pivot, kind: c.lift, y: top, z, h });
+  }
+
   _tall(g, c, W) {
-    const { P, LH, D, UB, UH, M } = c;
-    const CD = D - FT, TH = UB + UH - P;
+    const { P, LH, D, UB, UH, MH, M } = c;
+    const CD = D - FT, TH = c.TOP - P;
     g.add(box(W, P, CD - 0.06, M.plinth, 0, P / 2, (CD - 0.06) / 2));
     this._carcass(g, W, TH, CD, P, M.body, 4);
     this._doors(g, c, -W / 2, W, P, LH, CD);
-    this._doors(g, c, -W / 2, W, P + LH, TH - LH, CD, false, true);
+    this._doors(g, c, -W / 2, W, P + LH, UB + UH - P - LH, CD, false, true);
+    if (MH > 0.05) this._doors(g, c, -W / 2, W, UB + UH, MH, CD, false, true);
   }
 
   _fridge(g, c, W) {
     const { D, UB, UH, M } = c;
-    const h = Math.min(UB + UH, 2.0), w = W - 0.02, dp = D - 0.03;
+    const h = Math.min(UB + UH, 1.9), w = W - 0.02, dp = D - 0.03;
     g.add(box(w, h, dp, M.fridge, 0, h / 2, dp / 2));
     g.add(box(w, 0.006, 0.004, M.handle, 0, h * 0.36, dp + 0.001));
     g.add(box(0.02, 0.32, 0.03, M.steel, w / 2 - 0.06, h * 0.36 + 0.26, dp + 0.015));
@@ -475,21 +528,49 @@ export class KitchenScene {
     g.add(box(L, LH, FT, M.facade, 0, P + LH / 2, CD + FT / 2));
     g.add(box(L, T, D + 0.02, M.top, 0, P + LH + T / 2, (D + 0.02) / 2));
     if (M.apron) g.add(box(L, c.AH, 0.006, M.apron, 0, P + LH + T + c.AH / 2, 0.003));
-    if (c.uppers) g.add(box(L, c.UH, FT, M.facade, 0, c.UB + c.UH / 2, c.UD - FT / 2));
+    if (c.uppers) g.add(box(L, c.UH + c.MH, FT, M.facade, 0, c.UB + (c.UH + c.MH) / 2, c.UD - FT / 2));
   }
 
-  _doors(g, c, x0, width, y0, h, z, single = false, upper = false) {
+  _doors(g, c, x0, width, y0, h, z, single = false, upper = false, glass = false) {
     const n = single || width < 0.5 ? 1 : 2;
     const dw = width / n;
-    for (let i = 0; i < n; i++) this._door(g, c, x0 + i * dw, dw, y0, h, z, n === 1 || i === 0, upper);
+    for (let i = 0; i < n; i++) this._door(g, c, x0 + i * dw, dw, y0, h, z, n === 1 || i === 0, upper, glass);
   }
 
-  _door(g, c, x0, w, y0, h, z, hingeLeft, upper) {
+  // Лицевая панель с учётом фрезеровки: гладкая, рамочная (шейкер), рифлёная или витрина со стеклом
+  _front(parent, c, w, h, x, y, z, glass = false) {
+    if (glass) {
+      const f = Math.min(0.022, w * 0.1);
+      const M = c.M.frame;
+      parent.add(box(w, f, FT, M, x, y + h / 2 - f / 2, z));
+      parent.add(box(w, f, FT, M, x, y - h / 2 + f / 2, z));
+      parent.add(box(f, h - 2 * f, FT, M, x - w / 2 + f / 2, y, z));
+      parent.add(box(f, h - 2 * f, FT, M, x + w / 2 - f / 2, y, z));
+      const pane = box(w - 2 * f, h - 2 * f, 0.004, c.M.pane, x, y, z);
+      pane.castShadow = false;
+      parent.add(pane);
+      return;
+    }
+    if (c.style === 'fluted') {
+      parent.add(box(w, h, FT, decorMat(c.decor, { rough: c.rough, flutes: Math.max(4, Math.round(w / 0.024)) }), x, y, z));
+      return;
+    }
+    parent.add(box(w, h, FT, c.M.facade, x, y, z));
+    if (c.style === 'shaker' && w > 0.14 && h > 0.1) {
+      const f = Math.min(0.065, w * 0.16, h * 0.2), t = 0.01, zz = z + FT / 2 + t / 2, M = c.M.facade;
+      parent.add(box(w, f, t, M, x, y + h / 2 - f / 2, zz));
+      parent.add(box(w, f, t, M, x, y - h / 2 + f / 2, zz));
+      parent.add(box(f, h - 2 * f, t, M, x - w / 2 + f / 2, y, zz));
+      parent.add(box(f, h - 2 * f, t, M, x + w / 2 - f / 2, y, zz));
+    }
+  }
+
+  _door(g, c, x0, w, y0, h, z, hingeLeft, upper, glass = false) {
     const pivot = new THREE.Group();
     pivot.position.set(hingeLeft ? x0 + GAP : x0 + w - GAP, 0, z);
     g.add(pivot);
     const cx = hingeLeft ? w / 2 - GAP : -w / 2 + GAP;
-    pivot.add(box(w - 2 * GAP, h - 2 * GAP, FT, c.M.facade, cx, y0 + h / 2, FT / 2));
+    this._front(pivot, c, w - 2 * GAP, h - 2 * GAP, cx, y0 + h / 2, FT / 2, glass);
     const hx = hingeLeft ? w - 0.05 : -w + 0.05;
     this._handle(pivot, c, hx, upper ? y0 + 0.11 : y0 + h - 0.11, 'v', w, 0);
     this.doors.push({ pivot, sign: hingeLeft ? -1 : 1 });
@@ -498,10 +579,10 @@ export class KitchenScene {
   _drawer(g, c, x0, w, y0, h, z) {
     const grp = new THREE.Group();
     g.add(grp);
-    grp.add(box(w - 2 * GAP, h - 2 * GAP, FT, c.M.facade, x0 + w / 2, y0 + h / 2, z + FT / 2));
+    this._front(grp, c, w - 2 * GAP, h - 2 * GAP, x0 + w / 2, y0 + h / 2, z + FT / 2);
     const tw = w - 0.06, th = Math.max(0.06, h * 0.6), td = Math.min(0.48, z - 0.04);
     const tx = x0 + w / 2, ty = y0 + 0.03, tz = z - td / 2;
-    const M = FIXED.tray;
+    const M = c.metalBox ? FIXED.trayMetal : c.M.body;
     grp.add(box(tw, 0.01, td, M, tx, ty, tz));
     grp.add(box(0.012, th, td, M, tx - tw / 2, ty + th / 2, tz));
     grp.add(box(0.012, th, td, M, tx + tw / 2, ty + th / 2, tz));

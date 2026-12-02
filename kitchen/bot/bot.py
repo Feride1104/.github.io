@@ -68,8 +68,10 @@ async def on_order(message: Message, bot: Bot) -> None:
         f"Комментарий: {e(d.get('comment'))}\n\n"
         f"Форма: {LAYOUTS.get(d.get('layout'), '—')}, "
         f"{' × '.join(str(x) for x in d.get('lengths', []))} мм\n"
+        f"Верх: {e(d.get('upper'))}\n"
         f"{walls_block}"
-        f"Фасады: {e(d.get('facade'))}\nКорпус: {e(d.get('body'))}\nСтолешница: {e(d.get('top'))}\n\n"
+        f"Фасады: {e(d.get('facade'))}\nКорпус: {e(d.get('body'))}\nСтолешница: {e(d.get('top'))}\n"
+        f"Фурнитура: {e(d.get('hw'))}\n\n"
         f"<b>Итого: {fmt_money(int(d.get('total', 0)), e(d.get('currency', '')))}</b>"
     )
     user = message.from_user

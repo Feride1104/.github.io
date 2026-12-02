@@ -1,6 +1,7 @@
 // Модель гарнитура: состояние, раскладка по стенам и расчёт цены.
 import {
-  PRICES, BODIES, FACADES, TOPS, APRONS, HINGES, RUNNERS, HANDLES, MODULE_TYPES,
+  PRICES, BODIES, EDGES, BACKS, FACADES, FINISHES, STYLES, TOPS, APRONS,
+  HINGES, RUNNERS, LIFTS, HANDLES, MODULE_TYPES,
 } from './config.js';
 
 let seq = 0;
@@ -88,13 +89,13 @@ export function defaultState() {
     step: 0,
     layout: 'L',
     lengths: { A: 2800, B: 2400, C: 2000 },
-    dims: { plinth: 100, lowerH: 720, depth: 580, apron: 600, upperH: 720, upperD: 320, uppers: true },
+    dims: { plinth: 100, lowerH: 720, depth: 580, apron: 600, upperH: 720, upperD: 320, uppers: true, upperMode: 'standard', ceiling: 2700 },
     walls: { A: [], B: [], C: [] },
     modulesTouched: false,
-    hw: { hinge: 'soft', runner: 'hidden', handle: 'bracket' },
+    hw: { hinge: 'blum-clipbm', runner: 'blum-antaro', lift: 'none', handle: 'bracket' },
     finish: {
-      facadeMat: 'mdf-film', facadeDecor: 'sage',
-      bodyMat: 'ldsp16', bodyDecor: 'oak-craft',
+      facadeMat: 'paint', facadeDecor: 'sage', facadeStyle: 'flat', facadeFinish: 'matte', glassUppers: false,
+      bodyMat: 'eg16', bodyDecor: 'oak-craft', edge: 'pvc1', back: 'hdf',
       topMat: 'ldsp38', topDecor: 'walnut',
       apron: 'none',
     },
@@ -116,6 +117,14 @@ export function normalize(s) {
   fix(FACADES, 'facadeMat', 'facadeDecor');
   fix(BODIES, 'bodyMat', 'bodyDecor');
   fix(TOPS, 'topMat', 'topDecor');
+  const fac = find(FACADES, f.facadeMat);
+  if (!fac.styles.includes(f.facadeStyle)) f.facadeStyle = fac.styles[0];
+  if (!fac.finishes.includes(f.facadeFinish)) f.facadeFinish = fac.finishes[0];
+  f.edge = find(EDGES, f.edge).id;
+  f.back = find(BACKS, f.back).id;
+  f.apron = find(APRONS, f.apron).id;
+  for (const [k, list] of [['hinge', HINGES], ['runner', RUNNERS], ['lift', LIFTS], ['handle', HANDLES]]) s.hw[k] = find(list, s.hw[k]).id;
+  if (!['standard', 'ceiling', 'two'].includes(s.dims.upperMode)) s.dims.upperMode = 'standard';
   for (const key of ['A', 'B', 'C']) {
     s.walls[key] = (s.walls[key] || []).filter(m => MODULE_TYPES[m.type]);
     s.walls[key].forEach((m, i) => {
@@ -124,13 +133,24 @@ export function normalize(s) {
   }
 }
 
+// Все высоты в мм. upperMode: standard — обычные верхние, ceiling — верхние до потолка,
+// two — обычные верхние + второй ряд (антресоли) до потолка
 export function heights(d, topThickness) {
   const lowerTop = d.plinth + d.lowerH;
   const counter = lowerTop + topThickness;
   const upperBottom = counter + d.apron;
-  const upperTop = upperBottom + d.upperH;
-  return { lowerTop, counter, upperBottom, upperTop };
+  let upperH = d.upperH, mezzH = 0;
+  if (d.uppers && d.upperMode === 'ceiling') upperH = Math.max(300, d.ceiling - upperBottom);
+  if (d.uppers && d.upperMode === 'two') {
+    upperH = Math.min(d.upperH, d.ceiling - upperBottom - 250);
+    mezzH = Math.max(0, d.ceiling - upperBottom - upperH);
+  }
+  const upperTop = upperBottom + upperH;
+  return { lowerTop, counter, upperBottom, upperH, upperTop, mezzH, top: upperTop + mezzH };
 }
+
+// Подъёмники ставятся на шкафы высотой до ~1040 мм
+export const LIFT_MAX_H = 1040;
 
 // Раскладка: для каждой стены — начало, направление, нормаль внутрь комнаты и модули со смещениями (мм)
 export function geometry(s) {
@@ -158,35 +178,48 @@ export function geometry(s) {
 }
 
 const doorCount = w => (w >= 500 ? 2 : 1);
+const hingesPerDoor = h => (h > 1.6 ? 4 : h > 0.9 ? 3 : 2);
 
 export function price(s) {
   const f = s.finish, d = s.dims;
   const body = find(BODIES, f.bodyMat);
+  const edge = find(EDGES, f.edge);
+  const back = find(BACKS, f.back);
   const facade = find(FACADES, f.facadeMat);
+  const finish = FINISHES[f.facadeFinish] || FINISHES.matte;
+  const style = STYLES[f.facadeStyle] || STYLES.flat;
   const top = find(TOPS, f.topMat);
   const apron = find(APRONS, f.apron);
   const hinge = find(HINGES, s.hw.hinge);
   const runner = find(RUNNERS, s.hw.runner);
+  const lift = find(LIFTS, s.hw.lift);
   const handle = find(HANDLES, s.hw.handle);
   const H = heights(d, top.thickness);
   const m = v => v / 1000;
 
-  const st = { carcass: 0, back: 0, facade: 0, hinges: 0, drawers: 0, fronts: 0, top: 0, cutouts: 0, plinth: 0, upperRun: 0, modules: 0, legs: 0 };
+  const st = { carcass: 0, back: 0, edge: 0, facade: 0, glass: 0, hinges: 0, drawers: 0, lifts: 0, fronts: 0, top: 0, cutouts: 0, plinth: 0, upperRun: 0, legs: 0 };
   const box = (w, h, dp, shelves = 1) => {
     st.carcass += 2 * h * dp + (2 + shelves) * w * dp;
+    st.edge += 2 * h + (2 + shelves) * w;
     st.back += w * h;
   };
   const doors = (w, h, n = doorCount(w)) => {
     st.facade += w * h;
-    st.hinges += n * (h > 0.9 ? 3 : 2);
+    st.hinges += n * hingesPerDoor(h);
     st.fronts += n;
+  };
+  // фасад верхнего шкафа: подъёмник (одна створка) или дверцы на петлях
+  const upperFront = (w, h, n, glass) => {
+    if (glass) { st.glass += w * h; st.facade -= w * h; }
+    if (lift.id !== 'none' && h * 1000 <= LIFT_MAX_H) {
+      st.facade += w * h; st.lifts += 1; st.fronts += 1;
+    } else doors(w, h, n);
   };
 
   for (const wall of geometry(s)) {
     for (const mo of wall.mods) {
       const w = m(mo.w), D = m(d.depth), h = m(d.lowerH);
       const counterRun = mo.type !== 'tall' && mo.type !== 'fridge';
-      st.modules++;
       switch (mo.type) {
         case 'doors': box(w, h, D); doors(w, h); break;
         case 'sink': box(w, h, D, 0); doors(w, h); st.cutouts++; break;
@@ -196,9 +229,11 @@ export function price(s) {
         case 'open': box(w, h, D, 1); break;
         case 'corner': box(w, h, D); doors(w - D, h, 1); break;
         case 'tall': {
-          const th = m(H.upperTop - d.plinth);
+          const th = m(H.top - d.plinth);
           box(w, th, D, 4);
-          doors(w, h); doors(w, th - h);
+          doors(w, h);
+          doors(w, m(H.upperTop - d.plinth) - h);
+          if (H.mezzH) doors(w, m(H.mezzH));
           break;
         }
         case 'fridge': break;
@@ -208,31 +243,52 @@ export function price(s) {
       else if (mo.type === 'tall') st.plinth += w;
 
       if (d.uppers && counterRun) {
-        const uh = m(d.upperH), UD = m(d.upperD);
+        const uh = m(H.upperH), UD = m(d.upperD), mh = m(H.mezzH);
         if (mo.type === 'cooktop') {
           const hh = Math.max(0.3, uh * 0.45);
-          box(w, hh, UD, 0); doors(w, hh, 1);
+          box(w, hh, UD, 0); upperFront(w, hh, 1, false);
         } else if (mo.type === 'corner') {
           box(w, uh, UD); doors(w - UD, uh, 1);
         } else {
-          box(w, uh, UD); doors(w, uh);
+          box(w, uh, UD); upperFront(w, uh, doorCount(w), f.glassUppers);
         }
+        if (mh > 0) { box(w, mh, UD, 0); upperFront(w, mh, doorCount(w), false); }
         st.upperRun += w;
       }
     }
   }
 
   const apronM2 = apron.price ? st.top * m(d.apron) : 0;
-  const handlesCost = handle.perMeter ? (st.top + st.upperRun) * handle.price : st.fronts * handle.price;
+  const facadeM2Price = facade.price * finish.mult + style.add;
+  const backPrice = back.price ?? body.price;
+  let handlesCost, handlesNote;
+  if (handle.perMeter) {
+    const run = st.top + st.upperRun * (H.mezzH ? 2 : 1);
+    handlesCost = run * handle.price;
+    handlesNote = `${handle.name}, ${run.toFixed(1)} м`;
+  } else {
+    handlesCost = st.fronts * handle.price;
+    handlesNote = `${handle.brand ? handle.brand + ' ' : ''}${handle.name}, ${st.fronts} шт.`;
+  }
+  const facadeName = `${facade.name}, ${style.name.toLowerCase()}, ${finish.name.toLowerCase()}`;
 
   const items = [
-    { key: 'body', name: 'Корпуса', note: `${body.name}, ${st.carcass.toFixed(1)} м²`, sum: st.carcass * body.price + st.back * PRICES.back },
-    { key: 'facade', name: 'Фасады', note: `${facade.name}, ${st.facade.toFixed(1)} м²`, sum: st.facade * facade.price },
-    { key: 'top', name: 'Столешница', note: `${top.name}, ${st.top.toFixed(2)} м.п.${st.cutouts ? ` + ${st.cutouts} выреза` : ''}`, sum: st.top * top.price + st.cutouts * PRICES.cutout },
-    { key: 'hw', name: 'Петли и направляющие', note: `${st.hinges} петель, ${st.drawers} ящиков`, sum: st.hinges * hinge.price + st.drawers * runner.price },
-    { key: 'handles', name: 'Ручки', note: handle.perMeter ? `${handle.name}, ${(st.top + st.upperRun).toFixed(1)} м` : `${handle.name}, ${st.fronts} шт.`, sum: handlesCost },
-    { key: 'plinth', name: 'Цоколь и ножки', note: `${st.plinth.toFixed(1)} м, ${st.legs} ножек`, sum: st.plinth * PRICES.plinth + st.legs * PRICES.legs },
+    { key: 'body', name: 'Корпуса', note: `${body.name}, ${st.carcass.toFixed(1)} м²`, sum: st.carcass * body.price },
+    { key: 'edge', name: 'Кромка', note: `${edge.name}, ${Math.round(st.edge)} м`, sum: st.edge * edge.price },
+    { key: 'back', name: 'Задние стенки', note: `${back.name}, ${st.back.toFixed(1)} м²`, sum: st.back * backPrice },
+    { key: 'facade', name: 'Фасады', note: `${facadeName}, ${st.facade.toFixed(1)} м²`, sum: st.facade * facadeM2Price },
   ];
+  if (st.glass) items.push({ key: 'glass', name: 'Витрины со стеклом', note: `Алюминиевая рамка, ${st.glass.toFixed(1)} м²`, sum: st.glass * PRICES.glassFrame });
+  items.push(
+    { key: 'top', name: 'Столешница', note: `${top.name}, ${st.top.toFixed(2)} м.п.${st.cutouts ? ` + ${st.cutouts} выреза` : ''}`, sum: st.top * top.price + st.cutouts * PRICES.cutout },
+    { key: 'hinges', name: 'Петли', note: `${hinge.brand} ${hinge.name}, ${st.hinges} шт.`, sum: st.hinges * hinge.price },
+    { key: 'runners', name: 'Направляющие ящиков', note: `${runner.brand} ${runner.name}, ${st.drawers} компл.`, sum: st.drawers * runner.price },
+  );
+  if (st.lifts) items.push({ key: 'lifts', name: 'Подъёмники', note: `${lift.brand} ${lift.name}, ${st.lifts} шт.`, sum: st.lifts * lift.price });
+  items.push(
+    { key: 'handles', name: handle.push ? 'Открывание без ручек' : 'Ручки', note: handlesNote, sum: handlesCost },
+    { key: 'plinth', name: 'Цоколь и ножки', note: `${st.plinth.toFixed(1)} м, ${st.legs} ножек`, sum: st.plinth * PRICES.plinth + st.legs * PRICES.legs },
+  );
   if (apronM2) items.push({ key: 'apron', name: 'Фартук', note: `${apron.name}, ${apronM2.toFixed(1)} м²`, sum: apronM2 * apron.price });
 
   const goods = items.reduce((a, b) => a + b.sum, 0);
