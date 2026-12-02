@@ -100,7 +100,6 @@ export function defaultState() {
       apron: 'none',
     },
     services: { assembly: true, delivery: true },
-    contact: { name: '', phone: '', comment: '' },
   };
   autofillAll(s);
   return s;
@@ -126,7 +125,7 @@ export function normalize(s) {
   for (const [k, list] of [['hinge', HINGES], ['runner', RUNNERS], ['lift', LIFTS], ['handle', HANDLES]]) s.hw[k] = find(list, s.hw[k]).id;
   if (!['standard', 'ceiling', 'two'].includes(s.dims.upperMode)) s.dims.upperMode = 'standard';
   for (const key of ['A', 'B', 'C']) {
-    s.walls[key] = (s.walls[key] || []).filter(m => MODULE_TYPES[m.type]);
+    s.walls[key] = (s.walls[key] || []).filter(m => Object.hasOwn(MODULE_TYPES, m.type));
     s.walls[key].forEach((m, i) => {
       if (m.type === 'corner' && !cornerAllowed(s, key, i)) m.type = 'doors';
     });
@@ -135,6 +134,62 @@ export function normalize(s) {
 
 // Все высоты в мм. upperMode: standard — обычные верхние, ceiling — верхние до потолка,
 // two — обычные верхние + второй ряд (антресоли) до потолка
+// ── Безопасная загрузка состояния ──────────────────────────
+// Данные из ссылки «Поделиться» или из хранилища браузера — чужой ввод.
+// Берём только известные поля, числа приводим к числам в допустимых пределах,
+// строки-идентификаторы сверяем со справочниками, id модулей создаём заново.
+const num = (v, min, max, def) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : def;
+};
+const pick = (v, allowed, def) => (allowed.includes(v) ? v : def);
+const idStr = v => (typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : '');
+const bool = (v, def) => (typeof v === 'boolean' ? v : def);
+const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+
+const DIM_LIMITS = {
+  plinth: [60, 160], lowerH: [600, 900], depth: [450, 650], apron: [450, 800],
+  upperH: [360, 960], upperD: [250, 400], ceiling: [2400, 3300],
+};
+
+export function sanitize(raw) {
+  const s = defaultState();
+  raw = obj(raw);
+  if (typeof raw.name === 'string') {
+    const name = raw.name.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 60);
+    if (name) s.name = name;
+  }
+  s.step = num(raw.step, 0, 5, 0);
+  s.layout = pick(raw.layout, ['straight', 'L', 'U'], s.layout);
+  const L = obj(raw.lengths);
+  for (const k of ['A', 'B', 'C']) s.lengths[k] = num(L[k], 1200, 6000, s.lengths[k]);
+  const D = obj(raw.dims);
+  for (const [k, [min, max]] of Object.entries(DIM_LIMITS)) s.dims[k] = num(D[k], min, max, s.dims[k]);
+  s.dims.uppers = bool(D.uppers, s.dims.uppers);
+  s.dims.upperMode = pick(D.upperMode, ['standard', 'ceiling', 'two'], s.dims.upperMode);
+
+  autofillAll(s);
+  const W = obj(raw.walls);
+  for (const k of wallsFor(s.layout)) {
+    if (!Array.isArray(W[k])) continue;
+    s.walls[k] = W[k].slice(0, 40)
+      .filter(m => m && typeof m.type === 'string' && Object.hasOwn(MODULE_TYPES, m.type))
+      .map(m => ({ id: newId(), type: m.type, w: num(m.w, 150, 1300, 600) }));
+  }
+  s.modulesTouched = bool(raw.modulesTouched, false);
+
+  const hw = obj(raw.hw), f = obj(raw.finish), sv = obj(raw.services);
+  for (const k of Object.keys(s.hw)) if (idStr(hw[k])) s.hw[k] = hw[k];
+  for (const k of ['facadeMat', 'facadeDecor', 'facadeStyle', 'facadeFinish', 'bodyMat', 'bodyDecor', 'edge', 'back', 'topMat', 'topDecor', 'apron']) {
+    if (idStr(f[k])) s.finish[k] = f[k];
+  }
+  s.finish.glassUppers = bool(f.glassUppers, s.finish.glassUppers);
+  s.services.assembly = bool(sv.assembly, s.services.assembly);
+  s.services.delivery = bool(sv.delivery, s.services.delivery);
+  normalize(s); // недопустимые id заменяются на первые из справочника
+  return s;
+}
+
 export function heights(d, topThickness) {
   const lowerTop = d.plinth + d.lowerH;
   const counter = lowerTop + topThickness;

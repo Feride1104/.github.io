@@ -1,15 +1,28 @@
 import {
-  CURRENCY, PHONE_PLACEHOLDER, PRICES, DECORS, BODIES, EDGES, BACKS, FACADES, FINISHES, STYLES, TOPS, APRONS,
+  CURRENCY, CONTACTS, PRICES, DECORS, BODIES, EDGES, BACKS, FACADES, FINISHES, STYLES, TOPS, APRONS,
   HINGES, RUNNERS, LIFTS, HANDLES, HW_PRESETS, MODULE_TYPES,
 } from './config.js';
 import {
-  defaultState, autofillAll, autofillWall, normalize, price, wallsFor, usableLength, heights,
+  defaultState, autofillAll, autofillWall, normalize, sanitize, price, wallsFor, usableLength, heights,
   minWidth, cornerAllowed, newId, find, LIFT_MAX_H,
 } from './model.js';
 
+// Скрипт Telegram подгружаем только внутри Telegram: обычный посетитель сайта
+// не обращается ни к каким сторонним серверам.
+const launchedInTelegram = /tgWebApp/.test(location.hash + location.search) || 'TelegramWebviewProxy' in window;
+if (launchedInTelegram) {
+  await new Promise(resolve => {
+    const sc = document.createElement('script');
+    sc.src = 'https://telegram.org/js/telegram-web-app.js';
+    sc.onload = sc.onerror = resolve;
+    document.head.append(sc);
+  });
+}
 const tg = window.Telegram?.WebApp;
 const inTelegram = !!(tg && tg.initData);
-const STORE = 'kitchen-calc-v1';
+// Заявку через бота можно отправить, только если приложение открыто кнопкой клавиатуры бота
+const canSendToBot = inTelegram && !tg.initDataUnsafe?.query_id;
+const STORE = 'kitchen-calc-v2';
 
 const STEPS = [
   { key: 'layout', title: 'Планировка' },
@@ -29,7 +42,7 @@ const haptic = (t = 'light') => { try { tg?.HapticFeedback?.impactOccurred(t); }
 
 // ── состояние ───────────────────────────────────────────────
 function fromHash() {
-  const m = location.hash.match(/s=([\w-]+)/);
+  const m = location.hash.match(/(?:^#|&)s=([\w-]{1,8000})/);
   if (!m) return null;
   try {
     const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
@@ -37,21 +50,20 @@ function fromHash() {
   } catch { return null; }
 }
 function toHash(s) {
-  const { contact, ...rest } = s;
-  return btoa(unescape(encodeURIComponent(JSON.stringify({ ...rest, step: 0 })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return btoa(unescape(encodeURIComponent(JSON.stringify({ ...s, step: 0 })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 function load() {
   const shared = fromHash();
-  if (shared) { history.replaceState(null, '', location.pathname + location.search); return merge(shared); }
-  try { const raw = localStorage.getItem(STORE); if (raw) return merge(JSON.parse(raw)); } catch { /* нет хранилища */ }
+  if (shared) {
+    if (!launchedInTelegram) history.replaceState(null, '', location.pathname + location.search);
+    return sanitize(shared);
+  }
+  try {
+    localStorage.removeItem('kitchen-calc-v1'); // старая версия хранила контакты — удаляем
+    const raw = localStorage.getItem(STORE);
+    if (raw) return sanitize(JSON.parse(raw));
+  } catch { /* нет хранилища */ }
   return defaultState();
-}
-function merge(saved) {
-  const d = defaultState();
-  const s = { ...d, ...saved };
-  for (const k of ['lengths', 'dims', 'hw', 'finish', 'services', 'contact', 'walls']) s[k] = { ...d[k], ...(saved[k] || {}) };
-  normalize(s);
-  return s;
 }
 let saveTimer;
 function save() {
@@ -60,7 +72,7 @@ function save() {
 }
 
 let state = load();
-const ui = { wall: 'A', sel: null, search: { facade: '', body: '', top: '' }, doors: false, dims: false };
+const ui = { wall: 'A', sel: null, search: { facade: '', body: '', top: '' }, doors: false, dims: false, consent: false };
 
 // ── 3D ──────────────────────────────────────────────────────
 let scene = null, sceneQueued = false;
@@ -318,12 +330,7 @@ const RENDER = {
         ${state.dims.uppers ? `<dt>Подъёмники</dt><dd>${hwName(LIFTS, 'lift')}</dd>` : ''}
         <dt>Ручки</dt><dd>${hwName(HANDLES, 'handle')}</dd>
       </dl>`)}
-      ${card('Заявка на замер', `
-        <label class="lbl">Имя</label><input class="field" data-text="contact.name" value="${esc(state.contact.name)}" placeholder="Как к вам обращаться" autocomplete="name">
-        <label class="lbl">Телефон</label><input class="field" data-text="contact.phone" value="${esc(state.contact.phone)}" placeholder="${PHONE_PLACEHOLDER}" inputmode="tel" autocomplete="tel">
-        <label class="lbl">Комментарий</label><textarea class="field" data-text="contact.comment" placeholder="Район, удобное время, пожелания">${esc(state.contact.comment)}</textarea>
-        <div class="row"><button class="btn primary block" data-act="send">Отправить заявку</button></div>
-        <div class="row"><button class="btn ghost small" data-act="share">Поделиться расчётом</button></div>`)}`;
+      ${contactCard()}`;
   },
 };
 
@@ -338,7 +345,7 @@ function renderChrome() {
   const cur = $('#chips .cur');
   cur?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
   $('#prev').textContent = i === 0 ? 'Сброс' : 'Назад';
-  $('#next').textContent = i === STEPS.length - 1 ? 'Отправить' : 'Далее';
+  $('#next').textContent = i === STEPS.length - 1 ? (canSendToBot ? 'Отправить' : 'Связаться') : 'Далее';
   if (tg?.BackButton) i > 0 ? tg.BackButton.show() : tg.BackButton.hide();
   updatePrice();
 }
@@ -433,9 +440,6 @@ function payload() {
   const f = state.finish;
   return {
     t: 'kitchen',
-    name: state.contact.name.slice(0, 80),
-    phone: state.contact.phone.slice(0, 40),
-    comment: state.contact.comment.slice(0, 400),
     project: state.name.slice(0, 80),
     layout: state.layout,
     lengths: wallsFor(state.layout).map(k => state.lengths[k]),
@@ -449,23 +453,43 @@ function payload() {
     currency: CURRENCY,
   };
 }
+// Связь с менеджером. Сайт не собирает контакты: клиент сам пишет из своего мессенджера,
+// а внутри Telegram — отправляет заявку боту только после согласия.
+const POLICY_URL = 'privacy.html';
+const extLink = (href, cls, text) => `<a class="btn ${cls}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+function contactCard() {
+  const text = summary();
+  const wa = String(CONTACTS.whatsapp || '').replace(/\D/g, '');
+  const tgUser = String(CONTACTS.telegram || '').replace(/[^\w]/g, '');
+  const phone = String(CONTACTS.phone || '').replace(/[^\d+]/g, '');
+  const tgShare = `https://t.me/share/url?url=${encodeURIComponent(shareLink())}&text=${encodeURIComponent(text)}`;
+  if (canSendToBot) {
+    return card('Заявка менеджеру', `
+      <label class="consent"><input type="checkbox" id="consent" data-consent ${ui.consent ? 'checked' : ''}>
+        <span>Согласен(на) на передачу моего имени и username в Telegram вместе с расчётом менеджеру, чтобы со мной связались. <a href="${POLICY_URL}" target="_blank" rel="noopener">Политика конфиденциальности</a></span></label>
+      <div class="row"><button class="btn primary block" data-act="send" ${ui.consent ? '' : 'disabled'}>Отправить заявку</button></div>
+      <p class="hint">Телефон и другие данные мы не запрашиваем: менеджер напишет вам в Telegram.</p>`);
+  }
+  const buttons = [
+    wa && extLink(`https://wa.me/${wa}?text=${encodeURIComponent(text)}`, 'primary block', 'Написать в WhatsApp'),
+    extLink(tgShare, wa ? 'ghost block' : 'primary block', tgUser ? `Отправить в Telegram @${esc(tgUser)}` : 'Отправить в Telegram'),
+  ].filter(Boolean).map(b => `<div class="row">${b}</div>`).join('');
+  return card('Связаться с менеджером', `
+    ${buttons}
+    ${phone ? `<p class="hint">Или позвоните: <a href="tel:${esc(phone)}">${esc(CONTACTS.phone)}</a></p>` : ''}
+    <div class="row"><button class="btn ghost small" data-act="share">Поделиться ссылкой</button><button class="btn ghost small" data-act="copy">Скопировать расчёт</button></div>
+    <p class="hint">Сайт не собирает и не хранит ваши имя и телефон. Расчёт вы отправляете сами из своего мессенджера. <a href="${POLICY_URL}" target="_blank" rel="noopener">Политика конфиденциальности</a></p>`,
+    'В сообщение уже вставлен ваш расчёт');
+}
 function send() {
-  if (!state.contact.phone.trim()) {
-    toast('Укажите телефон — менеджер перезвонит');
-    $('[data-text="contact.phone"]')?.focus();
-    return;
-  }
-  // sendData работает, когда приложение открыто кнопкой клавиатуры бота (см. bot/bot.py)
-  if (inTelegram && !tg.initDataUnsafe?.query_id) {
-    let data = JSON.stringify(payload());
-    if (new Blob([data]).size > 4096) { const p = payload(); delete p.walls; data = JSON.stringify(p); }
-    tg.sendData(data);
-    return;
-  }
-  const text = `${summary()}\n\n${state.contact.name} ${state.contact.phone}\n${state.contact.comment}`.trim();
-  const url = `https://t.me/share/url?url=${encodeURIComponent(shareLink())}&text=${encodeURIComponent(text)}`;
-  if (inTelegram) tg.openTelegramLink(url);
-  else window.open(url, '_blank');
+  if (!canSendToBot) return $('.card:last-of-type')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (!ui.consent) { toast('Отметьте согласие на передачу данных'); return; }
+  let data = JSON.stringify(payload());
+  if (new Blob([data]).size > 4096) { const p = payload(); delete p.walls; data = JSON.stringify(p); }
+  tg.sendData(data);
+}
+async function copyCalc() {
+  try { await navigator.clipboard.writeText(`${summary()}\n${shareLink()}`); toast('Расчёт скопирован'); } catch { toast('Не удалось скопировать'); }
 }
 async function share() {
   const link = shareLink();
@@ -496,6 +520,7 @@ panel.addEventListener('click', e => {
   const act = el.dataset.act;
   if (act === 'send') return send();
   if (act === 'share') return share();
+  if (act === 'copy') return copyCalc();
   if (act === 'preset') {
     Object.assign(state.hw, HW_PRESETS.find(p => p.id === el.dataset.preset).hw);
     haptic();
@@ -518,9 +543,6 @@ panel.addEventListener('input', e => {
     const grid = panel.querySelector(`[data-swatches="${key}"]`);
     const mats = { facade: [FACADES, 'finish.facadeMat'], body: [BODIES, 'finish.bodyMat'], top: [TOPS, 'finish.topMat'] }[key];
     grid.innerHTML = swatchGrid(key, grid.dataset.path, find(mats[0], getPath(state, mats[1])).decors);
-  } else if (el.dataset.text) {
-    setPath(state, el.dataset.text, el.value);
-    save();
   }
 });
 
@@ -535,6 +557,9 @@ panel.addEventListener('change', e => {
   } else if (el.dataset.select) {
     setPath(state, el.dataset.select, el.value);
     changed();
+  } else if (el.dataset.consent !== undefined) {
+    ui.consent = el.checked;
+    renderPanel();
   } else if (el.dataset.check) {
     setPath(state, el.dataset.check, el.checked);
     haptic();
@@ -590,9 +615,7 @@ function rename() {
   if (name && name.trim()) { state.name = name.trim().slice(0, 60); save(); renderChrome(); }
 }
 function newCalc() {
-  const contact = state.contact;
   state = defaultState();
-  state.contact = contact;
   ui.sel = null;
   save();
   queueScene();
@@ -610,6 +633,15 @@ menu.addEventListener('click', e => {
   if (a === 'share') share();
   if (a === 'view') scene?.resetView();
   if (a === 'new' && confirm('Начать новый расчёт? Текущий будет заменён.')) newCalc();
+  if (a === 'wipe' && confirm('Удалить сохранённый расчёт с этого устройства?')) {
+    try { localStorage.removeItem(STORE); } catch { /* нет хранилища */ }
+    state = defaultState();
+    ui.sel = null;
+    queueScene();
+    render();
+    setTimeout(() => { try { localStorage.removeItem(STORE); } catch { /* нет хранилища */ } }, 400);
+    toast('Данные удалены с устройства');
+  }
 });
 
 // ── Telegram ────────────────────────────────────────────────

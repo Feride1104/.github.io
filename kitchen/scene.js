@@ -1,6 +1,6 @@
 // 3D-сцена гарнитура на three.js. Всё строится из коробок по текущему состоянию.
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as THREE from './vendor/three.module.min.js';
+import { OrbitControls } from './vendor/OrbitControls.js';
 import { DECORS, FACADES, FINISHES, TOPS, RUNNERS, LIFTS } from './config.js';
 import { geometry, heights, find, LIFT_MAX_H } from './model.js';
 

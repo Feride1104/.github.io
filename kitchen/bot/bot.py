@@ -2,8 +2,10 @@
 Телеграм-бот для калькулятора кухни.
 
 • /start — показывает кнопку «Рассчитать кухню», которая открывает Mini App.
-• Когда клиент жмёт «Отправить заявку», приложение присылает данные боту (sendData),
-  бот благодарит клиента и пересылает заявку менеджеру в ADMIN_CHAT_ID.
+• Когда клиент отмечает согласие и жмёт «Отправить заявку», приложение присылает боту
+  только параметры расчёта (sendData). Бот пересылает их менеджеру в ADMIN_CHAT_ID
+  вместе с именем и username клиента в Telegram.
+• Бот ничего не сохраняет: ни в файлы, ни в базу, ни в логи (кроме технических).
 
 Запуск:
     pip install -r requirements.txt
@@ -51,32 +53,40 @@ def fmt_money(v: int, cur: str) -> str:
     return f"{v:,}".replace(",", " ") + f" {cur}"
 
 
+def safe_int(v) -> int:
+    try:
+        return max(0, min(int(v), 10**12))
+    except (TypeError, ValueError):
+        return 0
+
+
 @dp.message(F.web_app_data)
 async def on_order(message: Message, bot: Bot) -> None:
     try:
         d = json.loads(message.web_app_data.data)
-    except json.JSONDecodeError:
+        if not isinstance(d, dict):
+            raise ValueError
+    except (json.JSONDecodeError, ValueError):
         await message.answer("Не получилось прочитать заявку, попробуйте ещё раз.")
         return
 
     e = lambda v: html.escape(str(v or "—"))
-    walls = "\n".join(f"  {k}: {e(v)}" for k, v in (d.get("walls") or {}).items())
+    walls_raw = d.get("walls") if isinstance(d.get("walls"), dict) else {}
+    walls = "\n".join(f"  {e(k)[:2]}: {e(v)}" for k, v in list(walls_raw.items())[:3])
     walls_block = f"Модули:\n{walls}\n" if walls else ""
     text = (
-        f"<b>Заявка: {e(d.get('project'))}</b>\n"
-        f"Имя: {e(d.get('name'))}\nТелефон: {e(d.get('phone'))}\n"
-        f"Комментарий: {e(d.get('comment'))}\n\n"
+        f"<b>Заявка: {e(d.get('project'))}</b>\n\n"
         f"Форма: {LAYOUTS.get(d.get('layout'), '—')}, "
-        f"{' × '.join(str(x) for x in d.get('lengths', []))} мм\n"
+        f"{' × '.join(str(safe_int(x)) for x in (d.get('lengths') or [])[:3])} мм\n"
         f"Верх: {e(d.get('upper'))}\n"
         f"{walls_block}"
         f"Фасады: {e(d.get('facade'))}\nКорпус: {e(d.get('body'))}\nСтолешница: {e(d.get('top'))}\n"
         f"Фурнитура: {e(d.get('hw'))}\n\n"
-        f"<b>Итого: {fmt_money(int(d.get('total', 0)), e(d.get('currency', '')))}</b>"
+        f"<b>Итого: {fmt_money(safe_int(d.get('total')), e(d.get('currency', '')))}</b>"
     )
     user = message.from_user
     await message.answer(
-        "Спасибо! Заявка принята, менеджер свяжется с вами в ближайшее время.\n\n" + text,
+        "Спасибо! Заявка принята, менеджер напишет вам здесь, в Telegram.\n\n" + text,
         parse_mode="HTML",
     )
     if ADMIN_CHAT_ID:
@@ -85,7 +95,8 @@ async def on_order(message: Message, bot: Bot) -> None:
 
 
 async def main() -> None:
-    logging.basicConfig(level=logging.INFO)
+    # WARNING: в логах не будет содержимого сообщений клиентов
+    logging.basicConfig(level=logging.WARNING)
     bot = Bot(TOKEN)
     # Кнопка-меню слева от поля ввода тоже открывает калькулятор (для просмотра и «Поделиться»)
     await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Кухня", web_app=WebAppInfo(url=WEBAPP_URL)))

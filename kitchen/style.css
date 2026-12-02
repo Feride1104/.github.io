@@ -287,3 +287,11 @@ textarea.field { height: 90px; padding: 12px 16px; resize: vertical; }
 .brand.b-blum { background: #fde6dc; color: #b8461c; }
 .brand.b-hettich { background: #dfe8f3; color: #2c5585; }
 .opt .p small { display: block; font-size: 11px; font-weight: 600; color: var(--ink-2); text-align: right; }
+
+/* ссылки-кнопки и согласие */
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: inherit; }
+a.btn.primary { color: #fff; }
+.hint a, .consent a, .sheet a { color: var(--accent); font-weight: 700; }
+.consent { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.45; cursor: pointer; }
+.consent input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent); }
+.sheet a { display: flex; align-items: center; height: 54px; padding: 0 16px; border-radius: 14px; text-decoration: none; font-size: 16px; }
