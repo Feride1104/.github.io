@@ -1,7 +1,9 @@
 // Модель гарнитура: состояние, раскладка по стенам и расчёт цены.
 import {
   PRICES, BODIES, EDGES, BACKS, FACADES, FINISHES, STYLES, TOPS, APRONS,
-  HINGES, RUNNERS, LIFTS, HANDLES, MODULE_TYPES,
+  HINGES, RUNNERS, LIFTS, HANDLES, HANDLE_FINISHES, MODULE_TYPES,
+  LIGHTS, CORNICES, PLINTH_COLORS, END_PANEL_PRICE, WALL_COLORS, FLOORS,
+  ISLAND_MODES, PENDANTS, ISLAND_PRICES, DECORS,
 } from './config.js';
 
 let seq = 0;
@@ -92,12 +94,20 @@ export function defaultState() {
     dims: { plinth: 100, lowerH: 720, depth: 580, apron: 600, upperH: 720, upperD: 320, uppers: true, upperMode: 'standard', ceiling: 2700 },
     walls: { A: [], B: [], C: [] },
     modulesTouched: false,
-    hw: { hinge: 'blum-clipbm', runner: 'blum-antaro', lift: 'none', handle: 'bracket' },
+    hw: { hinge: 'blum-clipbm', runner: 'blum-antaro', lift: 'none', handle: 'bracket', handleFinish: 'black', handleSize: 160, handleOrient: 'v' },
     finish: {
       facadeMat: 'paint', facadeDecor: 'sage', facadeStyle: 'flat', facadeFinish: 'matte', glassUppers: false,
       bodyMat: 'eg16', bodyDecor: 'oak-craft', edge: 'pvc1', back: 'hdf',
       topMat: 'ldsp38', topDecor: 'walnut',
       apron: 'none',
+    },
+    design: {
+      twoTone: false, upperDecor: 'white', light: 'none', cornice: 'none',
+      endPanels: false, plinth: 'dark', wall: 'cream', floor: 'tile',
+    },
+    island: {
+      on: false, length: 1800, depth: 900, gap: 1000, shift: 0, mode: 'storage',
+      seating: true, waterfall: false, decor: 'same', pendants: 2, pendantStyle: 'black',
     },
     services: { assembly: true, delivery: true },
   };
@@ -124,6 +134,21 @@ export function normalize(s) {
   f.apron = find(APRONS, f.apron).id;
   for (const [k, list] of [['hinge', HINGES], ['runner', RUNNERS], ['lift', LIFTS], ['handle', HANDLES]]) s.hw[k] = find(list, s.hw[k]).id;
   if (!['standard', 'ceiling', 'two'].includes(s.dims.upperMode)) s.dims.upperMode = 'standard';
+  const h = find(HANDLES, s.hw.handle);
+  s.hw.handleFinish = find(HANDLE_FINISHES, s.hw.handleFinish).id;
+  if (h.sizes.length && !h.sizes.includes(s.hw.handleSize)) {
+    s.hw.handleSize = h.sizes.reduce((a, b) => (Math.abs(b - s.hw.handleSize) < Math.abs(a - s.hw.handleSize) ? b : a));
+  }
+  if (!['v', 'h'].includes(s.hw.handleOrient)) s.hw.handleOrient = 'v';
+  const g = s.design;
+  for (const [k, list] of [['light', LIGHTS], ['cornice', CORNICES], ['plinth', PLINTH_COLORS], ['wall', WALL_COLORS], ['floor', FLOORS]]) g[k] = find(list, g[k]).id;
+  const I = s.island;
+  I.mode = find(ISLAND_MODES, I.mode).id;
+  I.pendantStyle = find(PENDANTS, I.pendantStyle).id;
+  if (I.decor !== 'same' && !DECORS.some(x => x.id === I.decor)) I.decor = 'same';
+  if (I.decor !== 'same' && !fac.decors.includes(I.decor)) I.decor = 'same';
+  I.depth = Math.max(I.depth, s.dims.depth + 20);
+  if (!fac.decors.includes(g.upperDecor)) g.upperDecor = fac.decors.find(x => x !== f.facadeDecor) || fac.decors[0];
   for (const key of ['A', 'B', 'C']) {
     s.walls[key] = (s.walls[key] || []).filter(m => Object.hasOwn(MODULE_TYPES, m.type));
     s.walls[key].forEach((m, i) => {
@@ -159,7 +184,7 @@ export function sanitize(raw) {
     const name = raw.name.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 60);
     if (name) s.name = name;
   }
-  s.step = num(raw.step, 0, 5, 0);
+  s.step = num(raw.step, 0, 6, 0);
   s.layout = pick(raw.layout, ['straight', 'L', 'U'], s.layout);
   const L = obj(raw.lengths);
   for (const k of ['A', 'B', 'C']) s.lengths[k] = num(L[k], 1200, 6000, s.lengths[k]);
@@ -179,7 +204,22 @@ export function sanitize(raw) {
   s.modulesTouched = bool(raw.modulesTouched, false);
 
   const hw = obj(raw.hw), f = obj(raw.finish), sv = obj(raw.services);
-  for (const k of Object.keys(s.hw)) if (idStr(hw[k])) s.hw[k] = hw[k];
+  for (const k of ['hinge', 'runner', 'lift', 'handle', 'handleFinish', 'handleOrient']) if (idStr(hw[k])) s.hw[k] = hw[k];
+  s.hw.handleSize = num(hw.handleSize, 32, 600, s.hw.handleSize);
+  const dg = obj(raw.design);
+  for (const k of ['upperDecor', 'light', 'cornice', 'plinth', 'wall', 'floor']) if (idStr(dg[k])) s.design[k] = dg[k];
+  s.design.twoTone = bool(dg.twoTone, s.design.twoTone);
+  s.design.endPanels = bool(dg.endPanels, s.design.endPanels);
+  const isl = obj(raw.island), I = s.island;
+  I.on = bool(isl.on, I.on);
+  I.length = num(isl.length, 900, 4000, I.length);
+  I.depth = num(isl.depth, 600, 1400, I.depth);
+  I.gap = num(isl.gap, 800, 1500, I.gap);
+  I.shift = num(isl.shift, -2000, 2000, I.shift);
+  I.pendants = num(isl.pendants, 0, 4, I.pendants);
+  for (const k of ['mode', 'decor', 'pendantStyle']) if (idStr(isl[k])) I[k] = isl[k];
+  I.seating = bool(isl.seating, I.seating);
+  I.waterfall = bool(isl.waterfall, I.waterfall);
   for (const k of ['facadeMat', 'facadeDecor', 'facadeStyle', 'facadeFinish', 'bodyMat', 'bodyDecor', 'edge', 'back', 'topMat', 'topDecor', 'apron']) {
     if (idStr(f[k])) s.finish[k] = f[k];
   }
@@ -232,6 +272,57 @@ export function geometry(s) {
   });
 }
 
+// Открытые торцы гарнитура — сюда ставятся декоративные боковины.
+// Возвращает стену, точку вдоль стены (мм) и направление наружу (-1 — к началу, 1 — к концу).
+export function runEnds(s) {
+  const ends = [];
+  for (const w of geometry(s)) {
+    const open = s.layout === 'straight' || (s.layout === 'L') || w.key !== 'A';
+    if (s.layout === 'straight') ends.push({ wall: w, at: w.offset0, dir: -1 });
+    if (open && w.mods.length) ends.push({ wall: w, at: w.offset0 + w.used, dir: 1 });
+  }
+  return ends;
+}
+
+// Цена одной ручки с учётом длины и отделки
+export function handleUnitPrice(hw) {
+  const h = find(HANDLES, hw.handle), fin = find(HANDLE_FINISHES, hw.handleFinish);
+  const sizeK = h.sizes.length ? Math.max(0.8, 1 + (hw.handleSize - 128) / 400) : 1;
+  return h.price * (h.push ? 1 : fin.mult) * sizeK;
+}
+
+// Остров: модули вдоль длины, мойка или варочная по центру
+export function islandLayout(s) {
+  const I = s.island;
+  const split = (n, startK = 0) => {
+    const out = [];
+    let r = n, k = startK;
+    while (r >= 300) {
+      let w = r <= 600 ? r : r < 900 ? r / 2 : 600;
+      w = Math.floor(w / 50) * 50;
+      out.push(mod(k++ % 2 ? 'doors' : 'drawers', w));
+      r -= w;
+    }
+    if (r > 0 && out.length) out[out.length - 1].w += r;
+    return out;
+  };
+  const center = I.mode === 'sink' ? mod('sink', 800) : I.mode === 'cooktop' ? mod('cooktop', 600) : null;
+  let mods;
+  if (center && I.length >= center.w + 600) {
+    const rest = I.length - center.w, left = Math.floor(rest / 2 / 50) * 50;
+    mods = [...split(left), center, ...split(rest - left).reverse()];
+  } else mods = split(I.length);
+  let off = 0;
+  for (const m of mods) { m.offset = off; off += m.w; }
+  const overhang = I.depth - s.dims.depth - 20;
+  return {
+    mods, length: off, depth: I.depth, overhang,
+    x: s.lengths.A / 2 + I.shift,                     // центр острова по оси стены A, мм
+    zBack: s.dims.depth + I.gap + s.dims.depth,       // тыльная сторона модулей, мм от стены A
+    seats: I.seating && overhang >= 250 ? Math.max(1, Math.floor(off / 600)) : 0,
+  };
+}
+
 const doorCount = w => (w >= 500 ? 2 : 1);
 const hingesPerDoor = h => (h > 1.6 ? 4 : h > 0.9 ? 3 : 2);
 
@@ -271,60 +362,87 @@ export function price(s) {
     } else doors(w, h, n);
   };
 
-  for (const wall of geometry(s)) {
-    for (const mo of wall.mods) {
-      const w = m(mo.w), D = m(d.depth), h = m(d.lowerH);
-      const counterRun = mo.type !== 'tall' && mo.type !== 'fridge';
-      switch (mo.type) {
-        case 'doors': box(w, h, D); doors(w, h); break;
-        case 'sink': box(w, h, D, 0); doors(w, h); st.cutouts++; break;
-        case 'drawers': box(w, h, D, 0); st.facade += w * h; st.drawers += 3; st.fronts += 3; break;
-        case 'cooktop': box(w, h, D, 0); st.facade += w * 0.12; st.drawers += 1; st.fronts += 1; st.cutouts++; break;
-        case 'dishwasher': st.facade += w * h; st.fronts += 1; break;
-        case 'open': box(w, h, D, 1); break;
-        case 'corner': box(w, h, D); doors(w - D, h, 1); break;
-        case 'tall': {
-          const th = m(H.top - d.plinth);
-          box(w, th, D, 4);
-          doors(w, h);
-          doors(w, m(H.upperTop - d.plinth) - h);
-          if (H.mezzH) doors(w, m(H.mezzH));
-          break;
-        }
-        case 'fridge': break;
+  const addModule = (mo, withUppers = true, withTop = true) => {
+    const w = m(mo.w), D = m(d.depth), h = m(d.lowerH);
+    const counterRun = !['tall', 'fridge', 'fridgeIn'].includes(mo.type);
+    switch (mo.type) {
+      case 'doors': box(w, h, D); doors(w, h); break;
+      case 'sink': box(w, h, D, 0); doors(w, h); st.cutouts++; break;
+      case 'drawers': box(w, h, D, 0); st.facade += w * h; st.drawers += 3; st.fronts += 3; break;
+      case 'cooktop': box(w, h, D, 0); st.facade += w * 0.12; st.drawers += 1; st.fronts += 1; st.cutouts++; break;
+      case 'dishwasher': st.facade += w * h; st.fronts += 1; break;
+      case 'open': box(w, h, D, 1); break;
+      case 'corner': box(w, h, D); doors(w - D, h, 1); break;
+      case 'tall': {
+        const th = m(H.top - d.plinth);
+        box(w, th, D, 4);
+        doors(w, h);
+        doors(w, m(H.upperTop - d.plinth) - h);
+        if (H.mezzH) doors(w, m(H.mezzH));
+        break;
       }
-      if (mo.type !== 'fridge') st.legs += 4;
-      if (counterRun) { st.top += w; st.plinth += w; }
-      else if (mo.type === 'tall') st.plinth += w;
-
-      if (d.uppers && counterRun) {
-        const uh = m(H.upperH), UD = m(d.upperD), mh = m(H.mezzH);
-        if (mo.type === 'cooktop') {
-          const hh = Math.max(0.3, uh * 0.45);
-          box(w, hh, UD, 0); upperFront(w, hh, 1, false);
-        } else if (mo.type === 'corner') {
-          box(w, uh, UD); doors(w - UD, uh, 1);
-        } else {
-          box(w, uh, UD); upperFront(w, uh, doorCount(w), f.glassUppers);
-        }
-        if (mh > 0) { box(w, mh, UD, 0); upperFront(w, mh, doorCount(w), false); }
-        st.upperRun += w;
+      case 'fridge': break;
+      case 'fridgeIn': {
+        const th = m(H.top - d.plinth);
+        box(w, th, D, 0);
+        doors(w, 0.72, 1); doors(w, 1.05, 1);
+        if (th - 1.77 > 0.2) doors(w, th - 1.77, 1);
+        break;
       }
     }
-  }
+    if (mo.type !== 'fridge') st.legs += 4;
+    if (counterRun) { if (withTop) st.top += w; st.plinth += w; }
+    else if (mo.type !== 'fridge') st.plinth += w;
+
+    if (withUppers && d.uppers && counterRun) {
+      const uh = m(H.upperH), UD = m(d.upperD), mh = m(H.mezzH);
+      if (mo.type === 'cooktop') {
+        const hh = Math.max(0.3, uh * 0.45);
+        box(w, hh, UD, 0); upperFront(w, hh, 1, false);
+      } else if (mo.type === 'corner') {
+        box(w, uh, UD); doors(w - UD, uh, 1);
+      } else {
+        box(w, uh, UD); upperFront(w, uh, doorCount(w), f.glassUppers);
+      }
+      if (mh > 0) { box(w, mh, UD, 0); upperFront(w, mh, doorCount(w), false); }
+      st.upperRun += w;
+    }
+
+  };
+  for (const wall of geometry(s)) for (const mo of wall.mods) addModule(mo);
+
+  // остров: модули без верхних шкафов, столешница считается отдельно
+  const isl = s.island.on ? islandLayout(s) : null;
+  if (isl) for (const mo of isl.mods) addModule(mo, false, false);
 
   const apronM2 = apron.price ? st.top * m(d.apron) : 0;
   const facadeM2Price = facade.price * finish.mult + style.add;
   const backPrice = back.price ?? body.price;
   let handlesCost, handlesNote;
+  const hFin = find(HANDLE_FINISHES, s.hw.handleFinish);
+  const unit = handleUnitPrice(s.hw);
   if (handle.perMeter) {
     const run = st.top + st.upperRun * (H.mezzH ? 2 : 1);
-    handlesCost = run * handle.price;
-    handlesNote = `${handle.name}, ${run.toFixed(1)} м`;
+    handlesCost = run * unit;
+    handlesNote = `${handle.name}, ${hFin.name.toLowerCase()}, ${run.toFixed(1)} м`;
+  } else if (handle.push) {
+    handlesCost = st.fronts * unit;
+    handlesNote = `${handle.brand} ${handle.name}, ${st.fronts} шт.`;
   } else {
-    handlesCost = st.fronts * handle.price;
-    handlesNote = `${handle.brand ? handle.brand + ' ' : ''}${handle.name}, ${st.fronts} шт.`;
+    handlesCost = st.fronts * unit;
+    handlesNote = `${handle.name}${handle.sizes.length ? ` ${s.hw.handleSize} мм` : ''}, ${hFin.name.toLowerCase()}, ${st.fronts} шт.`;
   }
+
+  // дизайн
+  const g = s.design;
+  const light = find(LIGHTS, g.light), cornice = find(CORNICES, g.cornice), plinthC = find(PLINTH_COLORS, g.plinth);
+  const ends = g.endPanels ? runEnds(s).length : 0;
+  const endM2 = ends * (m(d.depth) * m(d.plinth + d.lowerH) + (d.uppers ? m(d.upperD) * m(H.upperH + H.mezzH) : 0));
+  const design = [];
+  if (light.price && d.uppers && st.upperRun) design.push({ key: 'light', name: 'Подсветка рабочей зоны', note: `${light.name}, ${st.upperRun.toFixed(1)} м`, sum: st.upperRun * light.price });
+  if (cornice.price && d.uppers && st.upperRun) design.push({ key: 'cornice', name: 'Карниз', note: `${cornice.name}, ${st.upperRun.toFixed(1)} м`, sum: st.upperRun * cornice.price });
+  if (ends) design.push({ key: 'ends', name: 'Декоративные боковины', note: `${ends} шт., ${endM2.toFixed(1)} м²`, sum: endM2 * (facade.price * finish.mult + style.add) * END_PANEL_PRICE });
+  if (plinthC.price) design.push({ key: 'plinthC', name: 'Цоколь алюминиевый', note: `${st.plinth.toFixed(1)} м`, sum: st.plinth * plinthC.price });
   const facadeName = `${facade.name}, ${style.name.toLowerCase()}, ${finish.name.toLowerCase()}`;
 
   const items = [
@@ -345,6 +463,19 @@ export function price(s) {
     { key: 'plinth', name: 'Цоколь и ножки', note: `${st.plinth.toFixed(1)} м, ${st.legs} ножек`, sum: st.plinth * PRICES.plinth + st.legs * PRICES.legs },
   );
   if (apronM2) items.push({ key: 'apron', name: 'Фартук', note: `${apron.name}, ${apronM2.toFixed(1)} м²`, sum: apronM2 * apron.price });
+  items.push(...design);
+  if (isl) {
+    const I = s.island, L = m(isl.length), depthK = I.depth / 600;
+    const decorN = I.decor === 'same' ? 'в цвет фасадов' : DECORS.find(x => x.id === I.decor)?.name;
+    const pend = find(PENDANTS, I.pendantStyle);
+    items.push({ key: 'islTop', name: 'Остров: столешница', note: `${top.name}, ${isl.length}×${I.depth} мм`, sum: L * depthK * top.price });
+    items.push({ key: 'islBack', name: 'Остров: задняя панель', note: `Фасад ${decorN}, ${(L * m(d.plinth + d.lowerH)).toFixed(1)} м²`, sum: L * m(d.plinth + d.lowerH) * (facade.price * finish.mult + style.add) * ISLAND_PRICES.backPanelK });
+    if (I.waterfall) {
+      const hgt = m(d.plinth + d.lowerH + top.thickness);
+      items.push({ key: 'islFall', name: 'Остров: столешница-водопад', note: '2 боковины из столешницы', sum: 2 * hgt * depthK * top.price * ISLAND_PRICES.waterfallK });
+    }
+    if (I.pendants) items.push({ key: 'islLight', name: 'Остров: подвесные светильники', note: `${pend.name}, ${I.pendants} шт.`, sum: I.pendants * pend.price });
+  }
 
   const goods = items.reduce((a, b) => a + b.sum, 0);
   const services = [];

@@ -139,13 +139,63 @@ export const LIFTS = [ // цена за шкаф; kind — как открыва
   { id: 'blum-hf',   brand: 'Blum',    name: 'AVENTOS HF top',     price: 62000, note: 'Складная створка',            kind: 'flap' },
   { id: 'blum-hl',   brand: 'Blum',    name: 'AVENTOS HL top',     price: 70000, note: 'Створка уходит вверх параллельно', kind: 'lift' },
 ];
-export const HANDLES = [ // цена за ручку / за метр профиля / за механизм
-  { id: 'bracket',   brand: '',        name: 'Скоба',                     price: 1800, note: 'за ручку' },
-  { id: 'rail',      brand: '',        name: 'Рейлинг',                   price: 1500, note: 'за ручку' },
-  { id: 'knob',      brand: '',        name: 'Кнопка',                    price: 900,  note: 'за ручку' },
-  { id: 'gola',      brand: '',        name: 'Профиль Gola',              price: 9000, note: 'за метр, без ручек', perMeter: true },
-  { id: 'het-push',  brand: 'Hettich', name: 'Push to open Silent',       price: 3200, note: 'без ручек, за механизм', push: true },
-  { id: 'blum-tip',  brand: 'Blum',    name: 'TIP-ON BLUMOTION',          price: 5200, note: 'без ручек, за механизм', push: true },
+// Ручки: тип, длина (межосевое, мм), отделка. Цена — за ручку длиной 128 мм в чёрном цвете,
+// для других длин и отделок пересчитывается автоматически.
+export const HANDLES = [
+  { id: 'rail',    brand: '',        name: 'Рейлинг Ø12',          price: 1500, sizes: [96, 128, 160, 192, 256, 320], note: 'Круглая трубка на опорах' },
+  { id: 'bracket', brand: '',        name: 'Скоба',                price: 1800, sizes: [96, 128, 160, 192, 320],      note: 'Плоская П-образная' },
+  { id: 'thin',    brand: '',        name: 'Скоба тонкая',         price: 2400, sizes: [128, 160, 192, 320, 448],     note: 'Минимализм, сечение 6 мм' },
+  { id: 'knob',    brand: '',        name: 'Кнопка',               price: 900,  sizes: [],                            note: 'Круглая, Ø25' },
+  { id: 'shell',   brand: '',        name: 'Ракушка',              price: 1600, sizes: [64, 96],                      note: 'Классика, для рамочных фасадов' },
+  { id: 'edge',    brand: '',        name: 'Торцевая',             price: 2600, sizes: [96, 160, 256, 320, 500],      note: 'Крепится на верхний торец фасада' },
+  { id: 'inset',   brand: '',        name: 'Врезная',              price: 3500, sizes: [96, 160, 256],                note: 'Утоплена в фасад, не выступает' },
+  { id: 'gola',    brand: '',        name: 'Профиль Gola',         price: 9000, sizes: [],                            note: 'Без ручек, цена за метр', perMeter: true },
+  { id: 'het-push', brand: 'Hettich', name: 'Push to open Silent', price: 3200, sizes: [],                            note: 'Без ручек, за механизм', push: true },
+  { id: 'blum-tip', brand: 'Blum',   name: 'TIP-ON BLUMOTION',     price: 5200, sizes: [],                            note: 'Без ручек, за механизм', push: true },
+];
+// Отделка ручек: mult — множитель цены, color/metal/rough — для 3D
+export const HANDLE_FINISHES = [
+  { id: 'black',  name: 'Чёрный матовый', mult: 1,    color: '#232323', metal: 0.4, rough: 0.45 },
+  { id: 'inox',   name: 'Нержавейка',     mult: 1.1,  color: '#b9bcc0', metal: 0.85, rough: 0.32 },
+  { id: 'chrome', name: 'Хром',           mult: 1,    color: '#e2e5e8', metal: 1,   rough: 0.08 },
+  { id: 'gold',   name: 'Золото матовое', mult: 1.4,  color: '#c9a55a', metal: 0.9, rough: 0.35 },
+  { id: 'brass',  name: 'Латунь',         mult: 1.5,  color: '#b38d3d', metal: 0.9, rough: 0.25 },
+  { id: 'bronze', name: 'Бронза',         mult: 1.3,  color: '#7a5a3b', metal: 0.8, rough: 0.4 },
+  { id: 'white',  name: 'Белый',          mult: 1,    color: '#efeee9', metal: 0,   rough: 0.4 },
+];
+
+// ── Дизайн ──────────────────────────────────────────────────
+export const LIGHTS = [ // подсветка рабочей зоны под верхними шкафами, цена за метр
+  { id: 'none',    name: 'Без подсветки',          price: 0 },
+  { id: 'warm',    name: 'Тёплая 3000K',           price: 12000, color: '#ffd8a0', note: 'Алюминиевый профиль, лента, блок питания' },
+  { id: 'neutral', name: 'Нейтральная 4000K',      price: 12000, color: '#fff3e0', note: 'Алюминиевый профиль, лента, блок питания' },
+  { id: 'sensor',  name: 'Тёплая с датчиком движения', price: 16000, color: '#ffd8a0', note: 'Включается, когда подходите' },
+];
+export const CORNICES = [ // верхняя планка / карниз, цена за метр
+  { id: 'none',   name: 'Без карниза',               price: 0 },
+  { id: 'plank',  name: 'Прямая планка',             price: 6000,  note: 'В цвет фасадов, закрывает зазор до потолка' },
+  { id: 'crown',  name: 'Карниз классический',       price: 11000, note: 'С профилем, для рамочных фасадов' },
+];
+export const PLINTH_COLORS = [ // цоколь
+  { id: 'dark',   name: 'Тёмный',        price: 0 },
+  { id: 'facade', name: 'В цвет фасадов', price: 0 },
+  { id: 'body',   name: 'В цвет корпуса', price: 0 },
+  { id: 'alu',    name: 'Алюминий',      price: 2500, note: '+ за метр' },
+];
+export const END_PANEL_PRICE = 1.15; // декоративная боковина: цена фасада за м² × коэффициент
+export const WALL_COLORS = [ // только для 3D, на цену не влияют
+  { id: 'cream',  name: 'Крем',        hex: '#f1e8dc' },
+  { id: 'white',  name: 'Белые',       hex: '#f6f5f2' },
+  { id: 'grey',   name: 'Серые',       hex: '#d7d6d2' },
+  { id: 'sage',   name: 'Оливковые',   hex: '#c9cdb8' },
+  { id: 'clay',   name: 'Глина',       hex: '#d9b9a3' },
+  { id: 'dark',   name: 'Графит',      hex: '#5b5c5e' },
+];
+export const FLOORS = [
+  { id: 'tile',     name: 'Плитка светлая' },
+  { id: 'wood',     name: 'Паркет' },
+  { id: 'concrete', name: 'Бетон' },
+  { id: 'dark',     name: 'Плитка тёмная' },
 ];
 
 // Готовые комплекты фурнитуры для быстрого выбора
@@ -165,5 +215,22 @@ export const MODULE_TYPES = {
   open:       { name: 'Открытые полки',    short: 'Полки',  min: 150, max: 1000 },
   tall:       { name: 'Пенал',             short: 'Пенал',  min: 400, max: 800 },
   fridge:     { name: 'Холодильник',       short: 'Холод.', min: 550, max: 1000 },
+  fridgeIn:   { name: 'Встроенный холодильник', short: 'Встр.х', min: 600, max: 650 },
   corner:     { name: 'Угловой',           short: 'Угол',   min: 0,   max: 1300 },
+};
+
+// ── Остров ──────────────────────────────────────────────────
+export const ISLAND_MODES = [
+  { id: 'storage', name: 'Хранение',        note: 'Ящики и дверцы' },
+  { id: 'sink',    name: 'С мойкой',        note: 'Мойка по центру' },
+  { id: 'cooktop', name: 'С варочной',      note: 'Варочная и духовка по центру' },
+];
+export const PENDANTS = [ // подвесные светильники над островом, цена за шт.
+  { id: 'black', name: 'Чёрные металлические', price: 25000, color: '#262626' },
+  { id: 'brass', name: 'Латунные',             price: 38000, color: '#b38d3d' },
+  { id: 'glass', name: 'Стеклянные шары',      price: 32000, color: '#e9eef0' },
+];
+export const ISLAND_PRICES = {
+  waterfallK: 1.3,  // столешница-водопад: боковины из столешницы, × к цене за метр
+  backPanelK: 1,    // задняя панель острова: цена фасада за м² × коэффициент
 };

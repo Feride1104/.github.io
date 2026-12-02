@@ -295,3 +295,25 @@ a.btn.primary { color: #fff; }
 .consent { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.45; cursor: pointer; }
 .consent input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent); }
 .sheet a { display: flex; align-items: center; height: 54px; padding: 0 16px; border-radius: 14px; text-decoration: none; font-size: 16px; }
+
+/* окно подтверждения */
+.sheet.dlg { padding: 22px 18px calc(18px + var(--safe-b)); }
+.dlg h3 { margin: 0 0 6px; font: 700 19px/1.25 var(--head); }
+.dlg p { margin: 0 0 6px; color: var(--ink-2); }
+.dlg .field { margin-top: 10px; }
+.dlg .row .btn { flex: 1; }
+.btn.danger-fill { background: var(--danger); box-shadow: none; }
+
+/* высота кухни: 4 варианта */
+.opts.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 520px) { .opts.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.opts.four .opt.col { flex-direction: column; text-align: center; }
+.opts.four .t { font-size: 14px; }
+
+/* маленькие образцы (стены, ручки) */
+.swatches.small { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+.swatches.small .sw span { border-radius: 50%; width: 46px; height: 46px; aspect-ratio: auto; margin: 0 auto 6px; }
+.sw span.metal { background: radial-gradient(circle at 35% 30%, #fff8 0, transparent 45%), var(--c); }
+.sw.on span.metal::after, .swatches.small .sw.on span::after { right: -4px; top: -4px; }
+.sheet.dlg .btn { display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 16px; text-align: center; padding: 0 16px; }
+.sheet.dlg .btn.ghost { background: #fff; border: 1.5px solid var(--line-2); }

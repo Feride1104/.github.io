@@ -1,10 +1,11 @@
 import {
   CURRENCY, CONTACTS, PRICES, DECORS, BODIES, EDGES, BACKS, FACADES, FINISHES, STYLES, TOPS, APRONS,
-  HINGES, RUNNERS, LIFTS, HANDLES, HW_PRESETS, MODULE_TYPES,
+  HINGES, RUNNERS, LIFTS, HANDLES, HANDLE_FINISHES, HW_PRESETS, MODULE_TYPES,
+  LIGHTS, CORNICES, PLINTH_COLORS, WALL_COLORS, FLOORS, ISLAND_MODES, PENDANTS,
 } from './config.js';
 import {
   defaultState, autofillAll, autofillWall, normalize, sanitize, price, wallsFor, usableLength, heights,
-  minWidth, cornerAllowed, newId, find, LIFT_MAX_H,
+  minWidth, cornerAllowed, newId, find, LIFT_MAX_H, handleUnitPrice, islandLayout,
 } from './model.js';
 
 // Скрипт Telegram подгружаем только внутри Telegram: обычный посетитель сайта
@@ -28,8 +29,10 @@ const STEPS = [
   { key: 'layout', title: 'Планировка' },
   { key: 'dims', title: 'Высоты и глубины' },
   { key: 'modules', title: 'Модули по стенам' },
+  { key: 'island', title: 'Остров' },
   { key: 'hardware', title: 'Фурнитура' },
   { key: 'finish', title: 'Фасады и верх' },
+  { key: 'design', title: 'Дизайн' },
   { key: 'total', title: 'Итог' },
 ];
 
@@ -171,6 +174,79 @@ function bodyText() {
   return `${find(BODIES, f.bodyMat).name}, ${decorName(f.bodyDecor)}, кромка ${find(EDGES, f.edge).name}, задняя стенка ${find(BACKS, f.back).name}`;
 }
 
+// Высота кухни: режим верхних шкафов
+const KMODES = [
+  { id: 'standard', name: 'Стандартная', note: 'Верх на высоте ~2,2 м' },
+  { id: 'ceiling', name: 'Под потолок', note: 'Верхние шкафы до потолка' },
+  { id: 'two', name: 'Два ряда под потолок', note: 'Шкафы + антресоли' },
+  { id: 'none', name: 'Без верхних', note: 'Только нижние модули' },
+];
+const kmode = () => (state.dims.uppers ? state.dims.upperMode : 'none');
+const KICONS = {
+  standard: '<svg viewBox="0 0 56 56"><rect x="4" y="4" width="48" height="2" fill="#2b211b"/><rect x="8" y="14" width="40" height="12" rx="2" class="sh" fill="#cdbfae"/><rect x="8" y="36" width="40" height="16" rx="2" fill="#cdbfae"/></svg>',
+  ceiling: '<svg viewBox="0 0 56 56"><rect x="4" y="4" width="48" height="2" fill="#2b211b"/><rect x="8" y="6" width="40" height="20" rx="2" class="sh" fill="#cdbfae"/><rect x="8" y="36" width="40" height="16" rx="2" fill="#cdbfae"/></svg>',
+  two: '<svg viewBox="0 0 56 56"><rect x="4" y="4" width="48" height="2" fill="#2b211b"/><rect x="8" y="6" width="40" height="7" rx="2" class="sh" fill="#cdbfae"/><rect x="8" y="14" width="40" height="12" rx="2" class="sh" fill="#cdbfae"/><rect x="8" y="36" width="40" height="16" rx="2" fill="#cdbfae"/></svg>',
+  none: '<svg viewBox="0 0 56 56"><rect x="4" y="4" width="48" height="2" fill="#2b211b"/><rect x="8" y="36" width="40" height="16" rx="2" class="sh" fill="#cdbfae"/></svg>',
+};
+function heightCard() {
+  const top = find(TOPS, state.finish.topMat);
+  const H = heights(state.dims, top.thickness);
+  const km = kmode();
+  const hint = {
+    standard: `Верх кухни на высоте <b>${H.top} мм</b>, до потолка остаётся ${state.dims.ceiling - H.top} мм. Можно закрыть карнизом на шаге «Дизайн».`,
+    ceiling: `Верхние шкафы <b>${H.upperH} мм</b> — от фартука до самого потолка, без пыльной полки сверху.${H.upperH > LIFT_MAX_H ? ' Для такой высоты подъёмники не ставятся — будут дверцы.' : ''}`,
+    two: `Нижний ряд ${H.upperH} мм + антресоли <b>${H.mezzH} мм</b> до потолка.`,
+    none: 'Только нижние модули — подойдёт под окно или открытые полки.',
+  }[km];
+  return card('Высота кухни', `
+    ${rangeField('Высота потолка', 'dims.ceiling', 2400, 3300, 10)}
+    <div class="opts four" style="margin-top:16px">${KMODES.map(k => `
+      <button class="opt col ${km === k.id ? 'on' : ''}" data-act="kmode" data-mode="${k.id}">
+        ${KICONS[k.id]}<span><span class="t">${k.name}</span><span class="n">${k.note}</span></span></button>`).join('')}</div>
+    <p class="hint">${hint}</p>`, 'Меряйте от пола до потолка в самой низкой точке');
+}
+
+function handlesCard() {
+  const h = find(HANDLES, state.hw.handle);
+  const fin = find(HANDLE_FINISHES, state.hw.handleFinish);
+  const types = HANDLES.map(o => ({ ...o, price: handleUnitPrice({ ...state.hw, handle: o.id, handleSize: o.sizes.includes(state.hw.handleSize) ? state.hw.handleSize : (o.sizes[1] || o.sizes[0] || 128) }) }));
+  const orientable = ['rail', 'bracket', 'thin', 'shell', 'inset'].includes(h.id);
+  return card('Ручки', `
+    ${optionList('hw.handle', types, true, h.perMeter ? '' : 'за шт.')}
+    ${h.push ? '' : `
+      ${h.sizes.length ? `<label class="lbl" style="margin-top:16px">Длина (межосевое расстояние)</label>
+        ${chips('hw.handleSize', h.sizes.map(v => ({ id: v, name: `${v} мм` })))}` : ''}
+      <label class="lbl" style="margin-top:16px">Цвет и покрытие</label>
+      <div class="swatches small">${HANDLE_FINISHES.map(f => `<button class="sw ${f.id === fin.id ? 'on' : ''}" data-set="hw.handleFinish" data-value="${f.id}"><span class="metal" style="--c:${f.color}"></span>${f.name}</button>`).join('')}</div>
+      ${orientable ? `<label class="lbl" style="margin-top:16px">На дверцах</label>
+        ${chips('hw.handleOrient', [{ id: 'v', name: 'Вертикально' }, { id: 'h', name: 'Горизонтально' }])}` : ''}
+      <p class="hint">Цена одной ручки: <b>${money(handleUnitPrice(state.hw))}</b>${h.perMeter ? ' за метр' : ''}. На ящиках ручки всегда горизонтальные.</p>`}`,
+    'Видно на 3D-модели');
+}
+function handleText() {
+  const h = find(HANDLES, state.hw.handle), f = find(HANDLE_FINISHES, state.hw.handleFinish);
+  if (h.push) return `${h.brand} ${h.name}`;
+  return `${h.name}${h.sizes.length ? ` ${state.hw.handleSize} мм` : ''}, ${f.name.toLowerCase()}`;
+}
+function islandText() {
+  const I = state.island;
+  const parts = [`${I.length}×${I.depth} мм`, find(ISLAND_MODES, I.mode).name.toLowerCase()];
+  if (I.seating && islandLayout(state).seats) parts.push('барная зона');
+  if (I.waterfall) parts.push('водопад');
+  if (I.decor !== 'same') parts.push(decorName(I.decor));
+  if (I.pendants) parts.push(`${I.pendants} светильника`);
+  return parts.join(', ');
+}
+function designText() {
+  const g = state.design, parts = [];
+  if (g.twoTone && state.dims.uppers) parts.push(`верх ${decorName(g.upperDecor)}`);
+  if (g.light !== 'none' && state.dims.uppers) parts.push(`подсветка ${find(LIGHTS, g.light).name.toLowerCase()}`);
+  if (g.cornice !== 'none' && state.dims.uppers) parts.push(find(CORNICES, g.cornice).name.toLowerCase());
+  if (g.endPanels) parts.push('боковины');
+  if (g.plinth !== 'dark') parts.push(`цоколь ${find(PLINTH_COLORS, g.plinth).name.toLowerCase()}`);
+  return parts.join(', ');
+}
+
 // ── шаги ────────────────────────────────────────────────────
 const WALL_NAMES = { A: 'Стена A — основная', B: 'Стена B — слева', C: 'Стена C — справа' };
 
@@ -187,7 +263,8 @@ const RENDER = {
           ${ICONS[f.id]}<span><span class="t">${f.name}</span><span class="n">${f.note}</span></span></button>`).join('')}</div>`)}
       ${card('Длины стен', wallsFor(state.layout).map(k => rangeField(WALL_NAMES[k], `lengths.${k}`, 1200, 6000, 50)).join('') +
         `<p class="hint">Меряйте по стене от угла до угла (или до двери/окна, где гарнитур заканчивается).</p>`,
-        state.layout === 'straight' ? '' : 'Стены B и C начинаются от угла — угол занят модулями стены A')}`;
+        state.layout === 'straight' ? '' : 'Стены B и C начинаются от угла — угол занят модулями стены A')}
+      ${heightCard()}`;
   },
 
   dims() {
@@ -201,10 +278,8 @@ const RENDER = {
         `<p class="hint">Столешница ${top.thickness} мм → рабочая поверхность на высоте <b>${H.counter} мм</b>. Удобно, когда она на 10–15 см ниже локтя.</p>`)}
       ${card('Верхние модули',
         toggle('dims.uppers', 'Верхние шкафы', 'Отключите, если нужны только полки или окно') +
-        (state.dims.uppers ? `<label class="lbl" style="margin-top:16px">Высота верха</label>
-          ${chips('dims.upperMode', [{ id: 'standard', name: 'Стандартные' }, { id: 'ceiling', name: 'До потолка' }, { id: 'two', name: 'Два ряда до потолка' }])}
+        (state.dims.uppers ? `<p class="hint">Высота кухни: <b>${KMODES.find(k => k.id === kmode()).name.toLowerCase()}</b>, потолок ${state.dims.ceiling} мм — меняется на шаге «Планировка».</p>
           <div style="margin-top:16px">${
-          (state.dims.upperMode !== 'standard' ? rangeField('Высота потолка', 'dims.ceiling', 2400, 3300, 10) : '') +
           rangeField('Высота фартука', 'dims.apron', 450, 800, 10) +
           (state.dims.upperMode !== 'ceiling' ? rangeField(state.dims.upperMode === 'two' ? 'Высота нижнего ряда' : 'Высота верхних шкафов', 'dims.upperH', 360, 960, 10) : '') +
           rangeField('Глубина верхних', 'dims.upperD', 250, 400, 10)}</div>
@@ -268,6 +343,66 @@ const RENDER = {
       <p class="hint" style="margin:0 4px 14px">Над мойкой, ящиками и дверцами автоматически ставятся верхние шкафы, над плитой — укороченный шкаф и вытяжка.</p>`;
   },
 
+  island() {
+    const I = state.island;
+    if (!I.on) {
+      return `${card('Кухонный остров', `
+        <p class="hint" style="margin-top:0">Остров ставится напротив основной стены: дополнительная рабочая поверхность, хранение, барная стойка. Нужно минимум 90–100 см прохода с каждой стороны.</p>
+        <div class="row"><button class="btn primary block" data-act="island-on">Добавить остров</button></div>`)}`;
+    }
+    const L = islandLayout(state);
+    const fac = find(FACADES, state.finish.facadeMat);
+    const roomDepth = state.layout === 'straight' ? null : Math.min(...wallsFor(state.layout).filter(k => k !== 'A').map(k => state.lengths[k]));
+    const need = L.zBack + Math.max(0, L.overhang) + (L.seats ? 600 : 900);
+    return `
+      ${card('Остров', `
+        ${toggle('island.on', 'Остров в проекте', 'Отключите, чтобы убрать остров')}
+        <label class="lbl" style="margin-top:16px">Что внутри</label>
+        ${chips('island.mode', ISLAND_MODES)}
+        <div style="margin-top:16px">
+        ${rangeField('Длина острова', 'island.length', 900, 4000, 50)}
+        ${rangeField('Глубина столешницы', 'island.depth', 600, 1400, 10)}
+        ${rangeField('Проход до основной кухни', 'island.gap', 800, 1500, 10)}
+        ${rangeField('Сдвиг вдоль стены', 'island.shift', -1500, 1500, 10)}
+        </div>
+        <p class="hint">Модули: ${L.mods.map(m => `${MODULE_TYPES[m.type].short} ${m.w}`).join(' · ')}</p>
+        ${roomDepth && need > roomDepth ? `<p class="hint warn">Острову может не хватить места: от стены A до края острова ${need} мм, а стены B/C — ${roomDepth} мм.</p>` : ''}
+        ${state.island.gap < 900 ? '<p class="hint warn">Проход меньше 90 см — будет тесно открывать ящики.</p>' : ''}`)}
+      ${card('Дизайн острова', `
+        ${toggle('island.seating', 'Барная зона со стульями', L.overhang >= 250 ? `Свес ${L.overhang} мм, мест: ${L.seats}` : 'Нужна глубина столешницы от ' + (state.dims.depth + 270) + ' мм')}
+        ${toggle('island.waterfall', 'Столешница-водопад', 'Столешница переходит на боковины до пола')}
+        <label class="lbl" style="margin-top:16px">Цвет фасадов острова</label>
+        <div class="swatches">
+          <button class="sw ${I.decor === 'same' ? 'on' : ''}" data-set="island.decor" data-value="same"><span style="${swatchStyle(DECORS.find(d => d.id === state.finish.facadeDecor))}"></span>Как у кухни</button>
+          ${DECORS.filter(d => fac.decors.includes(d.id) && d.id !== state.finish.facadeDecor).map(d => `<button class="sw ${d.id === I.decor ? 'on' : ''}" data-set="island.decor" data-value="${d.id}"><span style="${swatchStyle(d)}"></span>${esc(d.name)}</button>`).join('')}
+        </div>
+        <label class="lbl" style="margin-top:16px">Подвесные светильники</label>
+        ${chips('island.pendants', [0, 1, 2, 3, 4].map(n => ({ id: n, name: n ? `${n} шт.` : 'Без светильников' })))}
+        ${I.pendants ? `<div style="margin-top:12px">${optionList('island.pendantStyle', PENDANTS, true, 'за шт.')}</div>` : ''}`, 'Контрастный остров — популярный приём')}`;
+  },
+
+  design() {
+    const g = state.design;
+    const fac = find(FACADES, state.finish.facadeMat);
+    return `
+      <p class="step-lead">Детали, которые делают кухню дизайнерской. Всё видно на 3D-модели.</p>
+      ${state.dims.uppers ? card('Двухцветная кухня', `
+        ${toggle('design.twoTone', 'Верхние фасады другого цвета', 'Например, светлый верх и тёмный низ')}
+        ${g.twoTone ? `<div class="swatches">${DECORS.filter(d => fac.decors.includes(d.id)).map(d => `<button class="sw ${d.id === g.upperDecor ? 'on' : ''}" data-set="design.upperDecor" data-value="${d.id}"><span style="${swatchStyle(d)}"></span>${esc(d.name)}</button>`).join('')}</div>` : ''}`) : ''}
+      ${state.dims.uppers ? card('Подсветка рабочей зоны', optionList('design.light', LIGHTS, true, 'за метр'), 'Светодиодная лента под верхними шкафами') : ''}
+      ${state.dims.uppers ? card('Карниз', optionList('design.cornice', CORNICES, true, 'за метр'), kmode() === 'standard' ? 'Над верхними шкафами' : 'Закрывает стык с потолком') : ''}
+      ${card('Боковины и цоколь', `
+        ${toggle('design.endPanels', 'Декоративные боковины', 'Панели в цвет фасадов на открытых торцах кухни')}
+        <label class="lbl" style="margin-top:16px">Цоколь</label>
+        ${chips('design.plinth', PLINTH_COLORS)}`)}
+      ${card('Интерьер для визуализации', `
+        <label class="lbl">Цвет стен</label>
+        <div class="swatches small">${WALL_COLORS.map(w => `<button class="sw ${w.id === g.wall ? 'on' : ''}" data-set="design.wall" data-value="${w.id}"><span style="background:${w.hex}"></span>${w.name}</button>`).join('')}</div>
+        <label class="lbl" style="margin-top:16px">Пол</label>
+        ${chips('design.floor', FLOORS)}
+        <p class="hint">Стены и пол на цену не влияют — только чтобы примерить кухню к интерьеру.</p>`)}`;
+  },
+
   hardware() {
     const preset = HW_PRESETS.find(p => Object.entries(p.hw).every(([k, v]) => state.hw[k] === v));
     return `
@@ -277,7 +412,7 @@ const RENDER = {
       ${card('Петли', optionList('hw.hinge', HINGES, true, 'за шт.'), 'С монтажными планками')}
       ${card('Направляющие ящиков', optionList('hw.runner', RUNNERS, true, 'за ящик'))}
       ${card('Подъёмники верхних шкафов', optionList('hw.lift', LIFTS, true, 'за шкаф'), state.dims.uppers ? 'Видно на 3D — нажмите «Открыть двери»' : 'Верхние шкафы отключены')}
-      ${card('Ручки и открывание', optionList('hw.handle', HANDLES), 'Видно на 3D-модели')}`;
+      ${handlesCard()}`;
   },
 
   finish() {
@@ -328,7 +463,10 @@ const RENDER = {
         <dt>Петли</dt><dd>${hwName(HINGES, 'hinge')}</dd>
         <dt>Ящики</dt><dd>${hwName(RUNNERS, 'runner')}</dd>
         ${state.dims.uppers ? `<dt>Подъёмники</dt><dd>${hwName(LIFTS, 'lift')}</dd>` : ''}
-        <dt>Ручки</dt><dd>${hwName(HANDLES, 'handle')}</dd>
+        <dt>Ручки</dt><dd>${handleText()}</dd>
+        <dt>Высота</dt><dd>${KMODES.find(k => k.id === kmode()).name}, потолок ${state.dims.ceiling} мм</dd>
+        ${state.island.on ? `<dt>Остров</dt><dd>${islandText()}</dd>` : ''}
+        ${designText() ? `<dt>Дизайн</dt><dd>${designText()}</dd>` : ''}
       </dl>`)}
       ${contactCard()}`;
   },
@@ -431,7 +569,11 @@ function summary() {
     `Фасады: ${facadeText()}`,
     `Корпус: ${bodyText()}`,
     `Столешница: ${find(TOPS, f.topMat).name}, ${dn(f.topDecor)}`,
-    `Фурнитура: ${hwName(HINGES, 'hinge')}; ${hwName(RUNNERS, 'runner')}${state.dims.uppers ? '; ' + hwName(LIFTS, 'lift') : ''}; ${hwName(HANDLES, 'handle')}`,
+    `Высота: ${KMODES.find(k => k.id === kmode()).name}, потолок ${state.dims.ceiling} мм`,
+    `Фурнитура: ${hwName(HINGES, 'hinge')}; ${hwName(RUNNERS, 'runner')}${state.dims.uppers ? '; ' + hwName(LIFTS, 'lift') : ''}`,
+    `Ручки: ${handleText()}`,
+    ...(state.island.on ? [`Остров: ${islandText()}`] : []),
+    ...(designText() ? [`Дизайн: ${designText()}`] : []),
     `Итого: ${money(p.total)}`,
   ].join('\n');
 }
@@ -447,7 +589,9 @@ function payload() {
     upper: state.dims.uppers ? { standard: 'стандарт', ceiling: `до потолка ${state.dims.ceiling}`, two: `2 ряда до потолка ${state.dims.ceiling}` }[state.dims.upperMode] : 'нет',
     facade: facadeText(),
     body: bodyText(),
-    hw: `${hwName(HINGES, 'hinge')}; ${hwName(RUNNERS, 'runner')}${state.dims.uppers ? '; ' + hwName(LIFTS, 'lift') : ''}; ${hwName(HANDLES, 'handle')}`,
+    hw: `${hwName(HINGES, 'hinge')}; ${hwName(RUNNERS, 'runner')}${state.dims.uppers ? '; ' + hwName(LIFTS, 'lift') : ''}; ${handleText()}`,
+    island: state.island.on ? islandText() : 'нет',
+    design: designText() || '—',
     top: `${find(TOPS, f.topMat).name}, ${DECORS.find(d => d.id === f.topDecor)?.name}`,
     total: Math.round(p.total),
     currency: CURRENCY,
@@ -511,7 +655,8 @@ panel.addEventListener('click', e => {
   if (!el || el.disabled) return;
   if (el.dataset.set) {
     const path = el.dataset.set;
-    setPath(state, path, el.dataset.value);
+    const NUMERIC = ['island.pendants', 'hw.handleSize'];
+    setPath(state, path, NUMERIC.includes(path) ? Number(el.dataset.value) : el.dataset.value);
     if (path === 'layout') { state.modulesTouched = false; ui.sel = null; }
     haptic();
     changed({ refill: path === 'layout' });
@@ -521,6 +666,14 @@ panel.addEventListener('click', e => {
   if (act === 'send') return send();
   if (act === 'share') return share();
   if (act === 'copy') return copyCalc();
+  if (act === 'kmode') {
+    const mode = el.dataset.mode;
+    state.dims.uppers = mode !== 'none';
+    if (mode !== 'none') state.dims.upperMode = mode;
+    haptic();
+    return changed();
+  }
+  if (act === 'island-on') { state.island.on = true; haptic(); return changed(); }
   if (act === 'preset') {
     Object.assign(state.hw, HW_PRESETS.find(p => p.id === el.dataset.preset).hw);
     haptic();
@@ -582,9 +735,12 @@ $('#next').addEventListener('click', () => {
   if (state.step === STEPS.length - 1) send();
   else goto(state.step + 1);
 });
-$('#prev').addEventListener('click', () => {
+$('#prev').addEventListener('click', async () => {
   if (state.step > 0) return goto(state.step - 1);
-  if (confirm('Сбросить все параметры к начальным?')) newCalc();
+  if (await ask({ title: 'Сбросить расчёт?', text: 'Все параметры вернутся к начальным.', ok: 'Сбросить', danger: true })) {
+    newCalc();
+    toast('Расчёт сброшен');
+  }
 });
 $('#btnBack').addEventListener('click', () => {
   if (state.step > 0) goto(state.step - 1);
@@ -610,21 +766,53 @@ $('#btnCollapse').addEventListener('click', () => {
   haptic();
 });
 
-function rename() {
-  const name = prompt('Название расчёта', state.name);
-  if (name && name.trim()) { state.name = name.trim().slice(0, 60); save(); renderChrome(); }
+// Окно подтверждения внутри страницы (системные confirm/prompt блокируются в Telegram и превью)
+function ask({ title, text = '', ok = 'OK', danger = false, input = null }) {
+  const dlg = $('#dlg'), inp = $('#dlgInput');
+  $('#dlgTitle').textContent = title;
+  $('#dlgText').textContent = text;
+  $('#dlgText').hidden = !text;
+  inp.hidden = input === null;
+  inp.value = input ?? '';
+  const okBtn = $('#dlgOk');
+  okBtn.textContent = ok;
+  okBtn.classList.toggle('danger-fill', danger);
+  dlg.hidden = false;
+  if (input !== null) setTimeout(() => inp.focus(), 50);
+  return new Promise(resolve => {
+    const done = v => {
+      dlg.hidden = true;
+      okBtn.onclick = $('#dlgCancel').onclick = dlg.onclick = inp.onkeydown = null;
+      resolve(v);
+    };
+    okBtn.onclick = () => done(input !== null ? inp.value : true);
+    $('#dlgCancel').onclick = () => done(input !== null ? null : false);
+    dlg.onclick = e => { if (e.target === dlg) done(input !== null ? null : false); };
+    inp.onkeydown = e => { if (e.key === 'Enter') okBtn.onclick(); };
+  });
+}
+
+async function rename() {
+  const name = await ask({ title: 'Название расчёта', ok: 'Сохранить', input: state.name });
+  if (name && name.trim()) { state.name = name.trim().replace(/[\u0000-\u001f<>]/g, '').slice(0, 60); save(); renderChrome(); }
 }
 function newCalc() {
   state = defaultState();
   ui.sel = null;
+  ui.wall = 'A';
+  ui.doors = false;
+  scene?.setOpen(false);
+  $('#btnDoors').classList.remove('on');
+  $('#btnDoors').textContent = 'Открыть двери';
   save();
   queueScene();
   render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 $('#projName').addEventListener('click', rename);
 const menu = $('#menuBg');
 $('#btnMenu').addEventListener('click', () => { menu.hidden = false; haptic(); });
-menu.addEventListener('click', e => {
+menu.addEventListener('click', async e => {
   const b = e.target.closest('[data-menu]');
   if (!b && e.target !== menu) return;
   menu.hidden = true;
@@ -632,8 +820,8 @@ menu.addEventListener('click', e => {
   if (a === 'rename') rename();
   if (a === 'share') share();
   if (a === 'view') scene?.resetView();
-  if (a === 'new' && confirm('Начать новый расчёт? Текущий будет заменён.')) newCalc();
-  if (a === 'wipe' && confirm('Удалить сохранённый расчёт с этого устройства?')) {
+  if (a === 'new' && await ask({ title: 'Начать новый расчёт?', text: 'Текущий расчёт будет заменён.', ok: 'Начать', danger: true })) newCalc();
+  if (a === 'wipe' && await ask({ title: 'Удалить данные?', text: 'Сохранённый расчёт будет удалён с этого устройства.', ok: 'Удалить', danger: true })) {
     try { localStorage.removeItem(STORE); } catch { /* нет хранилища */ }
     state = defaultState();
     ui.sel = null;

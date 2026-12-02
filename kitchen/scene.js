@@ -1,8 +1,10 @@
 // 3D-сцена гарнитура на three.js. Всё строится из коробок по текущему состоянию.
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { DECORS, FACADES, FINISHES, TOPS, RUNNERS, LIFTS } from './config.js';
-import { geometry, heights, find, LIFT_MAX_H } from './model.js';
+import {
+  DECORS, FINISHES, TOPS, RUNNERS, LIFTS, HANDLES, HANDLE_FINISHES, LIGHTS, WALL_COLORS, PENDANTS,
+} from './config.js';
+import { geometry, heights, find, LIFT_MAX_H, runEnds, islandLayout } from './model.js';
 
 const FT = 0.018;   // толщина фасада, м
 const GAP = 0.0025; // зазор между фасадами
@@ -114,22 +116,60 @@ const FIXED = {
   trayMetal: new THREE.MeshStandardMaterial({ color: '#9c9fa3', roughness: 0.35, metalness: 0.6 }),
   frame: new THREE.MeshStandardMaterial({ color: '#3a3b3d', roughness: 0.35, metalness: 0.6 }),
   pane: new THREE.MeshStandardMaterial({ color: '#d7e6e6', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.38 }),
+  molding: new THREE.MeshStandardMaterial({ color: '#fbf8f3', roughness: 0.9 }),
+  stool: new THREE.MeshStandardMaterial({ color: '#5a4233', roughness: 0.6 }),
+  stoolLeg: new THREE.MeshStandardMaterial({ color: '#2a2a2a', roughness: 0.4, metalness: 0.6 }),
+  cord: new THREE.MeshStandardMaterial({ color: '#1e1e1e', roughness: 0.6 }),
 };
 
-function floorTexture() {
+const floorCache = new Map();
+function floorTexture(kind = 'tile') {
+  if (floorCache.has(kind)) return floorCache.get(kind);
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#f5ecdc';
-  g.fillRect(0, 0, 256, 256);
-  g.fillStyle = '#efe4d1';
-  g.fillRect(0, 0, 128, 128);
-  g.fillRect(128, 128, 128, 128);
+  const r = rng(hash(kind));
+  let rep = 20;
+  if (kind === 'wood') {
+    for (let i = 0; i < 8; i++) {
+      g.fillStyle = `hsl(30, ${30 + r() * 10}%, ${58 + r() * 10}%)`;
+      g.fillRect(0, i * 32, 256, 32);
+      g.fillStyle = 'rgba(60,35,15,.25)';
+      g.fillRect(0, i * 32, 256, 1.5);
+      g.fillRect(((i * 97) % 256), i * 32, 1.5, 32);
+      for (let k = 0; k < 14; k++) { g.fillStyle = `rgba(60,35,15,${r() * 0.08})`; g.fillRect(0, i * 32 + r() * 32, 256, 1); }
+    }
+    rep = 12;
+  } else if (kind === 'concrete') {
+    g.fillStyle = '#bdbab3'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.07})`; g.fillRect(r() * 256, r() * 256, 2, 2); }
+    rep = 8;
+  } else {
+    const dark = kind === 'dark';
+    g.fillStyle = dark ? '#4a4846' : '#f5ecdc'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = dark ? '#43413f' : '#efe4d1';
+    g.fillRect(0, 0, 128, 128); g.fillRect(128, 128, 128, 128);
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(20, 20);
+  t.repeat.set(rep, rep);
+  floorCache.set(kind, t);
   return t;
+}
+
+const handleMats = new Map();
+function handleMat(id) {
+  if (!handleMats.has(id)) {
+    const f = find(HANDLE_FINISHES, id);
+    handleMats.set(id, new THREE.MeshStandardMaterial({ color: f.color, metalness: f.metal, roughness: f.rough }));
+  }
+  return handleMats.get(id);
+}
+const glowMats = new Map();
+function glowMat(color) {
+  if (!glowMats.has(color)) glowMats.set(color, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 2.2 }));
+  return glowMats.get(color);
 }
 
 function box(w, h, d, mat, x, y, z) {
@@ -192,7 +232,7 @@ export class KitchenScene {
     Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 30 });
     scene.add(sun, sun.target);
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24),
+    const floor = this.floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24),
       new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.95 }));
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
@@ -291,34 +331,62 @@ export class KitchenScene {
     const fin = FINISHES[f.facadeFinish] || FINISHES.matte;
     const H = heights(d, top.thickness);
     const lift = find(LIFTS, s.hw.lift);
+    const dg = s.design;
+    const hType = find(HANDLES, s.hw.handle);
+    const facadeM = decorMat(f.facadeDecor, { rough: fin.rough });
+    const bodyM = decorMat(f.bodyDecor);
+    FIXED.wall.color.set(find(WALL_COLORS, dg.wall).hex);
+    this.floor.material.map = floorTexture(dg.floor);
+    this.floor.material.needsUpdate = true;
     const c = {
       P: mm(d.plinth), LH: mm(d.lowerH), D: mm(d.depth), T: mm(top.thickness),
       UB: mm(H.upperBottom), UH: mm(H.upperH), MH: mm(H.mezzH), TOP: mm(H.top), UD: mm(d.upperD), AH: mm(d.apron),
       uppers: d.uppers, handle: s.hw.handle,
       style: f.facadeStyle, glass: f.glassUppers, rough: fin.rough, decor: f.facadeDecor,
       lift: lift.kind, metalBox: find(RUNNERS, s.hw.runner).box,
+      handleType: hType.push || hType.perMeter ? 'none' : hType.id,
+      hLen: (hType.sizes.length ? s.hw.handleSize : 128) / 1000, hOrient: s.hw.handleOrient,
+      decorUp: dg.twoTone ? dg.upperDecor : f.facadeDecor,
+      light: find(LIGHTS, dg.light), cornice: dg.cornice,
+      toCeiling: d.uppers && d.upperMode !== 'standard', ceiling: mm(d.ceiling),
       M: {
-        body: decorMat(f.bodyDecor),
-        facade: decorMat(f.facadeDecor, { rough: fin.rough }),
+        body: bodyM,
+        facade: facadeM,
+        facadeUp: dg.twoTone ? decorMat(dg.upperDecor, { rough: fin.rough }) : facadeM,
         top: decorMat(f.topDecor, { rough: 0.45, rot: true }),
         apron: f.apron === 'glass' ? FIXED.apronGlass : f.apron === 'panel' ? decorMat(f.topDecor, { rough: 0.45 }) : null,
         ...FIXED,
+        plinth: { dark: FIXED.plinth, facade: facadeM, body: bodyM, alu: FIXED.steel }[dg.plinth] || FIXED.plinth,
+        handle: handleMat(s.hw.handleFinish),
       },
     };
+    let lightsLeft = 8; // точечных источников подсветки не больше 8 — бережём телефоны
     const upperTop = c.TOP;
-    const toCeiling = d.uppers && d.upperMode !== 'standard';
     const walls = geometry(s);
 
     for (const w of walls) {
       // стена комнаты
-      const wh = toCeiling ? mm(d.ceiling) : Math.max(2.6, upperTop + 0.25);
+      const wh = Math.max(c.ceiling, upperTop);
       const plane = new THREE.Mesh(new THREE.PlaneGeometry(mm(w.length) + 0.002, wh), c.M.wall);
       plane.position.copy(this._worldAt(w, w.length / 2, -0.001, wh / 2));
       plane.rotation.y = Math.atan2(w.n[0], w.n[1]);
       plane.receiveShadow = true;
       this.root.add(plane);
+      const mg = this._place(w, w.length / 2);
+      mg.add(box(mm(w.length), 0.045, 0.03, FIXED.molding, 0, wh - 0.0225, 0.015));
 
       for (const m of w.mods) this._module(c, w, m);
+
+      // подсветка рабочей зоны: светящаяся лента + несколько точечных источников
+      if (c.uppers && c.light.price && w.mods.length && lightsLeft > 0) {
+        const n = Math.max(1, Math.min(lightsLeft, Math.round(w.used / 1100)));
+        for (let i = 0; i < n; i++) {
+          const pl = new THREE.PointLight(c.light.color, 0.9, 1.5, 2);
+          pl.position.copy(this._worldAt(w, w.offset0 + (w.used * (i + 0.5)) / n, c.UD * 0.6, c.UB - 0.08));
+          this.root.add(pl);
+        }
+        lightsLeft -= n;
+      }
 
       const rem = w.usable - w.used;
       if (rem > 0 && rem < 300) this._filler(c, w, w.offset0 + w.used, rem);
@@ -338,12 +406,18 @@ export class KitchenScene {
         this.dims.add(l);
       }
     }
+    for (const e of s.design.endPanels ? runEnds(s) : []) this._endPanel(c, e);
+    if (s.island.on) this._island(c, s);
+    const cl = label(`Потолок ${d.ceiling} мм`);
+    cl.position.copy(this._worldAt(walls[0], walls[0].length / 2, 0.25, c.ceiling - 0.12));
+    this.dims.add(cl);
     const hl = label(`${H.counter} мм`);
     hl.position.copy(this._worldAt(walls[0], walls[0].length + 120, 0.3, c.P + c.LH + c.T));
     this.dims.add(hl);
 
     this.applyOpen();
-    const key = `${s.layout}|${s.lengths.A}|${s.lengths.B}|${s.lengths.C}`;
+    const I = s.island;
+    const key = `${s.layout}|${s.lengths.A}|${s.lengths.B}|${s.lengths.C}|${I.on ? `${I.length}|${I.gap}|${I.depth}|${I.shift}` : ''}`;
     if (key !== this.fitKey) { this.fitKey = key; this.layout = s.layout; this.fit(); }
     this.dirty = true;
   }
@@ -374,6 +448,7 @@ export class KitchenScene {
     const W = mm(m.w);
     if (m.type === 'fridge') return this._fridge(g, c, W);
     if (m.type === 'tall') return this._tall(g, c, W);
+    if (m.type === 'fridgeIn') return this._fridgeIn(g, c, W);
     this._lower(g, c, W, m);
     if (c.uppers) this._upper(g, c, W, m);
   }
@@ -426,7 +501,7 @@ export class KitchenScene {
       }
       case 'dishwasher':
         this._front(g, c, W - 2 * GAP, fh - 2 * GAP, 0, P + fh / 2, CD + FT / 2);
-        this._handle(g, c, 0, P + fh - 0.06, 'h', W, CD);
+        this._handleOn(g, c, { x0: -W / 2, x1: W / 2, y0: P, y1: P + fh }, CD, 'center', false);
         break;
       case 'corner': {
         const len = W - D;
@@ -484,6 +559,110 @@ export class KitchenScene {
       this._carcass(g, W, MH, UCD, UB + UH, M.body, 0);
       this._upperFront(g, c, W, UB + UH, MH, UCD, false, false);
     }
+    if (c.light.price && m.type !== 'cooktop') {
+      const strip = box(W - 0.04, 0.006, 0.014, glowMat(c.light.color), 0, UB - 0.003, UCD - 0.045);
+      strip.castShadow = false;
+      g.add(strip);
+    }
+    this._cornice(g, c, W, UD);
+  }
+
+  // Верхняя планка / карниз
+  _cornice(g, c, W, depth) {
+    if (c.cornice === 'none' || !c.uppers) return;
+    const M = c.M.facadeUp, h = 0.06, top = c.TOP;
+    const y = c.toCeiling ? top - h / 2 : top + h / 2;
+    g.add(box(W, h, depth + 0.02, M, 0, y, (depth + 0.02) / 2));
+    if (c.cornice === 'crown') {
+      g.add(box(W, 0.025, depth + 0.045, M, 0, y + h / 2 - 0.0125, (depth + 0.045) / 2));
+      g.add(box(W, 0.012, depth + 0.03, M, 0, y - h / 2 + 0.006, (depth + 0.03) / 2));
+    }
+  }
+
+  // Декоративная боковина на открытом торце гарнитура
+  _endPanel(c, e) {
+    const g = this._place(e.wall, e.at + e.dir * 9);
+    const last = e.dir > 0 ? e.wall.mods[e.wall.mods.length - 1] : e.wall.mods[0];
+    const tallEnd = last && ['tall', 'fridgeIn'].includes(last.type);
+    const { P, LH, T, D, M } = c;
+    if (last?.type === 'fridge') return;
+    if (tallEnd) { g.add(box(0.018, c.TOP, D + 0.005, M.facade, 0, c.TOP / 2, (D + 0.005) / 2)); return; }
+    g.add(box(0.018, P + LH + T, D + 0.02, M.facade, 0, (P + LH + T) / 2, (D + 0.02) / 2));
+    if (c.uppers) g.add(box(0.018, c.UH + c.MH, c.UD + 0.003, M.facadeUp, 0, c.UB + (c.UH + c.MH) / 2, (c.UD + 0.003) / 2));
+  }
+
+  // Встроенный холодильник в пенале
+  _fridgeIn(g, c, W) {
+    const { P, D, M } = c;
+    const CD = D - FT, TH = c.TOP - P;
+    g.add(box(W, P, CD - 0.06, M.plinth, 0, P / 2, (CD - 0.06) / 2));
+    this._carcass(g, W, TH, CD, P, M.body, 0);
+    g.add(box(W - 0.06, Math.min(1.77, TH) - 0.04, CD - 0.06, M.fridge, 0, P + Math.min(1.77, TH) / 2, (CD - 0.02) / 2));
+    this._doors(g, c, -W / 2, W, P, 0.72, CD, true, false, false, false);
+    this._doors(g, c, -W / 2, W, P + 0.72, Math.min(1.05, TH - 0.72), CD, true, false, false, false);
+    if (TH - 1.77 > 0.2) this._doors(g, c, -W / 2, W, P + 1.77, TH - 1.77, CD, true, true, false, false);
+    this._cornice(g, c, W, D);
+  }
+
+  // Остров
+  _island(c, s) {
+    const I = s.island, L = islandLayout(s);
+    const ig = new THREE.Group();
+    ig.position.set(mm(L.x), 0, mm(L.zBack));
+    ig.rotation.y = Math.PI; // фасады смотрят на основную стену
+    this.root.add(ig);
+    const isDecor = I.decor === 'same' ? null : I.decor;
+    const facade = isDecor ? decorMat(isDecor, { rough: c.rough }) : c.M.facade;
+    const ci = { ...c, uppers: false, decor: isDecor || c.decor, M: { ...c.M, facade, apron: null } };
+    const len = mm(L.length);
+    for (const m of L.mods) {
+      const sub = new THREE.Group();
+      sub.position.x = mm(m.offset + m.w / 2) - len / 2;
+      sub.userData.s = 1;
+      ig.add(sub);
+      this._lower(sub, ci, mm(m.w), m);
+    }
+    const { P, LH, T, D } = c;
+    const TD = D + 0.02, depth = mm(L.depth), back = depth - TD;
+    // столешница со свесом и задняя панель
+    if (back > 0.001) ig.add(box(len, T, back, c.M.top, 0, P + LH + T / 2, -back / 2));
+    ig.add(box(len, P + LH, 0.018, facade, 0, (P + LH) / 2, -0.009));
+    if (I.waterfall) {
+      for (const sx of [-1, 1]) ig.add(box(T, P + LH + T, depth, c.M.top, sx * (len / 2 + T / 2), (P + LH + T) / 2, TD - depth / 2));
+    } else {
+      for (const sx of [-1, 1]) ig.add(box(0.018, P + LH, D - 0.005, facade, sx * (len / 2 + 0.009), (P + LH) / 2, (D - 0.005) / 2));
+    }
+    // барные стулья
+    for (let i = 0; i < L.seats; i++) {
+      const x = -len / 2 + ((i + 0.5) * len) / L.seats, z = -back - 0.12;
+      const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.18, 0.06, 24), FIXED.stool);
+      seat.position.set(x, 0.68, z);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.65, 12), FIXED.stoolLeg);
+      pole.position.set(x, 0.33, z);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.02, 24), FIXED.stoolLeg);
+      base.position.set(x, 0.01, z);
+      for (const o of [seat, pole, base]) { o.castShadow = true; ig.add(o); }
+    }
+    // подвесные светильники
+    const pend = find(PENDANTS, I.pendantStyle);
+    for (let i = 0; i < I.pendants; i++) {
+      const x = -len / 2 + ((i + 0.5) * len) / I.pendants, z = TD - depth / 2, y = Math.min(c.ceiling - 0.3, P + LH + T + 0.8);
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, c.ceiling - y, 6), FIXED.cord);
+      cord.position.set(x, (c.ceiling + y) / 2, z);
+      ig.add(cord);
+      const shadeMat = pend.id === 'glass'
+        ? new THREE.MeshStandardMaterial({ color: pend.color, roughness: 0.1, transparent: true, opacity: 0.55, emissive: '#ffd8a0', emissiveIntensity: 0.6 })
+        : new THREE.MeshStandardMaterial({ color: pend.color, roughness: 0.35, metalness: 0.7, side: THREE.DoubleSide });
+      const shade = pend.id === 'glass'
+        ? new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), shadeMat)
+        : new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.17, 0.2, 28, 1, true), shadeMat);
+      shade.position.set(x, y + (pend.id === 'glass' ? 0 : 0.1), z);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), glowMat('#ffe2b0'));
+      bulb.position.set(x, y + 0.02, z);
+      const pl = new THREE.PointLight('#ffd8a0', 1.6, 2.2, 2);
+      pl.position.set(x, y - 0.05, z);
+      ig.add(shade, bulb, pl);
+    }
   }
 
   // Фасад верхнего шкафа: подъёмник (одна створка) или дверцы
@@ -497,8 +676,8 @@ export class KitchenScene {
     const top = y0 + h;
     pivot.position.set(0, top, z);
     g.add(pivot);
-    this._front(pivot, c, W - 2 * GAP, h - 2 * GAP, 0, -h / 2, FT / 2, glass);
-    this._handle(pivot, c, 0, -h + 0.05, 'h', W, 0);
+    this._front(pivot, c, W - 2 * GAP, h - 2 * GAP, 0, -h / 2, FT / 2, glass, true);
+    this._handleOn(pivot, c, { x0: -W / 2, x1: W / 2, y0: -h, y1: 0 }, 0, 'center', true);
     this.lifts.push({ pivot, kind: c.lift, y: top, z, h });
   }
 
@@ -508,15 +687,16 @@ export class KitchenScene {
     g.add(box(W, P, CD - 0.06, M.plinth, 0, P / 2, (CD - 0.06) / 2));
     this._carcass(g, W, TH, CD, P, M.body, 4);
     this._doors(g, c, -W / 2, W, P, LH, CD);
-    this._doors(g, c, -W / 2, W, P + LH, UB + UH - P - LH, CD, false, true);
-    if (MH > 0.05) this._doors(g, c, -W / 2, W, UB + UH, MH, CD, false, true);
+    this._doors(g, c, -W / 2, W, P + LH, UB + UH - P - LH, CD, false, true, false, false);
+    if (MH > 0.05) this._doors(g, c, -W / 2, W, UB + UH, MH, CD, false, true, false, false);
+    this._cornice(g, c, W, D);
   }
 
   _fridge(g, c, W) {
     const { D, UB, UH, M } = c;
     const h = Math.min(UB + UH, 1.9), w = W - 0.02, dp = D - 0.03;
     g.add(box(w, h, dp, M.fridge, 0, h / 2, dp / 2));
-    g.add(box(w, 0.006, 0.004, M.handle, 0, h * 0.36, dp + 0.001));
+    g.add(box(w, 0.006, 0.004, FIXED.handle, 0, h * 0.36, dp + 0.001));
     g.add(box(0.02, 0.32, 0.03, M.steel, w / 2 - 0.06, h * 0.36 + 0.26, dp + 0.015));
     g.add(box(0.02, 0.2, 0.03, M.steel, w / 2 - 0.06, h * 0.36 - 0.16, dp + 0.015));
   }
@@ -528,17 +708,18 @@ export class KitchenScene {
     g.add(box(L, LH, FT, M.facade, 0, P + LH / 2, CD + FT / 2));
     g.add(box(L, T, D + 0.02, M.top, 0, P + LH + T / 2, (D + 0.02) / 2));
     if (M.apron) g.add(box(L, c.AH, 0.006, M.apron, 0, P + LH + T + c.AH / 2, 0.003));
-    if (c.uppers) g.add(box(L, c.UH + c.MH, FT, M.facade, 0, c.UB + (c.UH + c.MH) / 2, c.UD - FT / 2));
+    if (c.uppers) g.add(box(L, c.UH + c.MH, FT, M.facadeUp, 0, c.UB + (c.UH + c.MH) / 2, c.UD - FT / 2));
   }
 
-  _doors(g, c, x0, width, y0, h, z, single = false, upper = false, glass = false) {
+  _doors(g, c, x0, width, y0, h, z, single = false, upper = false, glass = false, tone = upper) {
     const n = single || width < 0.5 ? 1 : 2;
     const dw = width / n;
-    for (let i = 0; i < n; i++) this._door(g, c, x0 + i * dw, dw, y0, h, z, n === 1 || i === 0, upper, glass);
+    for (let i = 0; i < n; i++) this._door(g, c, x0 + i * dw, dw, y0, h, z, n === 1 || i === 0, upper, glass, tone);
   }
 
   // Лицевая панель с учётом фрезеровки: гладкая, рамочная (шейкер), рифлёная или витрина со стеклом
-  _front(parent, c, w, h, x, y, z, glass = false) {
+  _front(parent, c, w, h, x, y, z, glass = false, tone = false) {
+    const fm = tone ? c.M.facadeUp : c.M.facade, decor = tone ? c.decorUp : c.decor;
     if (glass) {
       const f = Math.min(0.022, w * 0.1);
       const M = c.M.frame;
@@ -552,12 +733,12 @@ export class KitchenScene {
       return;
     }
     if (c.style === 'fluted') {
-      parent.add(box(w, h, FT, decorMat(c.decor, { rough: c.rough, flutes: Math.max(4, Math.round(w / 0.024)) }), x, y, z));
+      parent.add(box(w, h, FT, decorMat(decor, { rough: c.rough, flutes: Math.max(4, Math.round(w / 0.024)) }), x, y, z));
       return;
     }
-    parent.add(box(w, h, FT, c.M.facade, x, y, z));
+    parent.add(box(w, h, FT, fm, x, y, z));
     if (c.style === 'shaker' && w > 0.14 && h > 0.1) {
-      const f = Math.min(0.065, w * 0.16, h * 0.2), t = 0.01, zz = z + FT / 2 + t / 2, M = c.M.facade;
+      const f = Math.min(0.065, w * 0.16, h * 0.2), t = 0.01, zz = z + FT / 2 + t / 2, M = fm;
       parent.add(box(w, f, t, M, x, y + h / 2 - f / 2, zz));
       parent.add(box(w, f, t, M, x, y - h / 2 + f / 2, zz));
       parent.add(box(f, h - 2 * f, t, M, x - w / 2 + f / 2, y, zz));
@@ -565,14 +746,14 @@ export class KitchenScene {
     }
   }
 
-  _door(g, c, x0, w, y0, h, z, hingeLeft, upper, glass = false) {
+  _door(g, c, x0, w, y0, h, z, hingeLeft, upper, glass = false, tone = upper) {
     const pivot = new THREE.Group();
     pivot.position.set(hingeLeft ? x0 + GAP : x0 + w - GAP, 0, z);
     g.add(pivot);
     const cx = hingeLeft ? w / 2 - GAP : -w / 2 + GAP;
-    this._front(pivot, c, w - 2 * GAP, h - 2 * GAP, cx, y0 + h / 2, FT / 2, glass);
-    const hx = hingeLeft ? w - 0.05 : -w + 0.05;
-    this._handle(pivot, c, hx, upper ? y0 + 0.11 : y0 + h - 0.11, 'v', w, 0);
+    this._front(pivot, c, w - 2 * GAP, h - 2 * GAP, cx, y0 + h / 2, FT / 2, glass, tone);
+    const r = hingeLeft ? { x0: 0, x1: w - 2 * GAP } : { x0: -w + 2 * GAP, x1: 0 };
+    this._handleOn(pivot, c, { ...r, y0, y1: y0 + h }, 0, hingeLeft ? 'right' : 'left', upper);
     this.doors.push({ pivot, sign: hingeLeft ? -1 : 1 });
   }
 
@@ -587,29 +768,65 @@ export class KitchenScene {
     grp.add(box(0.012, th, td, M, tx - tw / 2, ty + th / 2, tz));
     grp.add(box(0.012, th, td, M, tx + tw / 2, ty + th / 2, tz));
     grp.add(box(tw, th, 0.012, M, tx, ty + th / 2, tz - td / 2));
-    this._handle(grp, c, x0 + w / 2, y0 + h - Math.min(0.06, h / 2), 'h', w, z);
+    this._handleOn(grp, c, { x0, x1: x0 + w, y0, y1: y0 + h }, z, 'center', false);
     this.drawers.push({ group: grp, travel: td * 0.85 });
   }
 
-  _handle(parent, c, x, y, orient, w, z) {
-    const M = c.M.handle;
-    const zf = z + FT + 0.016;
-    switch (c.handle) {
-      case 'bracket':
-        parent.add(orient === 'v' ? box(0.012, 0.16, 0.012, M, x, y, zf) : box(Math.min(0.2, w * 0.4), 0.012, 0.012, M, x, y, zf));
-        break;
+  // Ручка на фасаде. r — прямоугольник фасада, side — у какого края ручка (right/left/center),
+  // upper — верхний шкаф (ручка у нижнего края)
+  _handleOn(parent, c, r, z, side, upper) {
+    const type = c.handleType;
+    if (type === 'none' || type === 'gola') return;
+    const W = r.x1 - r.x0, H = r.y1 - r.y0, M = c.M.handle;
+    const zf = z + FT;
+    let orient = side === 'center' || type === 'edge' || type === 'knob' ? 'h' : c.hOrient;
+    if (type === 'shell' && side === 'center') orient = 'h';
+    let len = orient === 'h' ? Math.min(c.hLen, W - 0.08) : Math.min(c.hLen, H - 0.12);
+    if (len < 0.04) { orient = 'h'; len = Math.min(c.hLen, W - 0.06); }
+    let cx, cy;
+    if (orient === 'h') {
+      const inset = type === 'knob' ? 0.05 : len / 2 + 0.05;
+      cx = side === 'center' ? (r.x0 + r.x1) / 2 : side === 'right' ? r.x1 - Math.min(W / 2, inset) : r.x0 + Math.min(W / 2, inset);
+      cy = upper ? r.y0 + 0.05 : r.y1 - 0.05;
+      if (H < 0.14 && type !== 'edge') cy = (r.y0 + r.y1) / 2;
+    } else {
+      cx = side === 'right' ? r.x1 - 0.045 : r.x0 + 0.045;
+      cy = upper ? r.y0 + 0.06 + len / 2 : r.y1 - 0.06 - len / 2;
+    }
+    const bar = (l, t, d, zc) => parent.add(orient === 'v' ? box(t, l, d, M, cx, cy, zc) : box(l, t, d, M, cx, cy, zc));
+    const legs = (t, d, zc) => {
+      for (const k of [-1, 1]) {
+        const dx = orient === 'h' ? (k * len) / 2 : 0, dy = orient === 'v' ? (k * len) / 2 : 0;
+        parent.add(box(t, t, d, M, cx + dx, cy + dy, zc));
+      }
+    };
+    switch (type) {
       case 'rail': {
-        const len = orient === 'v' ? 0.22 : Math.min(0.38, w * 0.6);
-        const r = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, len, 12), c.M.steel);
-        if (orient === 'h') r.rotation.z = Math.PI / 2;
-        r.position.set(x, y, zf);
-        r.castShadow = true;
-        parent.add(r);
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, len + 0.04, 12), M);
+        if (orient === 'h') rod.rotation.z = Math.PI / 2;
+        rod.position.set(cx, cy, zf + 0.032);
+        rod.castShadow = true;
+        parent.add(rod);
+        legs(0.01, 0.03, zf + 0.015);
         break;
       }
-      case 'knob':
-        parent.add(box(0.026, 0.026, 0.022, M, x, y, z + FT + 0.011));
+      case 'bracket': bar(len + 0.02, 0.012, 0.01, zf + 0.03); legs(0.012, 0.026, zf + 0.013); break;
+      case 'thin': bar(len + 0.012, 0.006, 0.006, zf + 0.026); legs(0.006, 0.024, zf + 0.012); break;
+      case 'knob': {
+        const k = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.009, 0.026, 20), M);
+        k.rotation.x = Math.PI / 2;
+        k.position.set(cx, cy, zf + 0.013);
+        k.castShadow = true;
+        parent.add(k);
         break;
+      }
+      case 'shell': bar(len, 0.03, 0.014, zf + 0.007); break;
+      case 'edge': {
+        const ey = upper ? r.y0 : r.y1;
+        parent.add(box(len, 0.012, 0.032, M, cx, ey - 0.004, zf - FT / 2 + 0.016));
+        break;
+      }
+      case 'inset': bar(len, 0.024, 0.004, zf + 0.0005); break;
     }
   }
 }
