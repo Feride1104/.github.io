@@ -1123,7 +1123,7 @@ export class KitchenScene {
       p.x = THREE.MathUtils.clamp(p.x, b[0] + 0.3, b[1] - 0.3);
       p.z = THREE.MathUtils.clamp(p.z, b[2] + 0.3, b[3] - 0.3);
       if (isl) {
-        const e = isl.clone().expandByScalar(0.3);
+        const e = isl.clone().expandByScalar(0.12);
         if (p.x > e.min.x && p.x < e.max.x && p.z > e.min.z && p.z < e.max.z && p.y < e.max.y + 0.4) p.addScaledVector(n, (iFar + 0.35) - distN(p));
       }
       return p;
@@ -1135,31 +1135,33 @@ export class KitchenScene {
       return null;
     };
     const ct = c.counter, far = Math.min(depth - 0.4, Math.max(depth * 0.9, (isl ? iFar : 0) + 0.8));
+    // узкий проход между кухней и островом — снимаем из-за острова (остров на переднем плане)
+    const narrow = isl && iNear - c.D < 1.15, behind = Math.min(depth - 0.4, (isl ? iFar : 0) + 0.95);
     const shots = [];
     // 1. общий план: медленный наезд из глубины комнаты
     {
       const B = isl ? Math.min(far, Math.max(iFar + 0.7, depth * 0.62)) : depth * 0.6;
       shots.push({ id: 'establish', title: 'Общий план · наезд', note: 'Медленно подъезжаем из глубины комнаты: вся кухня и комната.',
-        at: lin({ p: W(mid + Lk * 0.18, far, 1.55), t: W(mid, 0.3, 1.25), fov: 50 }, { p: W(mid + Lk * 0.05, B, 1.45), t: W(mid, 0.3, 1.2), fov: 45 }) });
+        at: lin({ p: W(mid + Lk * 0.18, far, 1.7), t: W(mid, 0.3, 1.3), fov: 50 }, { p: W(mid + Lk * 0.05, B, 1.6), t: W(mid, 0.3, 1.25), fov: 45 }) });
     }
     // 2. проезд вдоль фасадов (слайдер)
     {
-      const off = isl ? Math.max(c.D + 0.6, Math.min(c.D + 0.95, iNear - 0.15)) : c.D + 0.95;
       const s0 = a0 + Lk * 0.12, s1 = a1 - Lk * 0.12;
-      shots.push({ id: 'slider', title: 'Проезд вдоль фасадов', note: 'Камера едет на уровне пояса вдоль всей кухни: фасады, ручки, техника.',
-        at: lin({ p: W(s0, off, 1.1), t: W(s0 + 450, 0.15, 1.0), fov: 44 }, { p: W(s1, off, 1.1), t: W(s1 + 450, 0.15, 1.0), fov: 44 }) });
+      const off = narrow ? behind : isl ? Math.min(c.D + 1.05, iNear - 0.3) : c.D + 1.05, y = narrow ? 1.3 : 1.1, ty = narrow ? 0.95 : 0.75;
+      shots.push({ id: 'slider', title: 'Проезд вдоль фасадов', note: narrow ? 'Камера едет вдоль кухни за островом: остров проплывает на переднем плане, за ним — фасады и техника.' : 'Камера едет на уровне пояса вдоль всей кухни: фасады, ручки, техника.',
+        at: lin({ p: W(s0, off, y), t: W(s0 + 450, 0.2, ty), fov: 46 }, { p: W(s1, off, y), t: W(s1 + 450, 0.2, ty), fov: 46 }) });
     }
     // 3. деталь: столешница и мойка, кран опускается
     {
       const m = modAt('sink') || { w: main, a: mid }, w = m.w, P = W(m.a, c.D * 0.5, ct, w), nn = nOf(w), uu = uOf(w);
       shots.push({ id: 'detail', title: 'Деталь · столешница и мойка', note: 'Кран камеры плавно опускается к столешнице: кран, декор, фактура камня.',
         at: lin({ p: P.clone().addScaledVector(nn, 0.95).addScaledVector(uu, 0.35).setY(ct + 0.85), t: P.clone().setY(ct + 0.05), fov: 36 },
-                { p: P.clone().addScaledVector(nn, 0.62).addScaledVector(uu, -0.15).setY(ct + 0.3), t: P.clone().setY(ct + 0.08), fov: 32 }) });
+                { p: P.clone().addScaledVector(nn, 0.8).addScaledVector(uu, -0.2).setY(ct + 0.42), t: P.clone().addScaledVector(nn, -0.1).setY(ct + 0.12), fov: 34 }) });
     }
     // 4. панорама вверх: от варочной к верхним шкафам и подсветке
     {
       const m = modAt('cooktop') || { w: main, a: mid }, w = m.w;
-      const off = w === main && isl ? Math.max(c.D + 0.6, iNear - 0.12) : c.D + 1.1;
+      const off = w === main && isl ? (narrow ? behind : Math.min(c.D + 1.1, iNear - 0.3)) : c.D + 1.1;
       const yUp = c.uppers ? c.UB + c.UH * 0.55 : ct + 0.9;
       shots.push({ id: 'tilt', title: 'Панорама вверх · верхние шкафы', note: 'Камера поднимает взгляд от варочной к верхнему ряду, подсветке и вытяжке.',
         at: lin({ p: W(m.a - 250, off, 1.2, w), t: W(m.a, c.D * 0.5, ct, w), fov: 44 }, { p: W(m.a + 150, off - 0.1, 1.4, w), t: W(m.a, 0.25, yUp, w), fov: 44 }) });
