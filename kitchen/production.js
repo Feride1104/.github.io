@@ -37,7 +37,7 @@ export function blocks(s) {
   };
 
   const build = (m, wallKey, code, withUppers, hingeAt) => {
-    const w = m.w, b = { code, wall: wallKey, type: m.type, name: MODULE_TYPES[m.type].name, at: m.offset, w, boxes: [], fronts: [], apps: [], cornerSide: m.cornerSide };
+    const w = m.w, b = { code, wall: wallKey, type: m.type, name: MODULE_TYPES[m.type].name, at: m.offset, w, boxes: [], fronts: [], apps: [], cornerSide: m.cornerSide, accent: !!m.accent, up: m.up || 'auto' };
     const fr = b.fronts;
     const base = (kind, shelves) => b.boxes.push({ zone: 'low', kind, y: P, h: LH, d: CD, w, shelves });
     switch (m.type) {
@@ -102,8 +102,14 @@ export function blocks(s) {
       const UB = H.upperBottom, UH = H.upperH;
       const up = (kind, y, h, shelves) => b.boxes.push({ zone: 'up', kind, y, h, d: UCD, w, shelves });
       const shelvesFor = h => (h > 500 ? Math.max(1, Math.round(h / 400) - 1) : 0);
-      if (m.type === 'cooktop' && ['dome', 'slanted'].includes(s.tech.hood)) {
+      const variant = m.up || 'auto';
+      const freeHood = m.type === 'cooktop' && ['dome', 'slanted'].includes(s.tech.hood);
+      if (freeHood) {
         b.apps.push({ kind: s.tech.hood, x: w / 2, y: H.counter + 650 });
+      } else if (variant === 'none') {
+        // над модулем пусто
+      } else if (variant === 'open' && !['cooktop', 'radius', 'corner'].includes(m.type)) {
+        b.shelvesOpen = { y: UB, h: UH, n: 3 };
       } else if (m.type === 'cooktop' && s.tech.hood === 'built') {
         const hh = Math.max(300, UH * 0.45);
         up('upper', UB + UH - hh, hh, 0);
@@ -117,13 +123,14 @@ export function blocks(s) {
         up('radius', UB, UH, 2);
       } else {
         up('upper', UB, UH, shelvesFor(UH));
-        upperFront(fr, 0, w, UB, UH, 'up', f.glassUppers, false, hingeAt);
+        upperFront(fr, 0, w, UB, UH, 'up', variant === 'glass' || f.glassUppers, false, hingeAt);
       }
-      if (H.mezzH > 50 && m.type !== 'radius' && !(m.type === 'cooktop' && ['dome', 'slanted'].includes(s.tech.hood))) {
+      if (H.mezzH > 50 && m.type !== 'radius' && !freeHood && variant !== 'none') {
         b.boxes.push({ zone: 'mezz', kind: 'upper', y: UB + UH, h: H.mezzH, d: UCD, w, shelves: 0 });
         upperFront(fr, 0, w, UB + UH, H.mezzH, 'mezz', false, false, hingeAt);
       }
     }
+    if (m.accent) for (const f2 of b.fronts) f2.accent = true;
     return b;
   };
 
@@ -161,6 +168,10 @@ export function cutList(s) {
     const ud = decorOf(s.design.upperDecor);
     mats.facadeUp = { ...mats.facade, key: 'facadeUp', name: `Фасады верх: ${fac.name}, ${ud.name}`, grain: ud.kind === 'wood' };
   }
+  if (s.walls && Object.values(s.walls).some(list => list.some(m => m.accent))) {
+    const ad = decorOf(s.design.accentDecor);
+    mats.facadeAcc = { ...mats.facade, key: 'facadeAcc', name: `Фасады-акцент: ${fac.name}, ${ad.name}`, grain: ad.kind === 'wood' };
+  }
   const isl = s.island.on ? s.island : null;
   if (isl && isl.decor !== 'same') {
     const idc = decorOf(isl.decor);
@@ -169,62 +180,119 @@ export function cutList(s) {
   const facEdge = fac.id === 'ldsp' ? 'M' : null;
   const E4 = [facEdge, facEdge, facEdge, facEdge];
   const map = new Map();
-  const add = (mat, name, L, W, qty, edges, code, note = '') => {
+  // drill — присадка детали: { x, y, d, z, e } в координатах детали (x — вдоль длины L, y — вдоль ширины W,
+  // Д1 — край y=0, Д2 — y=W, Ш1 — x=0, Ш2 — x=L); z — глубина (0 — насквозь); e — торец, если отверстие в кромке.
+  const add = (mat, name, L, W, qty, edges, code, note = '', drill = [], role = '') => {
     if (L <= 0 || W <= 0 || qty <= 0) return;
     L = r0(L); W = r0(W);
-    const k = [mat, name, L, W, edges.join(','), note].join('|');
-    const p = map.get(k) || { mat, name, L, W, qty: 0, edges, note, codes: new Set() };
+    const ds = drill.map(o => `${o.e || ''}${r0(o.x)}:${r0(o.y)}:${o.d}:${o.z}`).sort().join(';');
+    const k = [mat, name, L, W, edges.join(','), note, ds].join('|');
+    const p = map.get(k) || { mat, name, L, W, qty: 0, edges, note, codes: new Set(), uses: {}, drill: drill.map(o => ({ ...o, x: r0(o.x * 10) / 10, y: r0(o.y * 10) / 10 })), role };
     p.qty += qty;
     p.codes.add(code);
+    p.uses[code] = (p.uses[code] || 0) + qty;
     map.set(k, p);
   };
+  // ── присадка по системе 32 ──
+  const handle = find(HANDLES, s.hw.handle);
+  const hSize = handle.sizes.length ? s.hw.handleSize : 0;
+  const rowsY = W => (W >= 450 ? [50, W / 2, W - 50] : [50, W - 50]);
+  const conf = (x, ys) => ys.map(y => ({ x, y, d: 7, z: 0 }));            // конфирмат: Ø7 насквозь в пласти
+  const confEdge = (e, L, ys) => ys.map(y => ({ e, x: e === 'Ш1' ? 0 : L, y, d: 5, z: 35 })); // Ø5×35 в торец
+  const pins = (x, W) => [x - 32, x, x + 32].flatMap(xx => [{ x: xx, y: 57, d: 5, z: 12 }, { x: xx, y: W - 37, d: 5, z: 12 }]);
+  const hingePos = h => { const n = hingesFor(h); return n === 2 ? [100, h - 100] : Array.from({ length: n }, (_, i) => 100 + (i * (h - 200)) / (n - 1)); };
+  const handleHoles = (fr, L, W) => {
+    if (handle.push || handle.perMeter || handle.id === 'edge' || handle.id === 'inset') return [];
+    const one = (x, y) => [{ x, y, d: 5, z: 0 }];
+    const pair = (x, y, alongL) => (hSize ? (alongL ? [{ x: x - hSize / 2, y, d: 5, z: 0 }, { x: x + hSize / 2, y, d: 5, z: 0 }] : [{ x, y: y - hSize / 2, d: 5, z: 0 }, { x, y: y + hSize / 2, d: 5, z: 0 }]) : one(x, y));
+    if (fr.kind === 'drawer') return pair(L / 2, W / 2, false);
+    if (fr.kind === 'lift') return pair(40, W / 2, false);
+    const upper = fr.zone === 'up' || fr.zone === 'mezz' || (fr.zone === 'tall' && fr.y > 1000);
+    const yOpen = fr.hinge === 'end' ? 40 : W - 40;
+    const along = s.hw.handleOrient !== 'h';
+    const half = hSize / 2;
+    if (along) return pair(upper ? 60 + half : L - 60 - half, yOpen, true);
+    const yc = fr.hinge === 'end' ? 40 + half : W - 40 - half;
+    return pair(upper ? 40 : L - 40, yc, false);
+  };
   const backMat = back.price === null ? 'body' : 'hdf';
-  const facMatFor = (b, zone) => (b.wall === 'I' && mats.facadeIsl ? 'facadeIsl' : (zone === 'up' || zone === 'mezz') && mats.facadeUp ? 'facadeUp' : 'facade');
+  const facMatFor = (b, zone, fr) => (fr?.accent && mats.facadeAcc ? 'facadeAcc' : b.wall === 'I' && mats.facadeIsl ? 'facadeIsl' : (zone === 'up' || zone === 'mezz') && mats.facadeUp ? 'facadeUp' : 'facade');
 
   for (const b of blocks(s)) {
     for (const x of b.boxes) {
       const iw = x.w - 2 * t;
       const sideEdges = x.zone === 'up' || x.zone === 'mezz' ? ['M', null, 'T', null] : ['M', null, null, null];
       if (x.kind === 'radius') {
-        add('body', 'Боковина', x.h, x.d, 1, sideEdges, b.code);
-        add('body', 'Полка радиусная', x.w - t, x.d, 2 + x.shelves, ['M', null, null, null], b.code, `R${Math.min(x.w - t, x.d)}`);
+        add('body', 'Боковина', x.h, x.d, 1, sideEdges, b.code, '', [...conf(t / 2, rowsY(x.d)), ...conf(x.h - t / 2, rowsY(x.d))], 'side');
+        add('body', 'Полка радиусная', x.w - t, x.d, 2 + x.shelves, ['M', null, null, null], b.code, `R${Math.min(x.w - t, x.d)}`, [], 'shelf');
         continue;
       }
-      add('body', 'Боковина', x.h, x.d, 2, sideEdges, b.code);
-      if (x.zone === 'low') {
-        add('body', 'Дно', iw, x.d, 1, ['M', null, null, null], b.code);
-        add('body', 'Царга', iw, 100, 2, ['T', null, null, null], b.code);
-      } else {
-        add('body', 'Дно', iw, x.d, 1, ['M', null, null, null], b.code);
-        add('body', 'Крыша', iw, x.d, 1, [x.zone === 'tall' ? 'M' : 'T', null, null, null], b.code);
+      // общая присадка боковины: дно, крыша/царги, полки
+      const L = x.h, W = x.d;
+      const base = [...conf(t / 2, rowsY(W)), ...conf(L - t / 2, x.zone === 'low' ? [50, W - 50] : rowsY(W))];
+      const nAll = (x.fixed || 0) + (x.shelves || 0);
+      for (let i = 1; i <= nAll; i++) {
+        const xs = t + (i * (L - 2 * t)) / (nAll + 1);
+        if (i <= (x.fixed || 0)) base.push(...conf(xs, rowsY(W - 20)));
+        else base.push(...pins(xs, W));
       }
-      if (x.fixed) add('body', 'Полка неподвижная', iw, x.d - 20, x.fixed, ['M', null, null, null], b.code);
-      if (x.shelves) add('body', 'Полка', iw, x.d - 20, x.shelves, ['M', null, null, null], b.code);
-      if (backMat === 'hdf') add('hdf', 'Задняя стенка', x.h - 2, x.w - 2, 1, [null, null, null, null], b.code);
-      else add('body', 'Задняя стенка', x.h - 2 * t, iw, 1, [null, null, null, null], b.code);
+      // фасады этого корпуса: петли и направляющие
+      const fr = b.fronts.filter(f => f.zone === x.zone);
+      const plates = side => fr.filter(f => ['door', 'glass'].includes(f.kind) && f.hinge === side)
+        .flatMap(f => hingePos(f.h - 3).flatMap(hp => [-16, 16].map(dx => ({ x: f.y - x.y + hp + dx, y: 37, d: 5, z: 12 }))));
+      const runners = fr.filter(f => f.kind === 'drawer').flatMap(f => [37, ...(W > 320 ? [37 + 224] : [])].map(y => ({ x: f.y - x.y + 37, y, d: 5, z: 12 })));
+      const hasLift = fr.some(f => f.kind === 'lift' || f.kind === 'glass-lift');
+      const left = [...base, ...plates('start'), ...runners], right = [...base, ...plates('end'), ...runners];
+      const same = left.length === right.length && plates('start').length === plates('end').length && plates('start').every((h, i) => h.x === plates('end')[i].x);
+      const liftNote = hasLift ? 'подъёмник — по шаблону' : '';
+      if (same) add('body', 'Боковина', L, W, 2, sideEdges, b.code, liftNote, left, 'side');
+      else {
+        add('body', 'Боковина левая', L, W, 1, sideEdges, b.code, liftNote, left, 'side');
+        add('body', 'Боковина правая', L, W, 1, sideEdges, b.code, liftNote, right, 'side');
+      }
+      const ends = W2 => [...confEdge('Ш1', iw, rowsY(W2)), ...confEdge('Ш2', iw, rowsY(W2))];
+      if (x.zone === 'low') {
+        add('body', 'Дно', iw, x.d, 1, ['M', null, null, null], b.code, '', ends(x.d), 'bottom');
+        add('body', 'Царга', iw, 100, 2, ['T', null, null, null], b.code, '', [...confEdge('Ш1', iw, [50]), ...confEdge('Ш2', iw, [50])], 'rail');
+      } else {
+        add('body', 'Дно', iw, x.d, 1, ['M', null, null, null], b.code, '', ends(x.d), 'bottom');
+        add('body', 'Крыша', iw, x.d, 1, [x.zone === 'tall' ? 'M' : 'T', null, null, null], b.code, '', ends(x.d), 'top');
+      }
+      if (x.fixed) add('body', 'Полка неподвижная', iw, x.d - 20, x.fixed, ['M', null, null, null], b.code, '', ends(x.d - 20), 'shelfFixed');
+      if (x.shelves) add('body', 'Полка', iw, x.d - 20, x.shelves, ['M', null, null, null], b.code, '', [], 'shelf');
+      if (backMat === 'hdf') add('hdf', 'Задняя стенка', x.h - 2, x.w - 2, 1, [null, null, null, null], b.code, '', [], 'back');
+      else add('body', 'Задняя стенка', x.h - 2 * t, iw, 1, [null, null, null, null], b.code, '', [], 'back');
     }
     for (const fr of b.fronts) {
-      const fm = facMatFor(b, fr.zone);
-      if (fr.kind === 'glass' || fr.kind === 'glass-lift') { add('glass', 'Витрина', fr.h - 3, fr.w - 3, 1, [null, null, null, null], b.code); continue; }
+      const fm = facMatFor(b, fr.zone, fr);
+      if (fr.kind === 'glass' || fr.kind === 'glass-lift') { add('glass', 'Витрина', fr.h - 3, fr.w - 3, 1, [null, null, null, null], b.code, '', [], 'glass'); continue; }
       const name = { door: 'Фасад', drawer: 'Фасад ящика', lift: 'Фасад подъёмника', dw: `Фасад ${fr.label || ''}`.trim() }[fr.kind] || 'Фасад';
-      add(fm, name, fr.h - 3, fr.w - 3, 1, E4, b.code);
+      const L = fr.h - 3, W = fr.w - 3;
+      const drill = [];
+      if (fr.kind === 'door') {
+        const yc = fr.hinge === 'end' ? W - 22.5 : 22.5, dir = fr.hinge === 'end' ? -1 : 1;
+        for (const hp of hingePos(L)) drill.push({ x: hp, y: yc, d: 35, z: 12 }, { x: hp - 22.5, y: yc + dir * 9.5, d: 8, z: 11 }, { x: hp + 22.5, y: yc + dir * 9.5, d: 8, z: 11 });
+      }
+      if (fr.kind !== 'dw') drill.push(...handleHoles(fr, L, W));
+      add(fm, name, L, W, 1, E4, b.code, fr.kind === 'door' ? (fr.hinge === 'end' ? 'петли справа' : 'петли слева') : '', drill, fr.kind === 'drawer' ? 'drawerFront' : 'front');
       // корпус ящика
       if (fr.kind === 'drawer') {
         const box = b.boxes[0];
         const innerW = box ? box.w - 2 * t : fr.w - 2 * t;
         const NL = box && box.d >= 550 ? 500 : box && box.d >= 500 ? 450 : 400;
         if (runner.box) {
-          add('body', 'Дно ящика', innerW - 75, NL - 24, 1, [null, null, null, null], b.code, 'метабокс');
-          add('body', 'Задняя стенка ящика', innerW - 87, fr.h >= 250 ? 167 : 84, 1, ['T', null, null, null], b.code, 'метабокс');
+          add('body', 'Дно ящика', innerW - 75, NL - 24, 1, [null, null, null, null], b.code, 'метабокс', [], 'drawer');
+          add('body', 'Задняя стенка ящика', innerW - 87, fr.h >= 250 ? 167 : 84, 1, ['T', null, null, null], b.code, 'метабокс', [], 'drawer');
         } else {
           const hb = Math.max(80, Math.min(200, fr.h - 70));
           const bw = innerW - 42;
-          add('body', 'Бок ящика', NL - 10, hb, 2, ['T', null, null, null], b.code);
-          add('body', 'Перед/зад ящика', bw - 2 * 16, hb, 2, ['T', null, null, null], b.code);
-          add('hdf', 'Дно ящика', bw - 6, NL - 16, 1, [null, null, null, null], b.code);
+          add('body', 'Бок ящика', NL - 10, hb, 2, ['T', null, null, null], b.code, '', [], 'drawer');
+          add('body', 'Перед/зад ящика', bw - 2 * 16, hb, 2, ['T', null, null, null], b.code, '', [], 'drawer');
+          add('hdf', 'Дно ящика', bw - 6, NL - 16, 1, [null, null, null, null], b.code, '', [], 'drawer');
         }
       }
     }
+    if (b.shelvesOpen) add('body', 'Полка открытая', b.w, Math.min(280, d.upperD - 20), b.shelvesOpen.n, ['M', 'M', 'M', 'M'], b.code, 'навесная, скрытый крепёж', [], 'shelfOpen');
     if (b.filler) {
       add(facMatFor(b, 'low'), 'Фальш-планка угловая', d.lowerH, b.filler.w, 1, E4, b.code);
       if (d.uppers) add(facMatFor(b, 'up'), 'Фальш-планка угловая', H.upperH, 70, 1, E4, b.code);
@@ -270,7 +338,7 @@ export function cutList(s) {
     if (!isl.waterfall) add(fm, 'Боковина острова', d.plinth + d.lowerH, d.depth - 5, 2, E4, 'О');
   }
 
-  const order = ['body', 'facade', 'facadeUp', 'facadeIsl', 'hdf', 'glass', 'top'];
+  const order = ['body', 'facade', 'facadeUp', 'facadeAcc', 'facadeIsl', 'hdf', 'glass', 'top'];
   const parts = [...map.values()].sort((a, b) => order.indexOf(a.mat) - order.indexOf(b.mat) || b.L - a.L || b.W - a.W);
   parts.forEach((p, i) => { p.n = i + 1; p.codes = [...p.codes].join(', '); });
   // кромка: метры по типам
@@ -386,6 +454,8 @@ export function purchase(s) {
     add('Корпус', 'Навес регулируемый для верхних шкафов', uppers * 2, 'шт.');
     add('Корпус', 'Монтажная шина', Math.ceil(st.upperRun * 10) / 10, 'м');
   }
+  const openN = bl.reduce((a, b) => a + (b.shelvesOpen?.n || 0), 0);
+  if (openN) add('Корпус', 'Крепёж скрытый для полок (пара)', openN, 'компл.');
   if (sinks && d.uppers) add('Наполнение', 'Сушилка для посуды в шкаф над мойкой', sinks, 'шт.');
   if (bl.some(b => b.fronts.some(f => f.kind === 'drawer'))) add('Наполнение', 'Лоток для столовых приборов', 1, 'шт.');
   add('Столешница', 'Плинтус столешницы', Math.ceil(st.top * 1.05 * 10) / 10, 'м', '+ заглушки и уголки');
@@ -429,7 +499,7 @@ export function cost(s) {
   add('Скругление фасадов', '', by(['radius', 'radiusMod']) * COST.facadeK);
   add('Столешница', '', by(['top', 'islTop', 'islFall']) * COST.topK);
   add('Фурнитура', 'петли, ящики, подъёмники, ручки, ножки', by(['hinges', 'runners', 'lifts', 'handles', 'plinth', 'plinthC']) * COST.hardwareK);
-  add('Прочее', 'фартук, подсветка, карниз, светильники', by(['apron', 'light', 'cornice', 'islLight', 'sockCut']) * COST.extraK);
+  add('Прочее', 'фартук, подсветка, карниз, светильники', by(['apron', 'light', 'cornice', 'islLight', 'sockCut', 'openShelf']) * COST.extraK);
   add('Свои позиции', '', p.items.filter(i => i.extra).reduce((a, i) => a + i.sum, 0) * COST.extraK);
   const modules = blocks(s).filter(b => b.boxes.length).length;
   add('Сборка корпусов в цеху', `${modules} модулей`, modules * COST.labourPerModule);

@@ -4,14 +4,16 @@ import { DECORS, BODIES, TOPS, EDGES, HANDLE_FINISHES, MODULE_TYPES, HINGES } fr
 import { find, price, wallsFor, sockets, heights } from './model.js';
 import { cutList, nest, purchase, cost, checks, cutCSV, blocks } from './production.js';
 import { elevationSVG, planSVG, sheetSVG, wallKeys } from './drawings.js';
+import { buildSheets } from './docs.js';
 
 let C = null;        // контекст из app.js
 let tab = 'sketch';
+let sheetFilter = 'all';
 let cache = null;    // тяжёлые расчёты на время открытого раздела
 const root = () => document.getElementById('prod');
 
 const TABS = [
-  ['sketch', 'Эскиз'], ['draw', 'Чертежи'], ['parts', 'Деталировка'], ['nest', 'Раскрой'],
+  ['sketch', 'Эскиз'], ['sheets', 'Листы'], ['draw', 'План и развёртки'], ['parts', 'Деталировка'], ['nest', 'Раскрой'],
   ['buy', 'Закупка'], ['cost', 'Себестоимость'], ['check', 'Проверка'],
 ];
 const ICON = {
@@ -31,6 +33,7 @@ export function openProd(ctx) {
   C = ctx;
   cache = compute(C.state);
   posterUrl = null;
+  sheetsCache = {};
   const el = root();
   el.hidden = false;
   el.scrollTop = 0;
@@ -78,15 +81,23 @@ function render() {
       </div>
     </div>
     <div class="exports">
-      <button class="exp main" data-p="poster"><i>${ICON.img}</i><b>Эскиз дизайна</b><span>Картинка 2400×1600 для клиента</span></button>
-      <button class="exp" data-p="print"><i>${ICON.print}</i><b>Печать / PDF</b><span>Весь комплект на А4</span></button>
-      <button class="exp" data-p="html"><i>${ICON.doc}</i><b>Документация</b><span>Файл HTML: чертежи, детали, раскрой</span></button>
+      <button class="exp main" data-p="pdf"><i>${ICON.doc}</i><b>PDF для цеха</b><span>Сборочные чертежи, детали с присадкой, раскрой, ведомости</span></button>
+      <button class="exp" data-p="pdfc"><i>${ICON.print}</i><b>PDF для клиента</b><span>Эскиз, план, развёртки, розетки, смета</span></button>
+      <button class="exp" data-p="poster"><i>${ICON.img}</i><b>Эскиз JPG</b><span>Картинка 2400×1600</span></button>
       <button class="exp" data-p="csv"><i>${ICON.csv}</i><b>Деталировка CSV</b><span>Для раскроя и Excel</span></button>
     </div>
     <nav class="tabs">${TABS.map(([id, t]) => `<button class="${tab === id ? 'on' : ''}" data-tab="${id}">${t}${id === 'check' && warns ? ` · ${warns}` : ''}</button>`).join('')}</nav>
     <div id="prodTab">${TAB[tab]()}</div>
   </div>`;
   if (tab === 'sketch') fillSketch();
+  if (tab === 'sheets') fillSheets();
+}
+const SF = { mod: t => t.startsWith('Модуль'), det: t => t.startsWith('Чертежи'), cut: t => t.startsWith('Раскрой'), doc: t => /Спецификация|Ведомость|розеток|Проверка/.test(t) };
+async function fillSheets() {
+  const box = document.getElementById('sheetList');
+  const list = (await getSheets('shop')).filter(x => sheetFilter === 'all' || SF[sheetFilter](x.title));
+  if (!box.isConnected) return;
+  box.innerHTML = list.map(x => `<figure class="sheet-a4">${x.svg.replace('width="297mm" height="210mm"', '')}<figcaption>${e(x.title)}</figcaption></figure>`).join('');
 }
 
 // ── вкладки ─────────────────────────────────────────────────
@@ -98,6 +109,12 @@ const TAB = {
       <div class="views" id="views"></div>
       <div class="row"><button class="btn primary block" data-p="poster">Скачать эскиз</button></div>
     </section>`;
+  },
+  sheets() {
+    const F = [['all', 'Все'], ['mod', 'Модули'], ['det', 'Детали'], ['cut', 'Раскрой'], ['doc', 'Ведомости']];
+    return `<section class="card"><div class="card-h"><div class="grow">Листы документации<small>Как в мебельных САПР: рамка, штамп, масштаб. Эти же листы — в PDF</small></div></div>
+      <div class="chips-f">${F.map(([id, t]) => `<button class="${sheetFilter === id ? 'on' : ''}" data-sf="${id}">${t}</button>`).join('')}</div>
+      <div id="sheetList" class="sheet-list"><p class="hint">Рисуем листы…</p></div></section>`;
   },
   draw() {
     const s = C.state;
@@ -301,87 +318,53 @@ async function makePoster() {
   return { poster: cv.toDataURL('image/jpeg', 0.92), views: [main, front, top] };
 }
 
-// ── комплект документов ─────────────────────────────────────
-function stamp(title, n, total) {
+// ── комплект документов (листы А4 со штампом, PDF) ──────────
+function specLines() {
   const s = C.state;
-  return `<div class="stamp"><div>${e(s.name)}<span>Кухня ${wallsFor(s.layout).map(k => s.lengths[k]).join(' × ')} мм</span></div>
-    <div>${e(title)}<span>Лист</span></div><div>${new Date().toLocaleDateString('ru-RU')}<span>Дата</span></div><div>${n} / ${total}<span>Стр.</span></div></div>`;
+  return [
+    `Кухня: ${{ straight: 'прямая', L: 'угловая', U: 'П-образная' }[s.layout]}, ${wallsFor(s.layout).map(k => s.lengths[k]).join(' × ')} мм`,
+    `Высота: ${C.kmodeName()}, потолок ${s.dims.ceiling} мм`,
+    `Фасады: ${C.facadeText()}`,
+    `Корпус: ${C.bodyText()}`,
+    `Столешница: ${find(TOPS, s.finish.topMat).name}, ${DECORS.find(d => d.id === s.finish.topDecor)?.name || ''}`,
+    `Фурнитура: ${C.hwName(HINGES, 'hinge')}`,
+    `Ручки: ${C.handleText()}`,
+    `Техника: ${C.techText()}`,
+    ...(C.designText() ? [`Дизайн: ${C.designText()}`] : []),
+    `Модулей: ${cache.blocks.length}, деталей: ${cache.cl.parts.reduce((a, p) => a + p.qty, 0)}`,
+  ];
 }
-async function docPages() {
-  const s = C.state, k = cache;
+let sheetsCache = {};
+async function getSheets(kind) {
+  if (sheetsCache[kind]) return sheetsCache[kind];
   if (!posterUrl && C.scene) posterUrl = await makePoster();
-  const pages = [];
-  const add = (title, html) => pages.push({ title, html });
-  if (posterUrl) add('Эскиз дизайна', `<div class="fit"><img src="${posterUrl.poster}" alt=""></div>`);
-  add('План', `<h2>План сверху</h2><div class="fit">${planSVG(s)}</div>`);
-  const names = { A: 'Стена A', B: 'Стена B', C: 'Стена C', I: 'Остров' };
-  for (const key of wallKeys(s)) add(`Развёртка ${names[key]}`, `<h2>Развёртка: ${names[key]}</h2><div class="fit">${elevationSVG(s, key)}</div>`);
-  const wallName = w => (w === 'island' ? 'Остров' : `Стена ${w}`);
-  add('Розетки и проверка', `<div class="cols"><div><h2>Розетки</h2><table><tr><th>№</th><th>Назначение</th><th>Стена</th><th>От угла</th><th>Высота</th><th>Тип</th></tr>
-    ${k.sk.map(x => `<tr><td>${x.n}</td><td>${e(x.purpose)}</td><td>${wallName(x.wall)}</td><td class="num">${x.wall === 'island' ? '—' : x.at}</td><td class="num">${x.y}</td><td>${x.gang === 2 ? 'двойная' : 'одинарная'}</td></tr>`).join('')}</table></div>
-    <div><h2>Проверка проекта</h2><table>${k.checks.map(x => `<tr><td>${{ ok: '✓', info: 'i', warn: '!', error: '✕' }[x.level]}</td><td>${e(x.text)}</td></tr>`).join('')}</table></div></div>`);
-  // спецификация модулей
-  const mrows = k.blocks.map(b => `<tr><td>${b.code}</td><td>${e(MODULE_TYPES[b.type].name)}</td><td>${b.boxes.map(x => `${b.w}×${Math.round(x.h)}×${x.d}`).join('; ') || '—'}</td><td>${frontsText(b) || '—'}</td></tr>`);
-  for (let i = 0; i < mrows.length; i += 22) add('Спецификация модулей', `<h2>Спецификация модулей${i ? ' (продолжение)' : ''}</h2><table><tr><th>Модуль</th><th>Тип</th><th>Корпуса Ш×В×Г</th><th>Фасады (в размер)</th></tr>${mrows.slice(i, i + 22).join('')}</table>`);
-  // деталировка
-  const edgeName = (g, x) => (!x ? '' : x === 'M' ? find(EDGES, g.edgeMain || s.finish.edge).name : 'ПВХ 0,4');
-  const prow = [];
-  for (const g of k.cl.groups) {
-    const n = k.nests.find(x => x.g.key === g.key);
-    prow.push(`<tr><th colspan="9">${e(g.name)} · ${r1(g.area)} м²${n ? ` · ${n.n.sheets.length} л.` : ''}</th></tr>`);
-    for (const p of g.parts) prow.push(`<tr><td>${p.n}</td><td>${e(p.name)}${p.note ? ' · ' + e(p.note) : ''}</td><td class="num">${p.L}</td><td class="num">${p.W}</td><td class="num">${p.qty}</td><td>${edgeName(g, p.edges[0])}</td><td>${edgeName(g, p.edges[1])}</td><td>${edgeName(g, p.edges[2])} ${edgeName(g, p.edges[3])}</td><td>${e(p.codes)}</td></tr>`);
-  }
-  const head = '<tr><th>№</th><th>Деталь</th><th>Длина</th><th>Ширина</th><th>Шт</th><th>Кромка Д1</th><th>Д2</th><th>Ш1 Ш2</th><th>Модули</th></tr>';
-  for (let i = 0; i < prow.length; i += 24) add('Деталировка', `<h2>Деталировка${i ? ' (продолжение)' : ''}</h2><table>${head}${prow.slice(i, i + 24).join('')}</table>`);
-  // раскрой
-  for (const { g, n } of k.nests) n.sheets.forEach((sh, i) => add(`Раскрой: ${g.name}`, `<h2>Раскрой — ${e(g.name)}: лист ${i + 1} из ${n.sheets.length}, загрузка ${Math.round(sh.use * 100)}%</h2><div class="fit">${sheetSVG(sh, n, g.grain)}</div>`));
-  // закупка
-  add('Закупка', `<div class="cols"><div><h2>Фурнитура и комплектующие</h2><table><tr><th>Позиция</th><th>Кол-во</th></tr>${k.buy.map(x => `<tr><td>${e(x.name)}${x.note ? ` <small>(${e(x.note)})</small>` : ''}</td><td class="num">${r1(x.qty)} ${x.unit}</td></tr>`).join('')}</table></div>
-    <div><h2>Материалы</h2><table><tr><th>Материал</th><th>Кол-во</th></tr>${k.cl.groups.map(g => { const n = k.nests.find(x => x.g.key === g.key); return `<tr><td>${e(g.name)}</td><td class="num">${n ? n.n.sheets.length + ' л.' : r1(g.area) + ' м²'}</td></tr>`; }).join('')}
-    ${Object.entries(k.cl.edgeM).map(([t, v]) => `<tr><td>Кромка ${find(EDGES, t).name}</td><td class="num">${r1(v * 1.1)} м</td></tr>`).join('')}</table></div></div>`);
-  // смета клиенту
-  add('Смета', `<h2>Смета</h2><table><tr><th>Статья</th><th>Описание</th><th>Сумма</th></tr>${k.p.items.map(i => `<tr><td>${e(i.name)}</td><td>${e(i.note)}</td><td class="num">${m(i.sum)}</td></tr>`).join('')}
-    ${k.p.services.map(i => `<tr><td>${e(i.name)}</td><td></td><td class="num">${m(i.sum)}</td></tr>`).join('')}<tr><th colspan="2">Итого</th><th class="num">${m(k.p.total)}</th></tr></table>`);
-  return pages.map((p, i) => `<section class="pg"><div class="pg-body">${p.html}</div>${stamp(p.title, i + 1, pages.length)}</section>`).join('');
+  const priceRows = [...cache.p.items.map(i => [i.name, i.note, m(i.sum)]), ...cache.p.services.map(i => [i.name, '', m(i.sum)])];
+  const r = [`Итого`, '', m(cache.p.total)]; r.bold = true; priceRows.push(r);
+  sheetsCache[kind] = buildSheets(C.state, { kind, poster: posterUrl?.poster, specLines: specLines(), priceRows });
+  return sheetsCache[kind];
 }
-
-async function doPrint() {
-  C.toast('Готовим документы…');
-  const html = await docPages();
-  document.getElementById('print').innerHTML = html;
-  if (C.inTelegram) { C.toast('В Telegram печать недоступна — скачайте файл документации'); return; }
-  setTimeout(() => { try { window.print(); } catch { C.toast('Печать недоступна — скачайте файл документации'); } }, 300);
-}
-
-async function doHtml() {
-  C.toast('Собираем документацию…');
-  const pages = await docPages();
-  const doc = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${e(C.state.name)} — документация</title>
-<style>
-body{margin:0;background:#e9ece6;font:500 10pt/1.35 system-ui,-apple-system,'Segoe UI',Arial,sans-serif;color:#111}
-@page{size:A4 landscape;margin:9mm}
-.pg{box-sizing:border-box;width:279mm;height:192mm;margin:8mm auto;background:#fff;padding:7mm;box-shadow:0 4px 20px rgba(0,0,0,.12);display:flex;flex-direction:column;overflow:hidden;break-after:page;page-break-after:always}
-.pg:last-child{break-after:auto;page-break-after:auto}
-.pg-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.pg h2{font-size:15pt;margin:0 0 3mm;font-weight:800}
-.fit{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-.fit svg{width:100%;height:100%}
-.fit img{max-width:100%;max-height:100%;object-fit:contain}
-table{width:100%;border-collapse:collapse;font-size:8pt}
-th,td{border:.3mm solid #999;padding:.8mm 1.5mm;text-align:left}
-th{background:#eef0ec}
-td.num{text-align:right}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
-.stamp{display:grid;grid-template-columns:1fr 60mm 34mm 22mm;border:.5mm solid #111;margin-top:3mm;font-size:8pt}
-.stamp div{padding:1.4mm 2mm;border-left:.3mm solid #111}
-.stamp div:first-child{border-left:0;font-weight:800}
-.stamp span{display:block;color:#666;font-size:6.5pt;font-weight:500}
-@media print{body{background:#fff}.pg{width:auto;height:186mm;margin:0;padding:0;box-shadow:none}}
-</style></head><body>${pages}</body></html>`;
-  C.download(`${C.fileName()}-dokumentatsiya.html`, doc, 'text/html');
+let busy = false;
+async function doPdf(kind) {
+  if (busy) return;
+  busy = true;
+  try {
+    C.toast('Готовим листы…');
+    const sheets = await getSheets(kind);
+    const { sheetsToPdf } = await import('./pdf.js');
+    let lastT = 0;
+    const blob = await sheetsToPdf(sheets, `${C.state.name} — ${kind === 'client' ? 'проект для клиента' : 'документация для цеха'}`, (i, n) => {
+      if (Date.now() - lastT > 700) { lastT = Date.now(); C.toast(`PDF: лист ${i} из ${n}`); }
+    });
+    await C.download(`${C.fileName()}-${kind === 'client' ? 'proekt' : 'tseh'}.pdf`, blob);
+  } catch (err) {
+    console.error(err);
+    C.toast('Не получилось собрать PDF');
+  } finally { busy = false; }
 }
 
 async function onClick(ev) {
+  const sf = ev.target.closest('[data-sf]');
+  if (sf) { sheetFilter = sf.dataset.sf; render(); return; }
   const t = ev.target.closest('[data-tab],[data-p]');
   if (!t) return;
   if (t.dataset.tab) {
@@ -397,8 +380,8 @@ async function onClick(ev) {
     if (!posterUrl) { C.toast('Рисуем эскиз…'); posterUrl = await makePoster(); }
     C.download(`${C.fileName()}-eskiz.jpg`, posterUrl.poster);
   }
-  if (a === 'print') doPrint();
-  if (a === 'html') doHtml();
+  if (a === 'pdf') doPdf('shop');
+  if (a === 'pdfc') doPdf('client');
   if (a === 'csv') C.download(`${C.fileName()}-detalirovka.csv`, cutCSV(C.state), 'text/csv;charset=utf-8');
 }
 

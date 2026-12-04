@@ -3,7 +3,7 @@ import {
   PRICES, BODIES, EDGES, BACKS, FACADES, FINISHES, STYLES, TOPS, APRONS,
   HINGES, RUNNERS, LIFTS, HANDLES, HANDLE_FINISHES, MODULE_TYPES,
   LIGHTS, CORNICES, PLINTH_COLORS, END_PANEL_PRICE, WALL_COLORS, FLOORS,
-  ISLAND_MODES, PENDANTS, ISLAND_PRICES, DECORS, RADII, COOKTOPS, HOODS,
+  ISLAND_MODES, PENDANTS, ISLAND_PRICES, DECORS, RADII, COOKTOPS, HOODS, UPPER_VARIANTS,
 } from './config.js';
 
 let seq = 0;
@@ -105,6 +105,7 @@ export function defaultState() {
       twoTone: false, upperDecor: 'white', light: 'none', cornice: 'none',
       endPanels: false, plinth: 'dark', wall: 'cream', floor: 'tile',
       radiusLower: 0, radiusUpper: 0,
+      accentDecor: 'ral6011', customHex: '#8fa58a', decorItems: true,
     },
     tech: { cooktop: 'induction', hood: 'built', ovenUnder: true, apronExtra: 0 },
     extras: [], // свои позиции сметы: { name, qty, price }
@@ -121,6 +122,8 @@ export function defaultState() {
 // Приводит выбор к допустимому (например, декор, которого нет у материала)
 export function normalize(s) {
   const f = s.finish;
+  const cd = DECORS.find(x => x.id === 'custom');
+  if (cd && /^#[0-9a-f]{6}$/i.test(s.design.customHex || '')) { cd.hex = s.design.customHex.toLowerCase(); cd.name = `Свой цвет ${cd.hex.toUpperCase()}`; }
   const fix = (list, matKey, decorKey) => {
     const m = find(list, f[matKey]);
     f[matKey] = m.id;
@@ -155,10 +158,13 @@ export function normalize(s) {
   if (I.decor !== 'same' && !fac.decors.includes(I.decor)) I.decor = 'same';
   I.depth = Math.max(I.depth, s.dims.depth + 20);
   if (!fac.decors.includes(g.upperDecor)) g.upperDecor = fac.decors.find(x => x !== f.facadeDecor) || fac.decors[0];
+  if (!fac.decors.includes(g.accentDecor)) g.accentDecor = fac.decors.find(x => x !== f.facadeDecor && x !== g.upperDecor) || fac.decors[0];
   for (const key of ['A', 'B', 'C']) {
     s.walls[key] = (s.walls[key] || []).filter(m => Object.hasOwn(MODULE_TYPES, m.type));
     s.walls[key].forEach((m, i) => {
       if (m.type === 'corner' && !cornerAllowed(s, key, i)) m.type = 'doors';
+      if (m.up && !UPPER_VARIANTS.some(u => u.id === m.up)) delete m.up;
+      if (m.accent !== true) delete m.accent;
     });
   }
 }
@@ -205,7 +211,7 @@ export function sanitize(raw) {
     if (!Array.isArray(W[k])) continue;
     s.walls[k] = W[k].slice(0, 40)
       .filter(m => m && typeof m.type === 'string' && Object.hasOwn(MODULE_TYPES, m.type))
-      .map(m => ({ id: newId(), type: m.type, w: num(m.w, 150, 1300, 600) }));
+      .map(m => ({ id: newId(), type: m.type, w: num(m.w, 150, 1300, 600), ...(m.accent === true ? { accent: true } : {}), ...(UPPER_VARIANTS.some(u => u.id === m.up) && m.up !== 'auto' ? { up: m.up } : {}) }));
   }
   s.modulesTouched = bool(raw.modulesTouched, false);
 
@@ -213,7 +219,9 @@ export function sanitize(raw) {
   for (const k of ['hinge', 'runner', 'lift', 'handle', 'handleFinish', 'handleOrient']) if (idStr(hw[k])) s.hw[k] = hw[k];
   s.hw.handleSize = num(hw.handleSize, 32, 600, s.hw.handleSize);
   const dg = obj(raw.design);
-  for (const k of ['upperDecor', 'light', 'cornice', 'plinth', 'wall', 'floor']) if (idStr(dg[k])) s.design[k] = dg[k];
+  for (const k of ['upperDecor', 'accentDecor', 'light', 'cornice', 'plinth', 'wall', 'floor']) if (idStr(dg[k])) s.design[k] = dg[k];
+  if (typeof dg.customHex === 'string' && /^#[0-9a-f]{6}$/i.test(dg.customHex)) s.design.customHex = dg.customHex.toLowerCase();
+  s.design.decorItems = bool(dg.decorItems, s.design.decorItems);
   s.design.twoTone = bool(dg.twoTone, s.design.twoTone);
   s.design.endPanels = bool(dg.endPanels, s.design.endPanels);
   s.design.radiusLower = num(dg.radiusLower, 0, 100, 0);
@@ -446,8 +454,11 @@ export function price(s) {
       upperMode = true;
       const uh = m(H.upperH), UD = m(d.upperD), mh = m(H.mezzH);
       const freeHood = mo.type === 'cooktop' && ['dome', 'slanted'].includes(s.tech.hood);
-      if (freeHood) {
-        // над плитой — купольная/наклонная вытяжка, шкафа нет
+      const variant = mo.up || 'auto';
+      if (freeHood || variant === 'none') {
+        // над плитой — купольная/наклонная вытяжка или пустая стена
+      } else if (variant === 'open' && !['cooktop', 'radius', 'corner'].includes(mo.type)) {
+        st.carcass += 3 * w * UD; st.edge += 3 * w; st.openShelves = (st.openShelves || 0) + 3;
       } else if (mo.type === 'radius') {
         box(w, uh, UD, 2); st.radius += 1;
       } else if (mo.type === 'cooktop' && s.tech.hood === 'built') {
@@ -456,10 +467,10 @@ export function price(s) {
       } else if (mo.type === 'corner') {
         box(w, uh, UD); doors(w - UD, uh, 1);
       } else {
-        box(w, uh, UD); upperFront(w, uh, doorCount(w), f.glassUppers);
+        box(w, uh, UD); upperFront(w, uh, doorCount(w), variant === 'glass' || f.glassUppers);
       }
-      if (mh > 0 && mo.type !== 'radius') { box(w, mh, UD, 0); upperFront(w, mh, doorCount(w), false); }
-      st.upperRun += w;
+      if (mh > 0 && mo.type !== 'radius' && !freeHood && variant !== 'none') { box(w, mh, UD, 0); upperFront(w, mh, doorCount(w), false); }
+      if (variant !== 'none' && !freeHood) st.upperRun += w;
       upperMode = false;
     }
 
@@ -504,6 +515,7 @@ export function price(s) {
     const parts = [rL.price && `низ ${rL.name.toLowerCase()} × ${st.frontsLow}`, rU.price && `верх ${rU.name.toLowerCase()} × ${st.frontsUp}`].filter(Boolean);
     design.push({ key: 'radius', name: 'Скругление углов фасадов', note: parts.join(', '), sum: (rL.price ? st.frontsLow * rL.price : 0) + (rU.price ? st.frontsUp * rU.price : 0) });
   }
+  if (st.openShelves) design.push({ key: 'openShelf', name: 'Открытые полки', note: `${st.openShelves} шт., скрытый крепёж`, sum: st.openShelves * PRICES.openShelf });
   if (st.radius) design.push({ key: 'radiusMod', name: 'Радиусные полки', note: `${st.radius} секц., гнутые торцы`, sum: st.radius * 14000 });
   const sockN = apron.price ? sockets(s).filter(x => x.kind === 'apron').length : 0;
   if (sockN) design.push({ key: 'sockCut', name: 'Вырезы под розетки в фартуке', note: `${sockN} шт.`, sum: sockN * PRICES.socketCut });

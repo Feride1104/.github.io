@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
 import {
-  DECORS, FINISHES, TOPS, RUNNERS, LIFTS, HANDLES, HANDLE_FINISHES, LIGHTS, WALL_COLORS, PENDANTS,
+  DECORS, FINISHES, TOPS, RUNNERS, LIFTS, HANDLES, HANDLE_FINISHES, LIGHTS, WALL_COLORS, PENDANTS, APRONS,
 } from './config.js';
 import { geometry, heights, find, LIFT_MAX_H, runEnds, islandLayout, sockets } from './model.js';
 
@@ -87,9 +87,9 @@ function fluteTexture(repeat) {
 
 const matCache = new Map();
 function decorMat(id, { rough = 0.75, rot = false, flutes = 0 } = {}) {
-  const key = `${id}|${rough}|${rot}|${flutes}`;
-  if (matCache.has(key)) return matCache.get(key);
   const decor = DECORS.find(d => d.id === id) || DECORS[0];
+  const key = `${id}|${decor.hex}|${rough}|${rot}|${flutes}`;
+  if (matCache.has(key)) return matCache.get(key);
   let map = decorTexture(decor);
   if (map && rot) {
     map = map.clone();
@@ -132,6 +132,94 @@ const FIXED = {
   hood: new THREE.MeshStandardMaterial({ color: '#c3c7cb', roughness: 0.28, metalness: 0.8 }),
 };
 
+const pcyl = (r, h, mat, x, y, z) => cyl(r, r, h, mat, x, y, z, 16);
+const PROPS = {
+  plate: new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: 0.3 }),
+  jar: new THREE.MeshStandardMaterial({ color: '#dfe7e4', roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.7 }),
+  pot: new THREE.MeshStandardMaterial({ color: '#c88f6a', roughness: 0.8 }),
+  leaf: new THREE.MeshStandardMaterial({ color: '#4d7a46', roughness: 0.7 }),
+  board: new THREE.MeshStandardMaterial({ color: '#b98a5a', roughness: 0.6 }),
+  board2: new THREE.MeshStandardMaterial({ color: '#8c6441', roughness: 0.6 }),
+  books: ['#8a3f2e', '#2f4a5c', '#c9b48a', '#596a4a', '#d6d2ca'].map(color => new THREE.MeshStandardMaterial({ color, roughness: 0.85 })),
+};
+
+// ── Плитка фартука: рисунок на холсте, размер одного повтора — tile (м) ──
+const apronCache = new Map();
+function apronMat(kind) {
+  if (apronCache.has(kind)) return apronCache.get(kind);
+  const S = 512, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  const r = rng(hash(kind));
+  let tile = 0.3, rough = 0.25;
+  const grout = (col, wpx) => { g.strokeStyle = col; g.lineWidth = wpx; };
+  if (kind === 'subway') { // 75×150 вразбежку, 4×4 ряда на 0,3 м
+    tile = 0.3; g.fillStyle = '#d9d6cf'; g.fillRect(0, 0, S, S);
+    const tw = S / 2, th = S / 4;
+    for (let row = 0; row < 4; row++) for (let col = -1; col < 3; col++) {
+      const x = col * tw + (row % 2 ? tw / 2 : 0), y = row * th;
+      const v = 242 + r() * 8;
+      g.fillStyle = `rgb(${v},${v - 1},${v - 4})`; g.fillRect(x + 3, y + 3, tw - 6, th - 6);
+      const gr = g.createLinearGradient(0, y, 0, y + th); gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(0,0,0,.05)');
+      g.fillStyle = gr; g.fillRect(x + 3, y + 3, tw - 6, th - 6);
+    }
+  } else if (kind === 'herring') { // ёлочка 75×300
+    tile = 0.42; g.fillStyle = '#c3c9b6'; g.fillRect(0, 0, S, S);
+    const u = S / 8;
+    for (let i = -10; i < 20; i++) for (let j = -2; j < 10; j++) {
+      const cx = j * 2 * u, cy = i * u + j * u;
+      const v = r() * 14;
+      g.save(); g.translate(cx, cy); g.rotate(Math.PI / 4);
+      g.fillStyle = `rgb(${158 + v},${174 + v},${150 + v})`; g.fillRect(1.5, 1.5, u * 2.83 - 3, u * 0.7 - 3);
+      g.restore();
+      g.save(); g.translate(cx + u * 2, cy); g.rotate((3 * Math.PI) / 4);
+      g.fillStyle = `rgb(${152 + v},${168 + v},${144 + v})`; g.fillRect(1.5, 1.5, u * 2.83 - 3, u * 0.7 - 3);
+      g.restore();
+    }
+  } else if (kind === 'zellige') { // 100×100 с неровной глазурью
+    tile = 0.3; g.fillStyle = '#cfd6cf'; g.fillRect(0, 0, S, S);
+    const n = 3, t = S / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const h = 160 + r() * 14, l = 26 + r() * 16;
+      g.fillStyle = `hsl(${h},48%,${l}%)`; g.fillRect(i * t + 3, j * t + 3, t - 6, t - 6);
+      for (let k = 0; k < 6; k++) {
+        const gr = g.createRadialGradient(i * t + r() * t, j * t + r() * t, 2, i * t + r() * t, j * t + r() * t, t * 0.5);
+        gr.addColorStop(0, `rgba(255,255,255,${0.08 + r() * 0.12})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gr; g.fillRect(i * t + 3, j * t + 3, t - 6, t - 6);
+      }
+    }
+    rough = 0.12;
+  } else if (kind === 'slab') { // крупный мрамор
+    tile = 1.2; g.fillStyle = '#efede8'; g.fillRect(0, 0, S, S);
+    for (let k = 0; k < 9; k++) {
+      g.strokeStyle = `rgba(120,118,125,${0.12 + r() * 0.25})`; g.lineWidth = 1 + r() * 3;
+      g.beginPath(); let x = r() * S, y = 0; g.moveTo(x, y);
+      while (y < S) { x += (r() - 0.45) * 70; y += 30 + r() * 40; g.lineTo(x, y); }
+      g.stroke();
+    }
+    rough = 0.18;
+  } else { // терраццо
+    tile = 0.5; g.fillStyle = '#ebe6de'; g.fillRect(0, 0, S, S);
+    const cols = ['#c07c5c', '#8a9a7b', '#d9b48a', '#6f6a66', '#b9b2a8', '#e3cdb6'];
+    for (let k = 0; k < 420; k++) {
+      g.fillStyle = cols[Math.floor(r() * cols.length)];
+      g.beginPath();
+      const x = r() * S, y = r() * S, rr = 2 + r() * 9;
+      for (let a = 0; a < 6; a++) { const an = (a / 6) * Math.PI * 2 + r(); g.lineTo(x + Math.cos(an) * rr * (0.6 + r() * 0.6), y + Math.sin(an) * rr * (0.6 + r() * 0.6)); }
+      g.fill();
+    }
+    rough = 0.4;
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: rough });
+  m.userData.tile = tile;
+  apronCache.set(kind, m);
+  return m;
+}
+
 const floorCache = new Map();
 function floorTexture(kind = 'tile') {
   if (floorCache.has(kind)) return floorCache.get(kind);
@@ -154,6 +242,35 @@ function floorTexture(kind = 'tile') {
     g.fillStyle = '#bdbab3'; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.07})`; g.fillRect(r() * 256, r() * 256, 2, 2); }
     rep = 8;
+  } else if (kind === 'herring') {
+    g.fillStyle = '#7a5434'; g.fillRect(0, 0, 256, 256);
+    const u = 32;
+    for (let i = -6; i < 14; i++) for (let j = -2; j < 6; j++) {
+      const cx = j * 2 * u, cy = i * u + j * u;
+      for (const [dx, rot] of [[0, Math.PI / 4], [u * 2, (3 * Math.PI) / 4]]) {
+        g.save(); g.translate(cx + dx, cy); g.rotate(rot);
+        g.fillStyle = `hsl(28, ${32 + r() * 10}%, ${50 + r() * 12}%)`; g.fillRect(1, 1, u * 2.83 - 2, u * 0.7 - 2);
+        g.restore();
+      }
+    }
+    rep = 10;
+  } else if (kind === 'checker') {
+    g.fillStyle = '#f1efe9'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#2d2d2f'; g.fillRect(0, 0, 128, 128); g.fillRect(128, 128, 128, 128);
+    rep = 30;
+  } else if (kind === 'terrazzo') {
+    g.fillStyle = '#e5e0d8'; g.fillRect(0, 0, 256, 256);
+    const cols = ['#b07a5c', '#8a9a7b', '#d2b28c', '#77716b', '#c0b8ad'];
+    for (let k = 0; k < 500; k++) { g.fillStyle = cols[Math.floor(r() * cols.length)]; g.beginPath(); g.arc(r() * 256, r() * 256, 0.8 + r() * 3, 0, 7); g.fill(); }
+    rep = 10;
+  } else if (kind === 'oakLight') {
+    for (let i = 0; i < 8; i++) {
+      g.fillStyle = `hsl(36, ${28 + r() * 8}%, ${74 + r() * 7}%)`;
+      g.fillRect(0, i * 32, 256, 32);
+      g.fillStyle = 'rgba(90,60,30,.18)'; g.fillRect(0, i * 32, 256, 1.2); g.fillRect((i * 131) % 256, i * 32, 1.2, 32);
+      for (let k = 0; k < 12; k++) { g.fillStyle = `rgba(90,60,30,${r() * 0.07})`; g.fillRect(0, i * 32 + r() * 32, 256, 1); }
+    }
+    rep = 12;
   } else {
     const dark = kind === 'dark';
     g.fillStyle = dark ? '#4a4846' : '#f5ecdc'; g.fillRect(0, 0, 256, 256);
@@ -183,7 +300,13 @@ function glowMat(color) {
 }
 
 function box(w, h, d, mat, x, y, z) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(w, 0.001), Math.max(h, 0.001), Math.max(d, 0.001)), mat);
+  const geo = new THREE.BoxGeometry(Math.max(w, 0.001), Math.max(h, 0.001), Math.max(d, 0.001));
+  const tile = mat?.userData?.tile;
+  if (tile) { // плитка: рисунок в реальном размере, а не растянутый на всю панель
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / tile, (uv.getY(i) * h) / tile);
+  }
+  const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
   m.castShadow = true;
   m.receiveShadow = true;
@@ -263,7 +386,7 @@ export class KitchenScene {
     scene.background = new THREE.Color('#e8ebe5');
     // мягкое студийное окружение: отражения на глянце, металле и стекле
     const pm = new THREE.PMREMGenerator(r);
-    scene.environment = pm.fromScene(new RoomEnvironment(r), 0.04).texture;
+    scene.environment = this.envDay = pm.fromScene(new RoomEnvironment(r), 0.04).texture;
     pm.dispose();
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.05, 60);
 
@@ -275,7 +398,9 @@ export class KitchenScene {
     c.maxDistance = 14;
     c.addEventListener('change', () => (this.dirty = true));
 
-    scene.add(new THREE.HemisphereLight('#fffaf3', '#cdbfae', 0.55));
+    scene.add(this.hemi = new THREE.HemisphereLight('#fffaf3', '#cdbfae', 0.55));
+    this.lamp = new THREE.PointLight('#ffc98a', 0, 9, 1.6); // общий свет вечером
+    scene.add(this.lamp);
     const sun = this.sun = new THREE.DirectionalLight('#fff6ea', 1.9);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -430,14 +555,14 @@ export class KitchenScene {
       decorUp: dg.twoTone ? dg.upperDecor : f.facadeDecor,
       light: find(LIGHTS, dg.light), cornice: dg.cornice,
       toCeiling: d.uppers && d.upperMode !== 'standard', ceiling: mm(d.ceiling),
-      rLow: mm(dg.radiusLower || 0), rUp: mm(dg.radiusUpper || 0),
+      rLow: mm(dg.radiusLower || 0), rUp: mm(dg.radiusUpper || 0), accentDecor: dg.accentDecor, decorItems: dg.decorItems,
       tech: s.tech, counter: mm(H.counter),
       M: {
         body: bodyM,
         facade: facadeM,
         facadeUp: dg.twoTone ? decorMat(dg.upperDecor, { rough: fin.rough }) : facadeM,
         top: decorMat(f.topDecor, { rough: 0.45, rot: true }),
-        apron: f.apron === 'glass' ? FIXED.apronGlass : f.apron === 'panel' ? decorMat(f.topDecor, { rough: 0.45 }) : null,
+        apron: f.apron === 'glass' ? FIXED.apronGlass : f.apron === 'panel' ? decorMat(f.topDecor, { rough: 0.45 }) : find(APRONS, f.apron).pattern ? apronMat(find(APRONS, f.apron).pattern) : null,
         ...FIXED,
         plinth: { dark: FIXED.plinth, facade: facadeM, body: bodyM, alu: FIXED.steel }[dg.plinth] || FIXED.plinth,
         handle: handleMat(s.hw.handleFinish),
@@ -470,6 +595,7 @@ export class KitchenScene {
         const n = Math.max(1, Math.min(lightsLeft, Math.round(w.used / 1100)));
         for (let i = 0; i < n; i++) {
           const pl = new THREE.PointLight(c.light.color, 0.9, 1.5, 2);
+          pl.userData.base = 0.9;
           pl.position.copy(this._worldAt(w, w.offset0 + (w.used * (i + 0.5)) / n, c.UD * 0.6, c.UB - 0.08));
           this.root.add(pl);
         }
@@ -494,9 +620,15 @@ export class KitchenScene {
         this.dims.add(l);
       }
     }
+    if (c.decorItems) for (const w of walls) this._counterDecor(c, w);
     for (const e of s.design.endPanels ? runEnds(s) : []) this._endPanel(c, e);
     if (s.island.on) this._island(c, s);
     this._sockets(s, walls, c);
+    { // общий свет для режима «Вечер» — над центром кухни
+      const bb = new THREE.Box3().setFromObject(this.root), ctr = bb.getCenter(new THREE.Vector3());
+      this.lamp.position.set(ctr.x, c.ceiling - 0.25, ctr.z + 0.6);
+    }
+    if (this.evening) this.setMood(true);
     const cl = label(`Потолок ${d.ceiling} мм`);
     cl.position.copy(this._worldAt(walls[0], walls[0].length / 2, 0.25, c.ceiling - 0.12));
     this.dims.add(cl);
@@ -547,6 +679,10 @@ export class KitchenScene {
   resetView() { this.fit(); }
 
   _module(c, w, m) {
+    if (m.accent) { // акцентный модуль: свой цвет фасадов
+      const am = decorMat(c.accentDecor, { rough: c.rough });
+      c = { ...c, decor: c.accentDecor, decorUp: c.accentDecor, M: { ...c.M, facade: am, facadeUp: am } };
+    }
     const g = this._place(w, m.offset + m.w / 2);
     const W = mm(m.w);
     if (m.type === 'fridge') return this._fridge(g, c, W);
@@ -776,6 +912,14 @@ export class KitchenScene {
     let y0 = UB, h = UH;
     const hood = m.type === 'cooktop' ? c.tech.hood : 'none';
     if (hood === 'dome' || hood === 'slanted') return this._hood(g, c, W, hood);
+    const variant = m.up || 'auto';
+    if (variant === 'none') return;
+    if (variant === 'open' && !['cooktop', 'corner'].includes(m.type)) {
+      this._openShelves(g, c, W, m);
+      if (MH > 0.05) { this._carcass(g, W, MH, UCD, UB + UH, M.body, 0); this._upperFront(g, c, W, UB + UH, MH, UCD, false, false); }
+      this._cornice(g, c, W, UD);
+      return;
+    }
     if (hood === 'built') {
       h = Math.max(0.3, UH * 0.45);
       y0 = UB + UH - h;
@@ -788,7 +932,8 @@ export class KitchenScene {
       const a0 = m.cornerSide === 'start' ? UD : 0;
       this._doors(g, c, this._region(g, W, a0, len), len, y0, h, UCD, true, true);
     } else {
-      this._upperFront(g, c, W, y0, h, UCD, hood === 'none' && c.glass, hood === 'built');
+      this._upperFront(g, c, W, y0, h, UCD, hood === 'none' && (c.glass || variant === 'glass'), hood === 'built');
+      if (hood === 'none' && (c.glass || variant === 'glass') && c.decorItems) this._dishes(g, W, y0, h, UCD);
     }
     if (MH > 0.05) {
       this._carcass(g, W, MH, UCD, UB + UH, M.body, 0);
@@ -800,6 +945,102 @@ export class KitchenScene {
       g.add(strip);
     }
     this._cornice(g, c, W, UD);
+  }
+
+  // Открытые полки вместо верхнего шкафа: доски на скрытом крепеже + посуда и растения
+  _openShelves(g, c, W, m) {
+    const { UB, UH, M } = c;
+    const dp = Math.min(0.28, c.UD - 0.02), th = 0.032;
+    const ys = [UB + 0.12, UB + UH * 0.45, UB + UH * 0.8];
+    for (const y of ys) g.add(box(W - 0.02, th, dp, M.body, 0, y, dp / 2));
+    if (c.light.price) {
+      const strip = box(W - 0.06, 0.006, 0.012, glowMat(c.light.color), 0, ys[0] - th / 2 - 0.003, dp - 0.03);
+      strip.castShadow = false;
+      g.add(strip);
+    }
+    if (!c.decorItems) return;
+    const r = rng(hash(String(m.offset) + m.w));
+    ys.forEach((y, i) => {
+      const top = y + th / 2;
+      let x = -W / 2 + 0.06;
+      while (x < W / 2 - 0.08) {
+        const k = r();
+        if (k < 0.35) { // стопка тарелок
+          for (let j = 0; j < 4; j++) { const p = pcyl(0.1, 0.012, PROPS.plate, x + 0.1, top + 0.006 + j * 0.013, dp * 0.5); g.add(p); }
+          x += 0.24;
+        } else if (k < 0.6) { // банки
+          for (let j = 0; j < 3; j++) g.add(pcyl(0.035, 0.12 + j * 0.02, PROPS.jar, x + 0.04 + j * 0.08, top + 0.06 + j * 0.01, dp * 0.5));
+          x += 0.26;
+        } else if (k < 0.8 && i > 0) { // растение
+          g.add(pcyl(0.055, 0.1, PROPS.pot, x + 0.06, top + 0.05, dp * 0.5));
+          const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.085, 1), PROPS.leaf);
+          leaf.scale.set(1, 0.85, 1); leaf.position.set(x + 0.06, top + 0.17, dp * 0.5); leaf.castShadow = true;
+          g.add(leaf);
+          x += 0.18;
+        } else { // книги / доски
+          for (let j = 0; j < 5; j++) g.add(box(0.025, 0.2 + (j % 3) * 0.02, 0.16, PROPS.books[j % PROPS.books.length], x + j * 0.027, top + 0.1 + (j % 3) * 0.01, dp * 0.55));
+          x += 0.2;
+        }
+        x += 0.04;
+      }
+    });
+  }
+
+  // Посуда за стеклом витрины
+  _dishes(g, W, y0, h, depth) {
+    const n = h > 0.5 ? Math.max(1, Math.round(h / 0.4) - 1) : 0;
+    for (let i = 0; i <= n; i++) {
+      const top = y0 + PT + (i * (h - 2 * PT)) / (n + 1);
+      for (let x = -W / 2 + 0.1; x < W / 2 - 0.08; x += 0.14) {
+        const cup = pcyl(0.04, 0.09, PROPS.plate, x, top + 0.045, depth * 0.5);
+        g.add(cup);
+      }
+    }
+  }
+
+  // Декор на столешнице: доска, ваза с фруктами, растение
+  _counterDecor(c, w) {
+    const mods = w.mods.filter(m => ['doors', 'drawers', 'open'].includes(m.type));
+    if (!mods.length) return;
+    const ct = c.P + c.LH + c.T;
+    const m1 = mods[0];
+    const g = this._place(w, m1.offset + m1.w / 2);
+    const board = box(0.3, 0.42, 0.02, PROPS.board, -0.05, ct + 0.21, 0.05);
+    board.rotation.x = -0.12;
+    g.add(board);
+    g.add(box(0.22, 0.32, 0.018, PROPS.board2, 0.12, ct + 0.16, 0.07));
+    g.add(pcyl(0.045, 0.16, PROPS.jar, 0.25, ct + 0.08, 0.12));
+    const m2 = mods[mods.length - 1];
+    if (m2 !== m1 || m1.w >= 700) {
+      const g2 = this._place(w, m2.offset + m2.w / 2);
+      const x = m2 === m1 ? 0.25 : 0;
+      g2.add(pcyl(0.08, 0.15, PROPS.pot, x, ct + 0.075, 0.2));
+      for (let i = 0; i < 6; i++) {
+        const lf = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.32, 5), PROPS.leaf);
+        lf.position.set(x + Math.sin(i) * 0.03, ct + 0.3, 0.2 + Math.cos(i) * 0.03);
+        lf.rotation.set(Math.cos(i * 2) * 0.35, 0, Math.sin(i * 2) * 0.35);
+        lf.castShadow = true;
+        g2.add(lf);
+      }
+    }
+  }
+
+  // Режим «Вечер»: тёплый свет, подсветка ярче, без дневного неба
+  setMood(evening) {
+    this.evening = evening;
+    const sc = this.scene;
+    sc.background.set(evening ? '#1c1f1d' : '#e8ebe5');
+    sc.environment = evening ? null : this.envDay;
+    this.hemi.intensity = evening ? 0.22 : 0.55;
+    this.hemi.color.set(evening ? '#ffcf99' : '#fffaf3');
+    this.sun.intensity = evening ? 0.05 : 1.9;
+    this.lamp.intensity = evening ? 2.4 : 0;
+    this.root.traverse(o => {
+      if (o.isPointLight && o.userData.base !== undefined) o.intensity = o.userData.base * (evening ? 4 : 1);
+    });
+    for (const m of glowMats.values()) m.emissiveIntensity = evening ? 4.5 : 2.2;
+    this.renderer.toneMappingExposure = evening ? 1.25 : 1.05;
+    this.dirty = true;
   }
 
   // Каминная вытяжка над плитой: купольная или наклонная, короб до потолка
@@ -926,6 +1167,7 @@ export class KitchenScene {
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), glowMat('#ffe2b0'));
       bulb.position.set(x, y + 0.02, z);
       const pl = new THREE.PointLight('#ffd8a0', 1.6, 2.2, 2);
+      pl.userData.base = 1.6;
       pl.position.set(x, y - 0.05, z);
       ig.add(shade, bulb, pl);
     }

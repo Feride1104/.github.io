@@ -2,10 +2,11 @@ import {
   CURRENCY, CONTACTS, PRICES, DECORS, BODIES, EDGES, BACKS, FACADES, FINISHES, STYLES, TOPS, APRONS,
   HINGES, RUNNERS, LIFTS, HANDLES, HANDLE_FINISHES, HW_PRESETS, MODULE_TYPES,
   LIGHTS, CORNICES, PLINTH_COLORS, WALL_COLORS, FLOORS, ISLAND_MODES, PENDANTS, RADII, COOKTOPS, HOODS,
+  STYLE_PRESETS, UPPER_VARIANTS,
 } from './config.js';
 import {
   defaultState, autofillAll, autofillWall, normalize, sanitize, price, wallsFor, usableLength, heights,
-  minWidth, cornerAllowed, newId, find, LIFT_MAX_H, handleUnitPrice, islandLayout, sockets,
+  minWidth, cornerAllowed, newId, find, LIFT_MAX_H, handleUnitPrice, islandLayout, sockets, isCounter,
 } from './model.js';
 
 // Скрипт Telegram подгружаем только внутри Telegram: обычный посетитель сайта
@@ -247,6 +248,10 @@ function designText() {
   if (g.cornice !== 'none' && state.dims.uppers) parts.push(find(CORNICES, g.cornice).name.toLowerCase());
   if (g.endPanels) parts.push('боковины');
   if (g.plinth !== 'dark') parts.push(`цоколь ${find(PLINTH_COLORS, g.plinth).name.toLowerCase()}`);
+  const acc = wallsFor(state.layout).flatMap(k => state.walls[k]).filter(m => m.accent).length;
+  if (acc) parts.push(`акцент ${decorName(g.accentDecor)} (${acc} мод.)`);
+  const ups = wallsFor(state.layout).flatMap(k => state.walls[k]).filter(m => m.up === 'open').length;
+  if (ups && state.dims.uppers) parts.push(`открытые полки (${ups})`);
   if (g.radiusLower) parts.push(`низ ${find(RADII, g.radiusLower).name.toLowerCase()}`);
   if (g.radiusUpper && state.dims.uppers) parts.push(`верх ${find(RADII, g.radiusUpper).name.toLowerCase()}`);
   return parts.join(', ');
@@ -312,7 +317,7 @@ const RENDER = {
     const segs = list.map(m => {
       acc += m.w;
       const over = acc > usable;
-      return `<button class="seg t-${m.type} ${ui.sel === m.id ? 'on' : ''} ${over ? 'over' : ''}" style="flex:0 0 ${(m.w / scale) * 100}%" data-act="sel" data-id="${m.id}">
+      return `<button class="seg t-${m.type} ${ui.sel === m.id ? 'on' : ''} ${over ? 'over' : ''} ${m.accent ? 'acc' : ''}" style="flex:0 0 ${(m.w / scale) * 100}%" data-act="sel" data-id="${m.id}">
         <b>${m.w}</b><span>${MODULE_TYPES[m.type].short}</span></button>`;
     }).join('');
 
@@ -339,7 +344,11 @@ const RENDER = {
           <button class="btn soft small" data-act="move" data-d="-1" ${idx === 0 ? 'disabled' : ''}>← Левее</button>
           <button class="btn soft small" data-act="move" data-d="1" ${idx === list.length - 1 ? 'disabled' : ''}>Правее →</button>
           <button class="btn soft small danger" data-act="del">Удалить</button>
-        </div>`;
+        </div>
+        ${state.dims.uppers && isCounter(sel.type) && !['cooktop', 'radius', 'corner'].includes(sel.type) ? `<label class="lbl">Над модулем</label>
+        <div class="types">${UPPER_VARIANTS.map(u => `<button class="${(sel.up || 'auto') === u.id ? 'on' : ''}" data-act="up" data-up="${u.id}">${u.name}</button>`).join('')}</div>` : ''}
+        <label class="lbl">Цвет фасадов модуля</label>
+        <div class="types"><button class="${sel.accent ? '' : 'on'}" data-act="accent" data-v="0">Основной</button><button class="${sel.accent ? 'on' : ''}" data-act="accent" data-v="1">Акцент · ${esc(decorName(state.design.accentDecor))}</button></div>`;
     }
 
     return `
@@ -418,6 +427,23 @@ const RENDER = {
         <span><span class="t">${r.name}</span><span class="n">${r.price ? '+' + money(r.price) + ' за фасад' : r.note}</span></span></button>`).join('')}</div>`;
     return `
       <p class="step-lead">Детали, которые делают кухню дизайнерской. Всё видно на 3D-модели и на чертежах.</p>
+      ${card('Готовые стили', `<div class="styles">${STYLE_PRESETS.map(p => `<button class="style-card" data-act="style" data-style="${p.id}">
+          <span class="dots">${p.colors.map(c => `<i style="background:${c}"></i>`).join('')}</span><b>${p.name}</b></button>`).join('')}</div>
+        <p class="hint">Стиль меняет фасады, столешницу, фартук, ручки, подсветку, стены и пол. Дальше можно поменять любую деталь.</p>`, 'Начните с настроения — потом доведите до идеала')}
+      ${card('Свой цвет', `<div class="color-row">
+          <input type="color" data-color="design.customHex" value="${esc(g.customHex)}" aria-label="Выбрать цвет">
+          <input type="text" class="search" data-hex="design.customHex" value="${esc(g.customHex.toUpperCase())}" maxlength="7" spellcheck="false" aria-label="Код цвета">
+        </div>
+        <div class="row">
+          <button class="btn soft small" data-act="custom-to" data-to="facade">На фасады</button>
+          ${state.dims.uppers ? '<button class="btn soft small" data-act="custom-to" data-to="upper">На верх</button>' : ''}
+          <button class="btn soft small" data-act="custom-to" data-to="accent">На акцент</button>
+        </div>
+        <p class="hint">Любой цвет по коду или пипеткой: эмаль, плёнка, акрил, AGT, тонированный шпон. 16 популярных цветов RAL — в палитре крашеного МДФ на шаге «Фасады».</p>`, 'HEX / RAL / NCS')}
+      ${card('Акцентные модули', `<div class="swatches small">${DECORS.filter(d => fac.decors.includes(d.id)).map(d => `<button class="sw ${d.id === g.accentDecor ? 'on' : ''}" data-set="design.accentDecor" data-value="${d.id}"><span style="${swatchStyle(d)}"></span>${esc(d.name)}</button>`).join('')}</div>
+        <label class="lbl" style="margin-top:14px">Какие модули выделить</label>
+        <div class="types">${wallsFor(state.layout).flatMap(k => state.walls[k].map((m, i) => ({ k, m, i }))).filter(x => x.m.type !== 'fridge').map(({ k, m, i }) => `<button class="${m.accent ? 'on' : ''}" data-act="acc" data-wall="${k}" data-id="${m.id}">${k}${i + 1} · ${MODULE_TYPES[m.type].short}</button>`).join('')}</div>
+        <p class="hint">Например, пенал или остров другим цветом. В деталировке акцентные фасады идут отдельной группой.</p>`, 'Отдельный цвет для выбранных модулей')}
       ${card('Скругление нижних фасадов', radius('design.radiusLower'), 'Фрезеровка радиуса на углах фасада')}
       ${state.dims.uppers ? card('Скругление верхних фасадов', radius('design.radiusUpper'), 'Можно сделать отличным от нижних') : ''}
       ${state.dims.uppers ? card('Двухцветная кухня', `
@@ -434,6 +460,7 @@ const RENDER = {
         <div class="swatches small">${WALL_COLORS.map(w => `<button class="sw ${w.id === g.wall ? 'on' : ''}" data-set="design.wall" data-value="${w.id}"><span style="background:${w.hex}"></span>${w.name}</button>`).join('')}</div>
         <label class="lbl" style="margin-top:16px">Пол</label>
         ${chips('design.floor', FLOORS)}
+        <div style="margin-top:16px">${toggle('design.decorItems', 'Декор на 3D', 'Посуда на полках, доски, растения — для красивой картинки клиенту')}</div>
         <p class="hint">Стены и пол на цену не влияют — только чтобы примерить кухню к интерьеру.</p>`)}`;
   },
 
@@ -605,6 +632,8 @@ function moduleAction(act, el) {
       break;
     }
     case 'auto': autofillWall(state, key); ui.sel = null; break;
+    case 'up': if (el.dataset.up === 'auto') delete sel.up; else sel.up = el.dataset.up; break;
+    case 'accent': if (el.dataset.v === '1') sel.accent = true; else delete sel.accent; break;
     default: return;
   }
   haptic();
@@ -711,9 +740,51 @@ const TR = { а: 'a', б: 'b', в: 'v', г: 'g', ғ: 'g', д: 'd', е: 'e', ё: 
 // латиница в имени файла: кириллицу часть браузеров и мессенджеров превращает в «download»
 const fileName = () => [...(state.name || 'kitchen').toLowerCase()].map(c => TR[c] ?? c).join('')
   .replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'kitchen';
-function download(name, data, type = 'application/octet-stream') {
-  const blob = typeof data === 'string' && data.startsWith('data:') ? null : data instanceof Blob ? data : new Blob([data], { type });
-  const href = blob ? URL.createObjectURL(blob) : data;
+// Скачивание файлов. Три пути:
+// 1) страница открыта как артефакт Claude — файл отдаёт сам просмотрщик (обычная загрузка там запрещена);
+// 2) Telegram — системное меню «Поделиться/Сохранить» (WebView Telegram не умеет скачивать blob);
+// 3) обычный браузер — ссылка с атрибутом download.
+let claudeDl = null;
+const claudeDownloads = () => (claudeDl ??= (window.claude?.use ? Promise.resolve(window.claude.use('downloads')).catch(() => null) : Promise.resolve(null)));
+claudeDownloads();
+const MIME = { jpg: 'image/jpeg', png: 'image/png', pdf: 'application/pdf', csv: 'text/csv', json: 'application/json', html: 'text/html' };
+function toBlob(data, type) {
+  if (data instanceof Blob) return data;
+  if (typeof data === 'string' && data.startsWith('data:')) {
+    const [head, b64] = data.split(',');
+    const bin = atob(b64);
+    const u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new Blob([u], { type: head.slice(5).split(';')[0] });
+  }
+  return new Blob([data], { type });
+}
+async function download(name, data, type) {
+  const ext = name.split('.').pop().toLowerCase();
+  const blob = toBlob(data, type || MIME[ext] || 'application/octet-stream');
+  const dl = await Promise.race([claudeDownloads(), new Promise(r => setTimeout(() => r(null), 1500))]);
+  if (dl) {
+    try {
+      await dl.save({ filename: name, data: blob });
+      toast('Файл сохранён');
+    } catch (err) {
+      if (err?.code !== 'declined') toast(err?.code === 'host_unavailable' ? 'Здесь нельзя сохранять файлы — откройте в браузере' : 'Не удалось сохранить файл');
+    }
+    return;
+  }
+  if (inTelegram || /iPhone|iPad|Android/i.test(navigator.userAgent)) {
+    try {
+      const file = new File([blob], name, { type: blob.type });
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
+    } catch (err) { if (err?.name === 'AbortError') return; }
+  }
+  if (inTelegram && ['android', 'ios'].includes(tg.platform)) {
+    // мобильный Telegram не сохраняет файлы из мини-приложения — открываем расчёт в браузере
+    toast('Telegram не даёт сохранить файл — открываем расчёт в браузере');
+    setTimeout(() => { try { tg.openLink(shareLink()); } catch { /* старый Telegram */ } }, 1200);
+    return;
+  }
+  const href = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = href;
   a.download = name;
@@ -721,8 +792,8 @@ function download(name, data, type = 'application/octet-stream') {
   document.body.append(a);
   a.click();
   a.remove();
-  if (blob) setTimeout(() => URL.revokeObjectURL(href), 5000);
-  toast(inTelegram ? 'Если файл не скачался — откройте калькулятор в браузере' : 'Файл сохранён');
+  setTimeout(() => URL.revokeObjectURL(href), 20000);
+  toast('Файл сохранён');
 }
 function exportProject() {
   const data = JSON.stringify({ app: 'kitchen-3d', v: 1, project: { ...state, step: 0 } }, null, 1);
@@ -807,6 +878,29 @@ panel.addEventListener('click', e => {
     haptic();
     return changed();
   }
+  if (act === 'style') {
+    const p = STYLE_PRESETS.find(x => x.id === el.dataset.style);
+    for (const [k, v] of Object.entries(p.set)) setPath(state, k, v);
+    if (state.finish.facadeMat === 'veneer' && state.finish.facadeStyle === 'fluted') state.finish.facadeStyle = 'fluted';
+    haptic();
+    toast(`Стиль «${p.name}» применён`);
+    return changed();
+  }
+  if (act === 'custom-to') {
+    const to = el.dataset.to;
+    if (!find(FACADES, state.finish.facadeMat).decors.includes('custom')) state.finish.facadeMat = 'paint';
+    if (to === 'facade') state.finish.facadeDecor = 'custom';
+    if (to === 'upper') { state.design.twoTone = true; state.design.upperDecor = 'custom'; }
+    if (to === 'accent') state.design.accentDecor = 'custom';
+    haptic();
+    return changed();
+  }
+  if (act === 'acc') {
+    const m = state.walls[el.dataset.wall].find(x => x.id === el.dataset.id);
+    if (m) { if (m.accent) delete m.accent; else m.accent = true; }
+    haptic();
+    return changed();
+  }
   moduleAction(act, el);
 });
 
@@ -819,6 +913,19 @@ panel.addEventListener('input', e => {
     if (num) num.value = el.value;
     el.style.setProperty('--p', rangeP(Number(el.value), Number(el.min), Number(el.max)) + '%');
     changed({ panel: false, refill: path.startsWith('lengths') || path === 'dims.depth' });
+  } else if (el.dataset.color) {
+    state.design.customHex = el.value.toLowerCase();
+    const t = panel.querySelector('[data-hex]');
+    if (t) t.value = el.value.toUpperCase();
+    normalize(state); save(); queueScene(); updatePrice();
+  } else if (el.dataset.hex) {
+    const v = el.value.trim();
+    if (/^#[0-9a-f]{6}$/i.test(v)) {
+      state.design.customHex = v.toLowerCase();
+      const c = panel.querySelector('[data-color]');
+      if (c) c.value = v.toLowerCase();
+      normalize(state); save(); queueScene(); updatePrice();
+    }
   } else if (el.dataset.extra) {
     ui.extra[el.dataset.extra] = el.value;
   } else if (el.dataset.search) {
@@ -903,6 +1010,12 @@ function setSocketsView(on) {
 $('#btnSock').addEventListener('click', () => {
   setSocketsView(!ui.sockets);
   if (STEPS[state.step].key === 'tech') renderPanel();
+});
+$('#btnMood').addEventListener('click', e => {
+  ui.evening = !ui.evening;
+  scene?.setMood(ui.evening);
+  e.currentTarget.classList.toggle('on', ui.evening);
+  haptic();
 });
 $('#btnPhoto').addEventListener('click', () => {
   if (!scene) return;

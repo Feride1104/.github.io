@@ -410,27 +410,25 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .pgrid .card { margin: 0; }
 .note { font-size: 12.5px; color: var(--ink-2); font-weight: 600; margin: 10px 2px 0; }
 
-/* ── Печать комплекта документов ───────────────────────── */
-.print-root { display: none; }
-@media print {
-  @page { size: A4 landscape; margin: 9mm; }
-  html, body { background: #fff !important; }
-  body > *:not(.print-root) { display: none !important; }
-  .print-root { display: block; color: #111; font: 500 10pt/1.35 var(--font); }
-}
-.pg { break-after: page; page-break-after: always; position: relative; height: 186mm; display: flex; flex-direction: column; }
-.pg:last-child { break-after: auto; page-break-after: auto; }
-.pg .pg-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.pg h2 { font-size: 15pt; margin: 0 0 3mm; font-weight: 800; letter-spacing: -.01em; }
-.pg .fit { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
-.pg .fit svg { width: 100%; height: 100%; }
-.pg .fit img { max-width: 100%; max-height: 100%; }
-.pg table { width: 100%; border-collapse: collapse; font-size: 8pt; }
-.pg th, .pg td { border: .3mm solid #999; padding: .8mm 1.5mm; text-align: left; }
-.pg th { background: #eef0ec; }
-.pg td.num { text-align: right; }
-.pg .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
-.stamp { display: grid; grid-template-columns: 1fr 60mm 34mm 22mm; border: .5mm solid #111; margin-top: 3mm; font-size: 8pt; }
-.stamp div { padding: 1.4mm 2mm; border-left: .3mm solid #111; }
-.stamp div:first-child { border-left: 0; font-weight: 800; }
-.stamp span { display: block; color: #666; font-size: 6.5pt; font-weight: 500; }
+/* ── Листы документации ───────────────────────────────── */
+.chips-f { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none; }
+.chips-f button { flex: none; border: 0; border-radius: 999px; padding: 8px 14px; font: 700 13px/1 var(--font); background: var(--field); color: inherit; cursor: pointer; }
+.chips-f button.on { background: var(--dark); color: #fff; }
+.sheet-list { display: grid; gap: 14px; }
+.sheet-a4 { margin: 0; }
+.sheet-a4 svg { display: block; width: 100%; height: auto; aspect-ratio: 297 / 210; background: #fff; border-radius: 10px; box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 6px 18px rgba(0,0,0,.08); }
+.sheet-a4 figcaption { font: 600 12px/1.3 var(--font); opacity: .6; margin-top: 6px; }
+
+/* ── Готовые стили и свой цвет ───────────────────────────── */
+.styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.style-card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 18px; border: 1px solid rgba(127,127,127,.18); background: transparent; color: inherit; font: 700 14px/1.2 var(--font); cursor: pointer; text-align: left; }
+.style-card:active { transform: scale(.98); }
+.style-card .dots { display: flex; }
+.style-card .dots i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; margin-left: -6px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.style-card .dots i:first-child { margin-left: 0; }
+.color-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+.color-row input[type=color] { width: 56px; height: 44px; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; flex: none; }
+.color-row input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+.color-row input[type=color]::-webkit-color-swatch { border: 0; border-radius: 14px; }
+.color-row .search { margin: 0; font-family: ui-monospace, monospace; text-transform: uppercase; }
+.seg.acc { box-shadow: inset 0 -4px 0 #c6846d; }

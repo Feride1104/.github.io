@@ -24,7 +24,8 @@ export const COMPANY = {
 // Цены, которые не зависят от выбора материалов
 export const PRICES = {
   cutout: 4000,         // вырез в столешнице под мойку / варочную, за шт.
-  socketCut: 2500,      // вырез под розетку в стеновой панели / стекле фартука, за шт.
+  socketCut: 2500,
+  openShelf: 9500,      // открытая навесная полка со скрытым крепежом, за шт.      // вырез под розетку в стеновой панели / стекле фартука, за шт.
   plinth: 4500,         // цоколь, за погонный метр
   legs: 500,            // регулируемая ножка, за шт. (4 на модуль)
   glassFrame: 48000,    // витрина: алюминиевая рамка + стекло, за м²
@@ -54,9 +55,29 @@ export const DECORS = [
   { id: 'stone-dark', name: 'Камень тёмный',      hex: '#55524e', kind: 'stone' },
   { id: 'marble',     name: 'Мрамор белый',       hex: '#eceae5', kind: 'marble' },
   { id: 'granite',    name: 'Гранит чёрный',      hex: '#2b2b2d', kind: 'stone' },
+  // Эмали по каталогу RAL — только для крашеного МДФ (paint: true)
+  { id: 'ral9010', name: 'RAL 9010 Белый чистый',         hex: '#f1ece1', kind: 'solid', paint: true },
+  { id: 'ral9001', name: 'RAL 9001 Кремово-белый',        hex: '#e9e0d2', kind: 'solid', paint: true },
+  { id: 'ral1015', name: 'RAL 1015 Слоновая кость',       hex: '#e6d2b5', kind: 'solid', paint: true },
+  { id: 'ral7044', name: 'RAL 7044 Шёлково-серый',        hex: '#b8b799', kind: 'solid', paint: true },
+  { id: 'ral7035', name: 'RAL 7035 Светло-серый',         hex: '#c5c7c4', kind: 'solid', paint: true },
+  { id: 'ral7016', name: 'RAL 7016 Антрацит',             hex: '#383e42', kind: 'solid', paint: true },
+  { id: 'ral6021', name: 'RAL 6021 Бледно-зелёный',       hex: '#89ac76', kind: 'solid', paint: true },
+  { id: 'ral6011', name: 'RAL 6011 Резедово-зелёный',     hex: '#587246', kind: 'solid', paint: true },
+  { id: 'ral6003', name: 'RAL 6003 Оливково-зелёный',     hex: '#424632', kind: 'solid', paint: true },
+  { id: 'ral5024', name: 'RAL 5024 Пастельно-синий',      hex: '#5d9b9b', kind: 'solid', paint: true },
+  { id: 'ral5014', name: 'RAL 5014 Голубиный синий',      hex: '#606e8c', kind: 'solid', paint: true },
+  { id: 'ral5011', name: 'RAL 5011 Стальной синий',       hex: '#1a2b3c', kind: 'solid', paint: true },
+  { id: 'ral3012', name: 'RAL 3012 Бежево-красный',       hex: '#c6846d', kind: 'solid', paint: true },
+  { id: 'ral4009', name: 'RAL 4009 Пастельно-фиолетовый', hex: '#a18594', kind: 'solid', paint: true },
+  { id: 'ral1034', name: 'RAL 1034 Пастельно-жёлтый',     hex: '#efa94a', kind: 'solid', paint: true },
+  { id: 'ral8019', name: 'RAL 8019 Серо-коричневый',      hex: '#403a3a', kind: 'solid', paint: true },
+  // любой цвет по коду — задаётся в «Дизайне» (design.customHex)
+  { id: 'custom',  name: 'Свой цвет',                     hex: '#8fa58a', kind: 'solid', paint: true },
 ];
 
-const byKind = (...kinds) => DECORS.filter(d => kinds.includes(d.kind)).map(d => d.id);
+const byKind = (...kinds) => DECORS.filter(d => kinds.includes(d.kind) && !d.paint).map(d => d.id);
+const PAINTS = DECORS.filter(d => d.paint).map(d => d.id);
 
 // ── Корпус ───────────────────────────────────────────────────
 // Плита корпуса, цена за м²
@@ -93,11 +114,11 @@ export const STYLES = {
 // Цена за м²; styles — доступные фрезеровки, finishes — покрытия
 export const FACADES = [
   { id: 'ldsp',   name: 'ЛДСП',                 price: 9000,  decors: byKind('solid', 'wood', 'stone'), styles: ['flat'],                     finishes: ['matte'] },
-  { id: 'film',   name: 'МДФ в плёнке ПВХ',     price: 22000, decors: byKind('solid', 'wood', 'stone', 'marble'), styles: ['flat', 'shaker', 'fluted'], finishes: ['matte', 'gloss'] },
-  { id: 'paint',  name: 'МДФ крашеный (эмаль)', price: 42000, decors: byKind('solid'),                  styles: ['flat', 'shaker', 'fluted'], finishes: ['matte', 'soft', 'gloss'] },
-  { id: 'veneer', name: 'Шпон натуральный',     price: 68000, decors: byKind('wood'),                   styles: ['flat', 'shaker', 'fluted'], finishes: ['matte'] },
-  { id: 'agt',    name: 'Пластик AGT',          price: 34000, decors: byKind('solid', 'wood'),          styles: ['flat'],                     finishes: ['matte', 'gloss'] },
-  { id: 'acryl',  name: 'Акрил',                price: 38000, decors: byKind('solid'),                  styles: ['flat'],                     finishes: ['gloss', 'matte'] },
+  { id: 'film',   name: 'МДФ в плёнке ПВХ',     price: 22000, decors: [...byKind('solid', 'wood', 'stone', 'marble'), 'custom'], styles: ['flat', 'shaker', 'fluted'], finishes: ['matte', 'gloss'] },
+  { id: 'paint',  name: 'МДФ крашеный (эмаль)', price: 42000, decors: [...byKind('solid'), ...PAINTS],                  styles: ['flat', 'shaker', 'fluted'], finishes: ['matte', 'soft', 'gloss'] },
+  { id: 'veneer', name: 'Шпон натуральный',     price: 68000, decors: [...byKind('wood'), 'custom'],    styles: ['flat', 'shaker', 'fluted'], finishes: ['matte'] },
+  { id: 'agt',    name: 'Пластик AGT',          price: 34000, decors: [...byKind('solid', 'wood'), 'custom'],          styles: ['flat'],                     finishes: ['matte', 'gloss'] },
+  { id: 'acryl',  name: 'Акрил',                price: 38000, decors: [...byKind('solid'), 'custom'],                  styles: ['flat'],                     finishes: ['gloss', 'matte'] },
 ];
 
 // ── Столешница и фартук ─────────────────────────────────────
@@ -114,6 +135,12 @@ export const APRONS = [
   { id: 'none',  name: 'Без фартука',      price: 0,     note: 'Плитку кладёте сами' },
   { id: 'panel', name: 'Стеновая панель',  price: 15000, note: 'В цвет столешницы' },
   { id: 'glass', name: 'Стекло (скинали)', price: 45000, note: 'Закалённое, белое' },
+  // плитка с укладкой; pattern — рисунок на 3D
+  { id: 'subway',  name: 'Плитка «кабанчик»',        price: 24000, note: 'Белая глазурь, вразбежку', pattern: 'subway' },
+  { id: 'herring', name: 'Плитка ёлочкой',           price: 29000, note: 'Шалфей, узкая 75×300',     pattern: 'herring' },
+  { id: 'zellige', name: 'Зеллиж ручной работы',     price: 42000, note: 'Изумрудный, неровная глазурь', pattern: 'zellige' },
+  { id: 'slab',    name: 'Керамогранит под мрамор',  price: 36000, note: 'Крупный формат, без швов', pattern: 'slab' },
+  { id: 'terrazzo', name: 'Терраццо',                price: 39000, note: 'Крошка на светлом фоне',  pattern: 'terrazzo' },
 ];
 
 // ── Фурнитура (названия — как в каталогах Blum и Hettich) ───
@@ -198,6 +225,58 @@ export const FLOORS = [
   { id: 'wood',     name: 'Паркет' },
   { id: 'concrete', name: 'Бетон' },
   { id: 'dark',     name: 'Плитка тёмная' },
+  { id: 'herring',  name: 'Паркет ёлочкой' },
+  { id: 'checker',  name: 'Шахматка' },
+  { id: 'terrazzo', name: 'Терраццо' },
+  { id: 'oakLight', name: 'Светлый дуб' },
+];
+
+// Варианты верха над модулем (выбирается в «Модулях»)
+export const UPPER_VARIANTS = [
+  { id: 'auto',  name: 'Шкаф' },
+  { id: 'glass', name: 'Витрина' },
+  { id: 'open',  name: 'Открытые полки' },
+  { id: 'none',  name: 'Пусто' },
+];
+
+// Готовые стили: одним нажатием меняют материалы, цвета, ручки, фартук и интерьер.
+// Всё можно донастроить после применения.
+export const STYLE_PRESETS = [
+  { id: 'scandi', name: 'Скандинавский', colors: ['#f2f0ea', '#dcbf93', '#eceae5'], set: {
+    'finish.facadeMat': 'paint', 'finish.facadeDecor': 'white', 'finish.facadeStyle': 'flat', 'finish.facadeFinish': 'matte',
+    'finish.bodyDecor': 'white', 'finish.topMat': 'ldsp38', 'finish.topDecor': 'oak-light', 'finish.apron': 'subway',
+    'hw.handle': 'thin', 'hw.handleFinish': 'black', 'design.twoTone': false, 'design.wall': 'white', 'design.floor': 'oakLight',
+    'design.radiusLower': 0, 'design.radiusUpper': 0, 'design.light': 'warm', 'design.plinth': 'facade' } },
+  { id: 'japandi', name: 'Японди', colors: ['#b8b799', '#c49866', '#a9a59e'], set: {
+    'finish.facadeMat': 'veneer', 'finish.facadeDecor': 'oak', 'finish.facadeStyle': 'fluted', 'finish.facadeFinish': 'matte',
+    'finish.bodyDecor': 'oak', 'finish.topMat': 'quartz', 'finish.topDecor': 'concrete', 'finish.apron': 'slab',
+    'hw.handle': 'blum-tip', 'design.twoTone': true, 'design.upperDecor': 'oak-light', 'design.wall': 'clay', 'design.floor': 'wood',
+    'design.radiusLower': 3, 'design.radiusUpper': 3, 'design.light': 'warm', 'design.plinth': 'body' } },
+  { id: 'loft', name: 'Лофт', colors: ['#383e42', '#7d6048', '#a9a59e'], set: {
+    'finish.facadeMat': 'paint', 'finish.facadeDecor': 'ral7016', 'finish.facadeStyle': 'flat', 'finish.facadeFinish': 'matte',
+    'finish.bodyDecor': 'graphite', 'finish.topMat': 'ldsp38', 'finish.topDecor': 'oak-smoked', 'finish.apron': 'subway',
+    'hw.handle': 'rail', 'hw.handleFinish': 'bronze', 'design.twoTone': false, 'design.wall': 'grey', 'design.floor': 'concrete',
+    'design.radiusLower': 0, 'design.radiusUpper': 0, 'design.light': 'warm', 'design.plinth': 'dark' } },
+  { id: 'neo', name: 'Неоклассика', colors: ['#e6d2b5', '#eceae5', '#c9a55a'], set: {
+    'finish.facadeMat': 'paint', 'finish.facadeDecor': 'ral1015', 'finish.facadeStyle': 'shaker', 'finish.facadeFinish': 'soft',
+    'finish.bodyDecor': 'white', 'finish.topMat': 'quartz', 'finish.topDecor': 'marble', 'finish.apron': 'herring',
+    'hw.handle': 'shell', 'hw.handleFinish': 'brass', 'design.twoTone': false, 'design.wall': 'cream', 'design.floor': 'herring',
+    'design.radiusLower': 0, 'design.radiusUpper': 0, 'design.light': 'warm', 'design.cornice': 'crown', 'design.plinth': 'facade' } },
+  { id: 'minimal', name: 'Минимализм', colors: ['#d5d4d0', '#2b2b2d', '#f6f5f2'], set: {
+    'finish.facadeMat': 'acryl', 'finish.facadeDecor': 'grey-light', 'finish.facadeStyle': 'flat', 'finish.facadeFinish': 'gloss',
+    'finish.bodyDecor': 'grey-light', 'finish.topMat': 'compact', 'finish.topDecor': 'black', 'finish.apron': 'glass',
+    'hw.handle': 'gola', 'design.twoTone': false, 'design.wall': 'white', 'design.floor': 'concrete',
+    'design.radiusLower': 0, 'design.radiusUpper': 0, 'design.light': 'neutral', 'design.plinth': 'facade' } },
+  { id: 'emerald', name: 'Изумрудная', colors: ['#424632', '#b38d3d', '#eceae5'], set: {
+    'finish.facadeMat': 'paint', 'finish.facadeDecor': 'ral6003', 'finish.facadeStyle': 'shaker', 'finish.facadeFinish': 'matte',
+    'finish.bodyDecor': 'oak', 'finish.topMat': 'quartz', 'finish.topDecor': 'marble', 'finish.apron': 'zellige',
+    'hw.handle': 'bracket', 'hw.handleFinish': 'brass', 'design.twoTone': true, 'design.upperDecor': 'ral9001', 'design.wall': 'cream', 'design.floor': 'checker',
+    'design.radiusLower': 20, 'design.radiusUpper': 20, 'design.light': 'warm', 'design.plinth': 'facade' } },
+  { id: 'terra', name: 'Терракота', colors: ['#c6846d', '#eceae5', '#c49866'], set: {
+    'finish.facadeMat': 'paint', 'finish.facadeDecor': 'ral3012', 'finish.facadeStyle': 'fluted', 'finish.facadeFinish': 'matte',
+    'finish.bodyDecor': 'oak', 'finish.topMat': 'acryl', 'finish.topDecor': 'cashmere', 'finish.apron': 'terrazzo',
+    'hw.handle': 'knob', 'hw.handleFinish': 'gold', 'design.twoTone': true, 'design.upperDecor': 'ral9001', 'design.wall': 'clay', 'design.floor': 'terrazzo',
+    'design.radiusLower': 50, 'design.radiusUpper': 20, 'design.light': 'warm', 'design.plinth': 'facade' } },
 ];
 
 // Готовые комплекты фурнитуры для быстрого выбора
