@@ -1215,7 +1215,7 @@ export class KitchenScene {
       sun.shadow.camera.layers.enable(1);
       sun.intensity = 3.2;
     }
-    r.toneMappingExposure = this.evening ? 1.05 : 1.3;
+    r.toneMappingExposure = this.evening ? 0.95 : 0.9;
     if (this.evening) this.lamp.intensity *= 0.3;
     return () => {
       sc.remove(st.group);
