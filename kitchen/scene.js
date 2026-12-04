@@ -1,10 +1,11 @@
 // 3D-сцена гарнитура на three.js. Всё строится из коробок по текущему состоянию.
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
+import { RoomEnvironment } from './vendor/RoomEnvironment.js';
 import {
   DECORS, FINISHES, TOPS, RUNNERS, LIFTS, HANDLES, HANDLE_FINISHES, LIGHTS, WALL_COLORS, PENDANTS,
 } from './config.js';
-import { geometry, heights, find, LIFT_MAX_H, runEnds, islandLayout } from './model.js';
+import { geometry, heights, find, LIFT_MAX_H, runEnds, islandLayout, sockets } from './model.js';
 
 const FT = 0.018;   // толщина фасада, м
 const GAP = 0.0025; // зазор между фасадами
@@ -106,7 +107,7 @@ const FIXED = {
   plinth: new THREE.MeshStandardMaterial({ color: '#3b3633', roughness: 0.8 }),
   steel: new THREE.MeshStandardMaterial({ color: '#c9ccd0', roughness: 0.32, metalness: 0.65 }),
   steelDark: new THREE.MeshStandardMaterial({ color: '#8d9297', roughness: 0.4, metalness: 0.6 }),
-  glass: new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.15, metalness: 0.2 }),
+  glass: new THREE.MeshStandardMaterial({ color: '#111213', roughness: 0.06, metalness: 0.35 }),
   burner: new THREE.MeshStandardMaterial({ color: '#3d3d3d', roughness: 0.5 }),
   handle: new THREE.MeshStandardMaterial({ color: '#262626', roughness: 0.4, metalness: 0.5 }),
   fridge: new THREE.MeshStandardMaterial({ color: '#e2e3e4', roughness: 0.35, metalness: 0.25 }),
@@ -120,6 +121,15 @@ const FIXED = {
   stool: new THREE.MeshStandardMaterial({ color: '#5a4233', roughness: 0.6 }),
   stoolLeg: new THREE.MeshStandardMaterial({ color: '#2a2a2a', roughness: 0.4, metalness: 0.6 }),
   cord: new THREE.MeshStandardMaterial({ color: '#1e1e1e', roughness: 0.6 }),
+  socket: new THREE.MeshStandardMaterial({ color: '#f7f7f4', roughness: 0.35 }),
+  socketHole: new THREE.MeshStandardMaterial({ color: '#b9bab6', roughness: 0.5 }),
+  sockDot: new THREE.MeshBasicMaterial({ color: '#e8642c', depthTest: false, transparent: true, opacity: 0.95 }),
+  ovenWin: new THREE.MeshStandardMaterial({ color: '#2c2f31', roughness: 0.05, metalness: 0.4 }),
+  bottle: new THREE.MeshStandardMaterial({ color: '#203a2a', roughness: 0.15, metalness: 0.1 }),
+  basin: new THREE.MeshStandardMaterial({ color: '#7d8287', roughness: 0.35, metalness: 0.7 }),
+  grate: new THREE.MeshStandardMaterial({ color: '#1b1b1b', roughness: 0.7, metalness: 0.3 }),
+  zone: new THREE.MeshStandardMaterial({ color: '#8a8d90', roughness: 0.4 }),
+  hood: new THREE.MeshStandardMaterial({ color: '#c3c7cb', roughness: 0.28, metalness: 0.8 }),
 };
 
 const floorCache = new Map();
@@ -180,6 +190,42 @@ function box(w, h, d, mat, x, y, z) {
   return m;
 }
 
+// Лицевая панель фасада: скруглённые углы радиусом r и фаска по кромке — как у настоящего фасада
+function roundedShape(w, h, r) {
+  const sh = new THREE.Shape(), x = -w / 2, y = -h / 2;
+  if (r <= 0.0005) { sh.moveTo(x, y); sh.lineTo(x + w, y); sh.lineTo(x + w, y + h); sh.lineTo(x, y + h); sh.closePath(); return sh; }
+  sh.moveTo(x + r, y);
+  sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r);
+  sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r);
+  sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y);
+  return sh;
+}
+function frontGeometry(w, h, t, r) {
+  w = Math.max(w, 0.01); h = Math.max(h, 0.01);
+  const b = Math.min(0.0016, t / 4);
+  const rr = Math.max(0, Math.min(r, w / 2 - 0.002, h / 2 - 0.002) - b);
+  const g = new THREE.ExtrudeGeometry(roundedShape(w - 2 * b, h - 2 * b, rr), {
+    depth: t - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: rr > 0.008 ? 10 : 3,
+  });
+  g.translate(0, 0, -(t - 2 * b) / 2);
+  const pos = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / w + 0.5, pos.getY(i) / h + 0.5);
+  return g;
+}
+function front(w, h, t, r, mat, x, y, z) {
+  const m = new THREE.Mesh(frontGeometry(w, h, t, r), mat);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+function cyl(rt, rb, h, mat, x, y, z, seg = 20) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+
 function label(text, strong) {
   const fs = 44, pad = 18;
   const c = document.createElement('canvas');
@@ -209,10 +255,16 @@ export class KitchenScene {
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.05;
     el.appendChild(r.domElement);
 
     const scene = this.scene = new THREE.Scene();
-    scene.background = new THREE.Color('#f7efe4');
+    scene.background = new THREE.Color('#e8ebe5');
+    // мягкое студийное окружение: отражения на глянце, металле и стекле
+    const pm = new THREE.PMREMGenerator(r);
+    scene.environment = pm.fromScene(new RoomEnvironment(r), 0.04).texture;
+    pm.dispose();
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.05, 60);
 
     const c = this.controls = new OrbitControls(this.camera, r.domElement);
@@ -223,8 +275,8 @@ export class KitchenScene {
     c.maxDistance = 14;
     c.addEventListener('change', () => (this.dirty = true));
 
-    scene.add(new THREE.HemisphereLight('#fffaf3', '#cdbfae', 1.7));
-    const sun = this.sun = new THREE.DirectionalLight('#ffffff', 2.1);
+    scene.add(new THREE.HemisphereLight('#fffaf3', '#cdbfae', 0.55));
+    const sun = this.sun = new THREE.DirectionalLight('#fff6ea', 1.9);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0004;
@@ -241,7 +293,9 @@ export class KitchenScene {
     this.root = new THREE.Group();
     this.dims = new THREE.Group();
     this.dims.visible = false;
-    scene.add(this.root, this.dims);
+    this.sock = new THREE.Group(); // метки розеток поверх модели
+    this.sock.visible = false;
+    scene.add(this.root, this.dims, this.sock);
 
     this.doors = [];
     this.drawers = [];
@@ -282,6 +336,33 @@ export class KitchenScene {
 
   setOpen(on) { this.openTarget = on ? 1 : 0; }
   setDims(on) { this.dims.visible = on; this.dirty = true; }
+  setSockets(on) { this.sock.visible = on; this.dirty = true; }
+
+  // Снимок модели в высоком разрешении: view — persp (3/4), front (фронтально), top (сверху)
+  snapshot(w = 2000, h = 1300, view = 'persp', { dims = false, sockets = false } = {}) {
+    const r = this.renderer, cam = this.camera;
+    const size = r.getSize(new THREE.Vector2()), pr = r.getPixelRatio();
+    const pos = cam.position.clone(), tgt = this.controls.target.clone(), aspect = cam.aspect;
+    const vis = [this.dims.visible, this.sock.visible];
+    this.dims.visible = dims; this.sock.visible = sockets;
+    r.setPixelRatio(1);
+    r.setSize(w, h, false);
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+    this._aim(view, 0.86);
+    r.render(this.scene, cam);
+    const url = r.domElement.toDataURL('image/jpeg', 0.92);
+    r.setPixelRatio(pr);
+    r.setSize(size.x, size.y);
+    cam.aspect = aspect;
+    cam.updateProjectionMatrix();
+    cam.position.copy(pos);
+    this.controls.target.copy(tgt);
+    cam.lookAt(tgt);
+    [this.dims.visible, this.sock.visible] = vis;
+    this.dirty = true;
+    return url;
+  }
 
   applyOpen() {
     const t = this.open;
@@ -295,7 +376,7 @@ export class KitchenScene {
   }
 
   _clear() {
-    for (const g of [this.root, this.dims]) {
+    for (const g of [this.root, this.dims, this.sock]) {
       g.traverse(o => {
         if (o.geometry) o.geometry.dispose();
         if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); }
@@ -349,6 +430,8 @@ export class KitchenScene {
       decorUp: dg.twoTone ? dg.upperDecor : f.facadeDecor,
       light: find(LIGHTS, dg.light), cornice: dg.cornice,
       toCeiling: d.uppers && d.upperMode !== 'standard', ceiling: mm(d.ceiling),
+      rLow: mm(dg.radiusLower || 0), rUp: mm(dg.radiusUpper || 0),
+      tech: s.tech, counter: mm(H.counter),
       M: {
         body: bodyM,
         facade: facadeM,
@@ -375,7 +458,12 @@ export class KitchenScene {
       const mg = this._place(w, w.length / 2);
       mg.add(box(mm(w.length), 0.045, 0.03, FIXED.molding, 0, wh - 0.0225, 0.015));
 
-      for (const m of w.mods) this._module(c, w, m);
+      for (const m of w.mods) {
+        // одиночная дверь открывается от ближайшего края — так же, как на чертеже
+        c.hingeAt = m.offset + m.w / 2 < w.offset0 + w.used / 2 ? 'start' : 'end';
+        c.outer = c.hingeAt; // радиусные полки скругляются наружу
+        this._module(c, w, m);
+      }
 
       // подсветка рабочей зоны: светящаяся лента + несколько точечных источников
       if (c.uppers && c.light.price && w.mods.length && lightsLeft > 0) {
@@ -408,6 +496,7 @@ export class KitchenScene {
     }
     for (const e of s.design.endPanels ? runEnds(s) : []) this._endPanel(c, e);
     if (s.island.on) this._island(c, s);
+    this._sockets(s, walls, c);
     const cl = label(`Потолок ${d.ceiling} мм`);
     cl.position.copy(this._worldAt(walls[0], walls[0].length / 2, 0.25, c.ceiling - 0.12));
     this.dims.add(cl);
@@ -422,17 +511,31 @@ export class KitchenScene {
     this.dirty = true;
   }
 
-  fit() {
-    const b = new THREE.Box3().setFromObject(this.root);
-    if (b.isEmpty()) return;
+  _aim(view = 'persp', k = 0.8) {
+    const b = new THREE.Box3();
+    this.root.traverse(o => { if (o.isMesh && !o.userData.noFit) b.expandByObject(o); });
+    if (b.isEmpty()) return null;
     const sphere = b.getBoundingSphere(new THREE.Sphere());
     const ctr = sphere.center.clone();
     const vFov = THREE.MathUtils.degToRad(this.camera.fov);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * this.camera.aspect);
-    const dist = (sphere.radius / Math.sin(Math.min(vFov, hFov) / 2)) * 0.8;
-    const dir = new THREE.Vector3(...({ straight: [0.45, 0.42, 1], L: [0.62, 0.5, 1], U: [0.08, 0.8, 1] }[this.layout] || [0.6, 0.5, 1])).normalize();
-    ctr.y *= 0.8;
+    const dist = (sphere.radius / Math.sin(Math.min(vFov, hFov) / 2)) * k;
+    const dirs = {
+      persp: { straight: [0.45, 0.42, 1], L: [0.62, 0.5, 1], U: [0.08, 0.8, 1] }[this.layout] || [0.6, 0.5, 1],
+      front: [0, 0.16, 1],
+      top: [0.001, 1, 0.18],
+    };
+    const dir = new THREE.Vector3(...(dirs[view] || dirs.persp)).normalize();
+    ctr.y *= view === 'top' ? 0.5 : 0.8;
     this.camera.position.copy(ctr).addScaledVector(dir, dist);
+    this.camera.lookAt(ctr);
+    return { ctr, dist };
+  }
+
+  fit() {
+    const a = this._aim('persp');
+    if (!a) return;
+    const { ctr, dist } = a;
     this.controls.target.copy(ctr);
     this.controls.maxDistance = dist * 2;
     this.sun.position.set(ctr.x - 2.5, 6, ctr.z + 4.5);
@@ -449,8 +552,110 @@ export class KitchenScene {
     if (m.type === 'fridge') return this._fridge(g, c, W);
     if (m.type === 'tall') return this._tall(g, c, W);
     if (m.type === 'fridgeIn') return this._fridgeIn(g, c, W);
+    if (m.type === 'ovenTall') return this._ovenTall(g, c, W);
+    if (m.type === 'radius') { this._radius(g, c, W, false); if (c.uppers) this._radius(g, c, W, true); return; }
     this._lower(g, c, W, m);
     if (c.uppers) this._upper(g, c, W, m);
+  }
+
+  // Розетки на стенах и метки с номерами (видны сквозь модули в режиме «Розетки»)
+  _sockets(s, walls) {
+    for (const x of sockets(s)) {
+      const w = walls.find(v => v.key === x.wall);
+      if (!w) continue;
+      const g = this._place(w, x.at);
+      const y = mm(x.y), pw = x.gang === 2 ? 0.152 : 0.082;
+      g.add(box(pw, 0.082, 0.009, FIXED.socket, 0, y, 0.0045));
+      for (let i = 0; i < x.gang; i++) {
+        const h = cyl(0.019, 0.019, 0.004, FIXED.socketHole, -pw / 2 + (pw / x.gang) * (i + 0.5), y, 0.0095);
+        h.rotation.x = Math.PI / 2;
+        g.add(h);
+      }
+      const l = label(`⚡ ${x.n} · ${x.y}`, true);
+      l.scale.multiplyScalar(0.75);
+      l.position.copy(this._worldAt(w, x.at, 0.06, y + 0.08));
+      this.sock.add(l);
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.028, 16, 12), FIXED.sockDot);
+      dot.renderOrder = 9;
+      dot.position.copy(this._worldAt(w, x.at, 0.02, y));
+      this.sock.add(dot);
+    }
+  }
+
+  // Радиусные открытые полки на торце: внешний передний угол скруглён
+  _radius(g, c, W, upper) {
+    const { P, LH, D, T, M } = c;
+    const CD = upper ? c.UD - 0.004 : D - 0.004;
+    const os = ((g.userData.s === 1) === (c.outer === 'end')) ? 1 : -1;
+    const x0 = -W / 2, x1 = W / 2;
+    const outline = (dep) => {
+      const R = Math.min(W, dep) - 0.002, sh = new THREE.Shape();
+      if (os > 0) { sh.moveTo(x0, 0); sh.lineTo(x1, 0); sh.lineTo(x1, dep - R); sh.absarc(x1 - R, dep - R, R, 0, Math.PI / 2, false); sh.lineTo(x0, dep); }
+      else { sh.moveTo(x1, 0); sh.lineTo(x1, dep); sh.lineTo(x0 + R, dep); sh.absarc(x0 + R, dep - R, R, Math.PI / 2, Math.PI, false); sh.lineTo(x0, 0); }
+      sh.closePath();
+      return sh;
+    };
+    // горизонтальная плита по контуру: после поворота контур лежит в плоскости XZ, z — от стены
+    const slab = (shape, t, y, mat) => {
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false, curveSegments: 24 });
+      geo.rotateX(Math.PI / 2);
+      const m = new THREE.Mesh(geo, mat);
+      m.position.y = y + t;
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
+    };
+    const inner = -os * (W / 2 - PT / 2);
+    if (!upper) {
+      const sh = outline(CD);
+      g.add(box(W * 0.6, P, CD * 0.5, M.plinth, -os * W * 0.2, P / 2, CD * 0.25));
+      g.add(box(PT, LH, CD, M.body, inner, P + LH / 2, CD / 2));
+      g.add(box(W, LH, 0.004, M.body, 0, P + LH / 2, 0.002));
+      for (const k of [0, 1 / 3, 2 / 3]) slab(sh, PT, P + LH * k, M.facade);
+      slab(outline(D + 0.02), T, P + LH, M.top);
+    } else {
+      const h = c.UH, sh = outline(CD);
+      g.add(box(PT, h, CD, M.body, inner, c.UB + h / 2, CD / 2));
+      g.add(box(W, h, 0.004, M.body, 0, c.UB + h / 2, 0.002));
+      for (const k of [0, 1 / 3, 2 / 3]) slab(sh, PT, c.UB + h * k, M.facadeUp);
+      slab(sh, PT, c.UB + h - PT, M.facadeUp);
+    }
+  }
+
+  // Пенал с духовым шкафом и СВЧ на уровне глаз
+  _ovenTall(g, c, W) {
+    const { P, D, M } = c;
+    const CD = D - FT, TH = c.TOP - P;
+    g.add(box(W, P, CD - 0.06, M.plinth, 0, P / 2, (CD - 0.06) / 2));
+    this._carcass(g, W, TH, CD, P, M.body, 0);
+    this._drawer(g, c, -W / 2, W, P, 0.35, CD);
+    this._drawer(g, c, -W / 2, W, P + 0.35, 0.35, CD);
+    this._oven(g, W, P + 0.7, 0.595, CD);
+    this._micro(g, W, P + 1.3, 0.38, CD);
+    if (TH - 1.68 > 0.15) this._doors(g, c, -W / 2, W, P + 1.68, TH - 1.68, CD, true, false, false, false, c.hingeAt);
+    this._cornice(g, c, W, D);
+  }
+
+  // Духовой шкаф: чёрное стекло, окно, ручка, панель управления
+  _oven(g, W, y, h, z) {
+    const M = FIXED;
+    g.add(box(W - 2 * GAP, h - 2 * GAP, FT, M.glass, 0, y + h / 2, z + FT / 2));
+    g.add(box(W - 0.12, h * 0.52, 0.002, M.ovenWin, 0, y + h * 0.42, z + FT + 0.001));
+    const bar = cyl(0.009, 0.009, W * 0.72, M.steel, 0, y + h - 0.085, z + FT + 0.03);
+    bar.rotation.z = Math.PI / 2;
+    g.add(bar);
+    for (const k of [-1, 1]) g.add(box(0.012, 0.012, 0.03, M.steel, k * W * 0.34, y + h - 0.085, z + FT + 0.015));
+    g.add(box(W - 0.06, 0.05, 0.002, M.steelDark, 0, y + h - 0.03, z + FT + 0.001));
+    for (const k of [-0.32, 0.32]) {
+      const kn = cyl(0.016, 0.016, 0.02, M.steel, k * W, y + h - 0.03, z + FT + 0.01, 16);
+      kn.rotation.x = Math.PI / 2;
+      g.add(kn);
+    }
+  }
+  _micro(g, W, y, h, z) {
+    const M = FIXED;
+    g.add(box(W - 2 * GAP, h - 2 * GAP, FT, M.glass, 0, y + h / 2, z + FT / 2));
+    g.add(box(W * 0.62, h * 0.6, 0.002, M.ovenWin, -W * 0.1, y + h / 2, z + FT + 0.001));
+    g.add(box(0.05, h * 0.6, 0.002, M.steelDark, W * 0.33, y + h / 2, z + FT + 0.001));
   }
 
   _carcass(g, W, h, dp, y0, mat, shelves = 0) {
@@ -484,21 +689,35 @@ export class KitchenScene {
     switch (m.type) {
       case 'doors':
       case 'sink':
-        this._doors(g, c, -W / 2, W, P, fh, CD);
+        this._doors(g, c, -W / 2, W, P, fh, CD, false, false, false, false, c.hingeAt);
         break;
+      case 'wine': {
+        const n = Math.max(1, Math.floor((W - 0.06) / 0.09));
+        for (let r = 0; r < 4; r++) for (let k = 0; k < n; k++) {
+          const b = cyl(0.036, 0.036, 0.2, FIXED.bottle, -W / 2 + 0.06 + k * 0.09, P + 0.08 + (r * (fh - 0.12)) / 4, CD / 2, 12);
+          b.rotation.x = Math.PI / 2;
+          g.add(b);
+        }
+        this._doors(g, c, -W / 2, W, P, fh, CD, true, false, true, false, c.hingeAt);
+        break;
+      }
       case 'drawers': {
         let y = P;
         for (const k of [0.375, 0.375, 0.25]) { this._drawer(g, c, -W / 2, W, y, fh * k, CD); y += fh * k; }
         break;
       }
       case 'cooktop': {
-        const ov = Math.min(0.595, fh - 0.1);
-        this._drawer(g, c, -W / 2, W, P, fh - ov, CD);
-        g.add(box(W - 2 * GAP, ov - 2 * GAP, FT, M.glass, 0, P + fh - ov / 2, CD + FT / 2));
-        g.add(box(W * 0.7, 0.016, 0.02, M.steel, 0, P + fh - 0.06, CD + FT + 0.02));
-        g.add(box(W - 0.06, 0.008, 0.002, M.steelDark, 0, P + fh - 0.11, CD + FT + 0.001));
+        if (c.tech.ovenUnder) {
+          const ov = Math.min(0.595, fh - 0.1);
+          this._drawer(g, c, -W / 2, W, P, fh - ov, CD);
+          this._oven(g, W, P + fh - ov, ov, CD);
+        } else {
+          let y = P;
+          for (const k of [0.375, 0.375, 0.25]) { this._drawer(g, c, -W / 2, W, y, fh * k, CD); y += fh * k; }
+        }
         break;
       }
+      case 'washer':
       case 'dishwasher':
         this._front(g, c, W - 2 * GAP, fh - 2 * GAP, 0, P + fh / 2, CD + FT / 2);
         this._handleOn(g, c, { x0: -W / 2, x1: W / 2, y0: P, y1: P + fh }, CD, 'center', false);
@@ -506,7 +725,7 @@ export class KitchenScene {
       case 'corner': {
         const len = W - D;
         const a0 = m.cornerSide === 'start' ? D : 0;
-        this._doors(g, c, this._region(g, W, a0, len), len, P, fh, CD, true);
+        this._doors(g, c, this._region(g, W, a0, len), len, P, fh, CD, true, false, false, false, m.cornerSide === 'start' ? 'end' : 'start');
         break;
       }
     }
@@ -517,23 +736,36 @@ export class KitchenScene {
     if (m.type === 'sink') {
       const sw = Math.min(W - 0.16, 0.62), sd = 0.44;
       g.add(box(sw, 0.004, sd, M.steel, 0, ct + 0.002, TD / 2 + 0.02));
-      g.add(box(sw - 0.06, 0.005, sd - 0.06, M.steelDark, 0, ct + 0.003, TD / 2 + 0.02));
-      const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.27, 16), M.steel);
-      tap.position.set(0, ct + 0.135, 0.06);
-      const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.17, 12), M.steel);
-      spout.rotation.x = Math.PI / 2;
-      spout.position.set(0, ct + 0.26, 0.06 + 0.085);
-      tap.castShadow = spout.castShadow = true;
-      g.add(tap, spout);
+      g.add(box(sw - 0.05, 0.002, sd - 0.05, FIXED.basin, 0, ct + 0.0045, TD / 2 + 0.02));
+      g.add(cyl(0.022, 0.022, 0.003, M.steelDark, 0, ct + 0.006, TD / 2 + 0.05, 16));
+      const tap = cyl(0.016, 0.02, 0.3, M.steel, 0, ct + 0.15, 0.07, 20);
+      const arc = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 12, 28, Math.PI), M.steel);
+      arc.rotation.y = -Math.PI / 2;
+      arc.position.set(0, ct + 0.3, 0.07 + 0.09);
+      arc.castShadow = true;
+      const nose = cyl(0.012, 0.012, 0.07, M.steel, 0, ct + 0.265, 0.07 + 0.18, 12);
+      const lever = box(0.012, 0.012, 0.08, M.steel, 0, ct + 0.2, 0.07 - 0.03);
+      lever.rotation.x = -0.5;
+      g.add(tap, arc, nose, lever);
     }
     if (m.type === 'cooktop') {
-      const hw = Math.min(W - 0.04, 0.58);
-      g.add(box(hw, 0.006, 0.51, M.glass, 0, ct + 0.003, TD / 2));
+      const hw = Math.min(W - 0.04, 0.58), gas = c.tech.cooktop === 'gas';
+      g.add(box(hw, 0.006, 0.51, gas ? M.steel : M.glass, 0, ct + 0.003, TD / 2));
       for (const [x, z, r] of [[-0.14, -0.11, 0.08], [0.14, -0.11, 0.065], [-0.14, 0.11, 0.065], [0.14, 0.11, 0.09]]) {
-        const b = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.002, 32), M.burner);
-        b.position.set(x * hw / 0.58, ct + 0.007, TD / 2 + z);
-        g.add(b);
+        const xx = (x * hw) / 0.58, zz = TD / 2 + z;
+        if (gas) {
+          g.add(cyl(r * 0.55, r * 0.6, 0.02, FIXED.burner, xx, ct + 0.016, zz, 24));
+          g.add(cyl(r * 0.3, r * 0.3, 0.008, FIXED.grate, xx, ct + 0.03, zz, 20));
+          g.add(box(r * 2.4, 0.012, 0.012, FIXED.grate, xx, ct + 0.034, zz));
+          g.add(box(0.012, 0.012, r * 2.4, FIXED.grate, xx, ct + 0.034, zz));
+        } else {
+          const b = new THREE.Mesh(new THREE.TorusGeometry(r * 0.85, 0.0025, 6, 40), FIXED.zone);
+          b.rotation.x = Math.PI / 2;
+          b.position.set(xx, ct + 0.0065, zz);
+          g.add(b);
+        }
       }
+      if (!gas) g.add(box(0.12, 0.001, 0.03, FIXED.zone, 0, ct + 0.0065, TD / 2 + 0.22));
     }
     if (M.apron) g.add(box(W, c.AH, 0.006, M.apron, 0, ct + c.AH / 2, 0.003));
   }
@@ -542,10 +774,13 @@ export class KitchenScene {
     const { UB, UH, MH, UD, M } = c;
     const UCD = UD - FT;
     let y0 = UB, h = UH;
-    if (m.type === 'cooktop') {
+    const hood = m.type === 'cooktop' ? c.tech.hood : 'none';
+    if (hood === 'dome' || hood === 'slanted') return this._hood(g, c, W, hood);
+    if (hood === 'built') {
       h = Math.max(0.3, UH * 0.45);
       y0 = UB + UH - h;
-      g.add(box(Math.min(W - 0.02, 0.6), 0.08, UCD + 0.04, M.steel, 0, y0 - 0.04, (UCD + 0.04) / 2));
+      g.add(box(Math.min(W - 0.02, 0.6), 0.03, UCD - 0.02, M.steel, 0, y0 - 0.015, (UCD - 0.02) / 2));
+      g.add(box(Math.min(W - 0.02, 0.6), 0.012, 0.05, M.steelDark, 0, y0 - 0.036, UCD - 0.04));
     }
     this._carcass(g, W, h, UCD, y0, M.body, h > 0.5 ? Math.max(1, Math.round(h / 0.4) - 1) : 0);
     if (m.type === 'corner') {
@@ -553,18 +788,42 @@ export class KitchenScene {
       const a0 = m.cornerSide === 'start' ? UD : 0;
       this._doors(g, c, this._region(g, W, a0, len), len, y0, h, UCD, true, true);
     } else {
-      this._upperFront(g, c, W, y0, h, UCD, m.type !== 'cooktop' && c.glass, m.type === 'cooktop');
+      this._upperFront(g, c, W, y0, h, UCD, hood === 'none' && c.glass, hood === 'built');
     }
     if (MH > 0.05) {
       this._carcass(g, W, MH, UCD, UB + UH, M.body, 0);
       this._upperFront(g, c, W, UB + UH, MH, UCD, false, false);
     }
-    if (c.light.price && m.type !== 'cooktop') {
+    if (c.light.price && hood === 'none') {
       const strip = box(W - 0.04, 0.006, 0.014, glowMat(c.light.color), 0, UB - 0.003, UCD - 0.045);
       strip.castShadow = false;
       g.add(strip);
     }
     this._cornice(g, c, W, UD);
+  }
+
+  // Каминная вытяжка над плитой: купольная или наклонная, короб до потолка
+  _hood(g, c, W, kind) {
+    const M = FIXED;
+    const yb = c.counter + 0.68, top = Math.max(c.ceiling, c.TOP);
+    const hw = Math.min(W - 0.04, 0.6);
+    if (kind === 'dome') {
+      const kg = new THREE.CylinderGeometry(0.17, 0.42, 0.2, 4, 1);
+      kg.rotateY(Math.PI / 4);
+      const k = new THREE.Mesh(kg, M.hood);
+      k.scale.set(hw / 0.594, 1, 0.5 / 0.594);
+      k.position.set(0, yb + 0.1, 0.25);
+      k.castShadow = true;
+      g.add(k);
+      g.add(box(hw, 0.05, 0.5, M.hood, 0, yb + 0.025, 0.25));
+      g.add(box(0.26, top - yb - 0.2, 0.24, M.hood, 0, (top + yb + 0.2) / 2, 0.13));
+    } else {
+      const p = box(hw, 0.36, 0.012, M.glass, 0, yb + 0.25, 0.3);
+      p.rotation.x = -0.75;
+      g.add(p);
+      g.add(box(hw, 0.36, 0.2, M.hood, 0, yb + 0.33, 0.1));
+      g.add(box(0.26, top - yb - 0.5, 0.22, M.hood, 0, (top + yb + 0.5) / 2, 0.12));
+    }
   }
 
   // Верхняя планка / карниз
@@ -620,7 +879,14 @@ export class KitchenScene {
       sub.position.x = mm(m.offset + m.w / 2) - len / 2;
       sub.userData.s = 1;
       ig.add(sub);
+      ci.hingeAt = 'start';
       this._lower(sub, ci, mm(m.w), m);
+      // островная вытяжка над варочной
+      if (m.type === 'cooktop' && c.tech.hood !== 'none') {
+        const yb = c.counter + 0.72, zc = mm(L.depth) / 2 - (mm(L.depth) - c.D - 0.02);
+        sub.add(box(0.9, 0.07, 0.6, FIXED.hood, 0, yb + 0.035, zc));
+        sub.add(box(0.3, c.ceiling - yb - 0.07, 0.3, FIXED.hood, 0, (c.ceiling + yb + 0.07) / 2, zc));
+      }
     }
     const { P, LH, T, D } = c;
     const TD = D + 0.02, depth = mm(L.depth), back = depth - TD;
@@ -711,15 +977,18 @@ export class KitchenScene {
     if (c.uppers) g.add(box(L, c.UH + c.MH, FT, M.facadeUp, 0, c.UB + (c.UH + c.MH) / 2, c.UD - FT / 2));
   }
 
-  _doors(g, c, x0, width, y0, h, z, single = false, upper = false, glass = false, tone = upper) {
+  // hingeAt — для одиночной двери: start/end вдоль стены (как на чертеже)
+  _doors(g, c, x0, width, y0, h, z, single = false, upper = false, glass = false, tone = upper, hingeAt = null) {
     const n = single || width < 0.5 ? 1 : 2;
     const dw = width / n;
-    for (let i = 0; i < n; i++) this._door(g, c, x0 + i * dw, dw, y0, h, z, n === 1 || i === 0, upper, glass, tone);
+    const leftSingle = hingeAt ? (g.userData.s === 1) === (hingeAt === 'start') : true;
+    for (let i = 0; i < n; i++) this._door(g, c, x0 + i * dw, dw, y0, h, z, n === 1 ? leftSingle : i === 0, upper, glass, tone);
   }
 
   // Лицевая панель с учётом фрезеровки: гладкая, рамочная (шейкер), рифлёная или витрина со стеклом
-  _front(parent, c, w, h, x, y, z, glass = false, tone = false) {
+  _front(parent, c, w, h, x, y, z, glass = false, tone = false, up = tone) {
     const fm = tone ? c.M.facadeUp : c.M.facade, decor = tone ? c.decorUp : c.decor;
+    const rad = up ? c.rUp : c.rLow;
     if (glass) {
       const f = Math.min(0.022, w * 0.1);
       const M = c.M.frame;
@@ -733,10 +1002,10 @@ export class KitchenScene {
       return;
     }
     if (c.style === 'fluted') {
-      parent.add(box(w, h, FT, decorMat(decor, { rough: c.rough, flutes: Math.max(4, Math.round(w / 0.024)) }), x, y, z));
+      parent.add(front(w, h, FT, rad, decorMat(decor, { rough: c.rough, flutes: Math.max(4, Math.round(w / 0.024)) }), x, y, z));
       return;
     }
-    parent.add(box(w, h, FT, fm, x, y, z));
+    parent.add(front(w, h, FT, rad, fm, x, y, z));
     if (c.style === 'shaker' && w > 0.14 && h > 0.1) {
       const f = Math.min(0.065, w * 0.16, h * 0.2), t = 0.01, zz = z + FT / 2 + t / 2, M = fm;
       parent.add(box(w, f, t, M, x, y + h / 2 - f / 2, zz));
@@ -751,7 +1020,7 @@ export class KitchenScene {
     pivot.position.set(hingeLeft ? x0 + GAP : x0 + w - GAP, 0, z);
     g.add(pivot);
     const cx = hingeLeft ? w / 2 - GAP : -w / 2 + GAP;
-    this._front(pivot, c, w - 2 * GAP, h - 2 * GAP, cx, y0 + h / 2, FT / 2, glass, tone);
+    this._front(pivot, c, w - 2 * GAP, h - 2 * GAP, cx, y0 + h / 2, FT / 2, glass, tone, upper);
     const r = hingeLeft ? { x0: 0, x1: w - 2 * GAP } : { x0: -w + 2 * GAP, x1: 0 };
     this._handleOn(pivot, c, { ...r, y0, y1: y0 + h }, 0, hingeLeft ? 'right' : 'left', upper);
     this.doors.push({ pivot, sign: hingeLeft ? -1 : 1 });

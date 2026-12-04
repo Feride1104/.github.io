@@ -3,7 +3,7 @@ import {
   PRICES, BODIES, EDGES, BACKS, FACADES, FINISHES, STYLES, TOPS, APRONS,
   HINGES, RUNNERS, LIFTS, HANDLES, HANDLE_FINISHES, MODULE_TYPES,
   LIGHTS, CORNICES, PLINTH_COLORS, END_PANEL_PRICE, WALL_COLORS, FLOORS,
-  ISLAND_MODES, PENDANTS, ISLAND_PRICES, DECORS,
+  ISLAND_MODES, PENDANTS, ISLAND_PRICES, DECORS, RADII, COOKTOPS, HOODS,
 } from './config.js';
 
 let seq = 0;
@@ -90,7 +90,7 @@ export function defaultState() {
     name: 'Мой первый расчёт',
     step: 0,
     layout: 'L',
-    lengths: { A: 2800, B: 2400, C: 2000 },
+    lengths: { A: 2800, B: 2600, C: 2000 },
     dims: { plinth: 100, lowerH: 720, depth: 580, apron: 600, upperH: 720, upperD: 320, uppers: true, upperMode: 'standard', ceiling: 2700 },
     walls: { A: [], B: [], C: [] },
     modulesTouched: false,
@@ -104,7 +104,10 @@ export function defaultState() {
     design: {
       twoTone: false, upperDecor: 'white', light: 'none', cornice: 'none',
       endPanels: false, plinth: 'dark', wall: 'cream', floor: 'tile',
+      radiusLower: 0, radiusUpper: 0,
     },
+    tech: { cooktop: 'induction', hood: 'built', ovenUnder: true, apronExtra: 0 },
+    extras: [], // свои позиции сметы: { name, qty, price }
     island: {
       on: false, length: 1800, depth: 900, gap: 1000, shift: 0, mode: 'storage',
       seating: true, waterfall: false, decor: 'same', pendants: 2, pendantStyle: 'black',
@@ -142,6 +145,9 @@ export function normalize(s) {
   if (!['v', 'h'].includes(s.hw.handleOrient)) s.hw.handleOrient = 'v';
   const g = s.design;
   for (const [k, list] of [['light', LIGHTS], ['cornice', CORNICES], ['plinth', PLINTH_COLORS], ['wall', WALL_COLORS], ['floor', FLOORS]]) g[k] = find(list, g[k]).id;
+  for (const k of ['radiusLower', 'radiusUpper']) g[k] = find(RADII, g[k]).id;
+  s.tech.cooktop = find(COOKTOPS, s.tech.cooktop).id;
+  s.tech.hood = find(HOODS, s.tech.hood).id;
   const I = s.island;
   I.mode = find(ISLAND_MODES, I.mode).id;
   I.pendantStyle = find(PENDANTS, I.pendantStyle).id;
@@ -184,7 +190,7 @@ export function sanitize(raw) {
     const name = raw.name.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 60);
     if (name) s.name = name;
   }
-  s.step = num(raw.step, 0, 6, 0);
+  s.step = num(raw.step, 0, 8, 0);
   s.layout = pick(raw.layout, ['straight', 'L', 'U'], s.layout);
   const L = obj(raw.lengths);
   for (const k of ['A', 'B', 'C']) s.lengths[k] = num(L[k], 1200, 6000, s.lengths[k]);
@@ -210,6 +216,19 @@ export function sanitize(raw) {
   for (const k of ['upperDecor', 'light', 'cornice', 'plinth', 'wall', 'floor']) if (idStr(dg[k])) s.design[k] = dg[k];
   s.design.twoTone = bool(dg.twoTone, s.design.twoTone);
   s.design.endPanels = bool(dg.endPanels, s.design.endPanels);
+  s.design.radiusLower = num(dg.radiusLower, 0, 100, 0);
+  s.design.radiusUpper = num(dg.radiusUpper, 0, 100, 0);
+  const tc = obj(raw.tech);
+  for (const k of ['cooktop', 'hood']) if (idStr(tc[k])) s.tech[k] = tc[k];
+  s.tech.ovenUnder = bool(tc.ovenUnder, s.tech.ovenUnder);
+  s.tech.apronExtra = num(tc.apronExtra, 0, 4, 0);
+  if (Array.isArray(raw.extras)) {
+    s.extras = raw.extras.slice(0, 30).map(obj).map(x => ({
+      name: typeof x.name === 'string' ? x.name.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 60) : '',
+      qty: num(x.qty, 1, 999, 1),
+      price: num(x.price, 0, 10000000, 0),
+    })).filter(x => x.name);
+  }
   const isl = obj(raw.island), I = s.island;
   I.on = bool(isl.on, I.on);
   I.length = num(isl.length, 900, 4000, I.length);
@@ -291,6 +310,15 @@ export function handleUnitPrice(hw) {
   return h.price * (h.push ? 1 : fin.mult) * sizeK;
 }
 
+// Середина свободного места между боковыми рядами — туда по умолчанию ставится остров
+export function islandFree(s) {
+  const side = s.dims.depth + s.island.gap;
+  const x0 = s.layout === 'straight' ? 0 : side;
+  const x1 = s.layout === 'U' ? s.lengths.A - side : s.lengths.A;
+  return { x0, x1 };
+}
+const islandCenter = s => { const f = islandFree(s); return (f.x0 + f.x1) / 2; };
+
 // Остров: модули вдоль длины, мойка или варочная по центру
 export function islandLayout(s) {
   const I = s.island;
@@ -317,13 +345,16 @@ export function islandLayout(s) {
   const overhang = I.depth - s.dims.depth - 20;
   return {
     mods, length: off, depth: I.depth, overhang,
-    x: s.lengths.A / 2 + I.shift,                     // центр острова по оси стены A, мм
+    x: islandCenter(s) + I.shift,                     // центр острова по оси стены A, мм
     zBack: s.dims.depth + I.gap + s.dims.depth,       // тыльная сторона модулей, мм от стены A
     seats: I.seating && overhang >= 250 ? Math.max(1, Math.floor(off / 600)) : 0,
   };
 }
 
-const doorCount = w => (w >= 500 ? 2 : 1);
+export const doorCount = w => (w >= 500 ? 2 : 1);
+export const hingesFor = h => (h > 1600 ? 4 : h > 900 ? 3 : 2); // по высоте двери, мм
+// Модули, над которыми идёт столешница (и верхние шкафы)
+export const isCounter = t => !['tall', 'fridge', 'fridgeIn', 'ovenTall'].includes(t);
 const hingesPerDoor = h => (h > 1.6 ? 4 : h > 0.9 ? 3 : 2);
 
 export function price(s) {
@@ -343,7 +374,8 @@ export function price(s) {
   const H = heights(d, top.thickness);
   const m = v => v / 1000;
 
-  const st = { carcass: 0, back: 0, edge: 0, facade: 0, glass: 0, hinges: 0, drawers: 0, lifts: 0, fronts: 0, top: 0, cutouts: 0, plinth: 0, upperRun: 0, legs: 0 };
+  const st = { carcass: 0, back: 0, edge: 0, facade: 0, glass: 0, hinges: 0, drawers: 0, lifts: 0, fronts: 0, frontsLow: 0, frontsUp: 0, top: 0, cutouts: 0, plinth: 0, upperRun: 0, legs: 0, radius: 0 };
+  let upperMode = false; // считаем фасады верхних шкафов отдельно — для скругления
   const box = (w, h, dp, shelves = 1) => {
     st.carcass += 2 * h * dp + (2 + shelves) * w * dp;
     st.edge += 2 * h + (2 + shelves) * w;
@@ -353,24 +385,40 @@ export function price(s) {
     st.facade += w * h;
     st.hinges += n * hingesPerDoor(h);
     st.fronts += n;
+    if (upperMode) st.frontsUp += n; else st.frontsLow += n;
   };
   // фасад верхнего шкафа: подъёмник (одна створка) или дверцы на петлях
   const upperFront = (w, h, n, glass) => {
     if (glass) { st.glass += w * h; st.facade -= w * h; }
     if (lift.id !== 'none' && h * 1000 <= LIFT_MAX_H) {
-      st.facade += w * h; st.lifts += 1; st.fronts += 1;
+      st.facade += w * h; st.lifts += 1; st.fronts += 1; st.frontsUp += 1;
     } else doors(w, h, n);
   };
 
   const addModule = (mo, withUppers = true, withTop = true) => {
     const w = m(mo.w), D = m(d.depth), h = m(d.lowerH);
-    const counterRun = !['tall', 'fridge', 'fridgeIn'].includes(mo.type);
+    const counterRun = isCounter(mo.type);
     switch (mo.type) {
       case 'doors': box(w, h, D); doors(w, h); break;
       case 'sink': box(w, h, D, 0); doors(w, h); st.cutouts++; break;
-      case 'drawers': box(w, h, D, 0); st.facade += w * h; st.drawers += 3; st.fronts += 3; break;
-      case 'cooktop': box(w, h, D, 0); st.facade += w * 0.12; st.drawers += 1; st.fronts += 1; st.cutouts++; break;
-      case 'dishwasher': st.facade += w * h; st.fronts += 1; break;
+      case 'drawers': box(w, h, D, 0); st.facade += w * h; st.drawers += 3; st.fronts += 3; st.frontsLow += 3; break;
+      case 'cooktop':
+        box(w, h, D, 0); st.cutouts++;
+        if (s.tech.ovenUnder) { st.facade += w * 0.12; st.drawers += 1; st.fronts += 1; st.frontsLow += 1; }
+        else { st.facade += w * h; st.drawers += 3; st.fronts += 3; st.frontsLow += 3; }
+        break;
+      case 'washer': st.facade += w * h; st.fronts += 1; st.frontsLow += 1; break;
+      case 'wine': box(w, h, D, 0); st.glass += w * h * 0.8; st.fronts += 1; st.hinges += 2; break;
+      case 'radius': box(w, h, D, 2); st.radius += 1; break;
+      case 'ovenTall': {
+        const th = m(H.top - d.plinth);
+        box(w, th, D, 2);
+        st.facade += w * 0.7; st.drawers += 2; st.fronts += 2; st.frontsLow += 2;
+        const rest = th - 0.7 - 0.6 - 0.38;
+        if (rest > 0.15) doors(w, rest, 1);
+        break;
+      }
+      case 'dishwasher': st.facade += w * h; st.fronts += 1; st.frontsLow += 1; break;
       case 'open': box(w, h, D, 1); break;
       case 'corner': box(w, h, D); doors(w - D, h, 1); break;
       case 'tall': {
@@ -395,8 +443,14 @@ export function price(s) {
     else if (mo.type !== 'fridge') st.plinth += w;
 
     if (withUppers && d.uppers && counterRun) {
+      upperMode = true;
       const uh = m(H.upperH), UD = m(d.upperD), mh = m(H.mezzH);
-      if (mo.type === 'cooktop') {
+      const freeHood = mo.type === 'cooktop' && ['dome', 'slanted'].includes(s.tech.hood);
+      if (freeHood) {
+        // над плитой — купольная/наклонная вытяжка, шкафа нет
+      } else if (mo.type === 'radius') {
+        box(w, uh, UD, 2); st.radius += 1;
+      } else if (mo.type === 'cooktop' && s.tech.hood === 'built') {
         const hh = Math.max(0.3, uh * 0.45);
         box(w, hh, UD, 0); upperFront(w, hh, 1, false);
       } else if (mo.type === 'corner') {
@@ -404,8 +458,9 @@ export function price(s) {
       } else {
         box(w, uh, UD); upperFront(w, uh, doorCount(w), f.glassUppers);
       }
-      if (mh > 0) { box(w, mh, UD, 0); upperFront(w, mh, doorCount(w), false); }
+      if (mh > 0 && mo.type !== 'radius') { box(w, mh, UD, 0); upperFront(w, mh, doorCount(w), false); }
       st.upperRun += w;
+      upperMode = false;
     }
 
   };
@@ -443,6 +498,15 @@ export function price(s) {
   if (cornice.price && d.uppers && st.upperRun) design.push({ key: 'cornice', name: 'Карниз', note: `${cornice.name}, ${st.upperRun.toFixed(1)} м`, sum: st.upperRun * cornice.price });
   if (ends) design.push({ key: 'ends', name: 'Декоративные боковины', note: `${ends} шт., ${endM2.toFixed(1)} м²`, sum: endM2 * (facade.price * finish.mult + style.add) * END_PANEL_PRICE });
   if (plinthC.price) design.push({ key: 'plinthC', name: 'Цоколь алюминиевый', note: `${st.plinth.toFixed(1)} м`, sum: st.plinth * plinthC.price });
+  const rL = find(RADII, g.radiusLower), rU = find(RADII, g.radiusUpper);
+  const radN = (rL.price ? st.frontsLow : 0) + (rU.price ? st.frontsUp : 0);
+  if (radN) {
+    const parts = [rL.price && `низ ${rL.name.toLowerCase()} × ${st.frontsLow}`, rU.price && `верх ${rU.name.toLowerCase()} × ${st.frontsUp}`].filter(Boolean);
+    design.push({ key: 'radius', name: 'Скругление углов фасадов', note: parts.join(', '), sum: (rL.price ? st.frontsLow * rL.price : 0) + (rU.price ? st.frontsUp * rU.price : 0) });
+  }
+  if (st.radius) design.push({ key: 'radiusMod', name: 'Радиусные полки', note: `${st.radius} секц., гнутые торцы`, sum: st.radius * 14000 });
+  const sockN = apron.price ? sockets(s).filter(x => x.kind === 'apron').length : 0;
+  if (sockN) design.push({ key: 'sockCut', name: 'Вырезы под розетки в фартуке', note: `${sockN} шт.`, sum: sockN * PRICES.socketCut });
   const facadeName = `${facade.name}, ${style.name.toLowerCase()}, ${finish.name.toLowerCase()}`;
 
   const items = [
@@ -477,10 +541,87 @@ export function price(s) {
     if (I.pendants) items.push({ key: 'islLight', name: 'Остров: подвесные светильники', note: `${pend.name}, ${I.pendants} шт.`, sum: I.pendants * pend.price });
   }
 
+  (s.extras || []).forEach((x, idx) => items.push({ key: 'extra', name: x.name, note: `${x.qty} × ${Math.round(x.price)}`, sum: x.qty * x.price, extra: true, idx }));
   const goods = items.reduce((a, b) => a + b.sum, 0);
   const services = [];
   if (s.services.assembly) services.push({ key: 'assembly', name: 'Сборка и установка', sum: goods * PRICES.assemblyRate });
   if (s.services.delivery) services.push({ key: 'delivery', name: 'Доставка', sum: PRICES.delivery });
   const total = goods + services.reduce((a, b) => a + b.sum, 0);
   return { items, services, goods, total, stats: st };
+}
+
+
+// ── Розетки и выводы ────────────────────────────────────────
+// Расставляются автоматически по модулям. at — расстояние от начала стены (угла), мм;
+// y — высота от пола до центра, мм; gang — число гнёзд; kind: apron (над столешницей),
+// low (за модулями), high (в верхних шкафах / над пеналами), power (силовая).
+export function sockets(s) {
+  const d = s.dims, out = [];
+  const top = find(TOPS, s.finish.topMat);
+  const H = heights(d, top.thickness);
+  const yApron = d.uppers ? Math.min(H.counter + 200, H.upperBottom - 120) : H.counter + 200;
+  const yHigh = Math.min(H.top - 150, 2100);
+  const add = (wall, at, y, gang, kind, purpose) => out.push({ wall: wall.key, at: Math.round(at), y: Math.round(y), gang, kind, purpose });
+  const neighbour = (w, i) => {
+    // соседний обычный шкаф: туда выводят розетку для встроенной техники
+    for (const j of [i - 1, i + 1]) {
+      const n = w.mods[j];
+      if (n && ['doors', 'drawers', 'sink', 'open', 'corner'].includes(n.type)) return { m: n, toward: j < i ? 1 : -1 };
+    }
+    return null;
+  };
+  for (const w of geometry(s)) {
+    // над столешницей: двойные розетки над рабочими модулями, не ближе 800 мм друг к другу
+    const work = w.mods.filter(m => ['doors', 'drawers', 'open', 'corner', 'dishwasher', 'washer', 'wine'].includes(m.type));
+    let last = -1e9;
+    const apron = [];
+    for (const m of work) {
+      let c = m.offset + m.w / 2;
+      if (m.type === 'corner') c = m.cornerSide === 'start' ? m.offset + d.depth + (m.w - d.depth) / 2 : m.offset + (m.w - d.depth) / 2;
+      if (c - last >= 800) { apron.push(c); last = c; }
+    }
+    // дополнительные розетки — в самые широкие промежутки рабочей зоны
+    const runA = w.offset0, runB = w.offset0 + w.used;
+    for (let k = 0; k < (w.key === 'A' ? s.tech.apronExtra : 0); k++) {
+      const pts = [runA, ...apron.sort((a, b) => a - b), runB];
+      let best = 0, at = null;
+      for (let i = 1; i < pts.length; i++) if (pts[i] - pts[i - 1] > best) { best = pts[i] - pts[i - 1]; at = (pts[i] + pts[i - 1]) / 2; }
+      if (at === null || best < 300) break;
+      apron.push(at);
+    }
+    for (const at of apron) add(w, at, yApron, 2, 'apron', 'Рабочая зона');
+
+    w.mods.forEach((m, i) => {
+      const c = m.offset + m.w / 2;
+      const nb = neighbour(w, i);
+      const nbAt = nb ? nb.m.offset + nb.m.w / 2 + nb.toward * Math.min(150, nb.m.w / 2 - 60) : c;
+      switch (m.type) {
+        case 'dishwasher': add(w, nbAt, 300, 1, 'low', 'Посудомоечная машина'); break;
+        case 'washer': add(w, nbAt, 300, 1, 'low', 'Стиральная машина'); break;
+        case 'cooktop':
+          if (s.tech.cooktop === 'induction') add(w, c, 600, 1, 'power', 'Варочная панель, силовая 32 А');
+          else add(w, c, 600, 1, 'low', 'Поджиг газовой панели');
+          if (s.tech.ovenUnder) add(w, nbAt, 300, 1, 'low', 'Духовой шкаф, 16 А');
+          if (s.tech.hood !== 'none' && d.uppers) {
+            const yh = s.tech.hood === 'built' ? H.upperTop - 150 : Math.min(d.ceiling - 200, H.upperTop + 100);
+            add(w, c, yh, 1, 'high', 'Вытяжка');
+          }
+          break;
+        case 'fridge': add(w, c + m.w / 2 - 120, 300, 1, 'low', 'Холодильник'); break;
+        case 'fridgeIn': add(w, c, yHigh, 1, 'high', 'Встроенный холодильник'); break;
+        case 'ovenTall': add(w, c, yHigh, 2, 'high', 'Духовой шкаф и СВЧ'); break;
+        case 'wine': add(w, nbAt, 300, 1, 'low', 'Винный шкаф'); break;
+        case 'sink': add(w, c, 300, 1, 'low', 'Измельчитель / фильтр'); break;
+      }
+    });
+    // блок питания подсветки — по одному на стену с верхними шкафами
+    if (d.uppers && s.design.light !== 'none') {
+      const m = w.mods.find(x => isCounter(x.type) && x.type !== 'cooktop');
+      if (m) add(w, m.offset + m.w / 2, H.upperTop - 120, 1, 'high', 'Блок питания подсветки');
+    }
+  }
+  if (s.island.on && s.island.mode !== 'storage') {
+    out.push({ wall: 'island', at: 0, y: 300, gang: 2, kind: 'power', purpose: s.island.mode === 'sink' ? 'Остров: ПММ / измельчитель, вывод из пола' : 'Остров: варочная 32 А, вывод из пола' });
+  }
+  return out.map((x, i) => ({ ...x, n: i + 1 }));
 }

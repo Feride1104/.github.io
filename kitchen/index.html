@@ -7,56 +7,67 @@
        никаких внешних запросов, форм, фреймов и встраиваемых объектов. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="no-referrer">
-  <title>Расчёт кухни</title>
-  <meta name="description" content="Калькулятор кухонного гарнитура с 3D-моделью">
+  <title>Кухня 3D</title>
+  <meta name="description" content="Проектирование и расчёт кухни: 3D, смета, деталировка и чертежи для производства">
   <link rel="stylesheet" href="vendor/fonts.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="app">
     <header class="top">
-      <button class="sq-btn" id="btnBack" aria-label="Назад">
-        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <button class="ic" id="btnBack" aria-label="Назад">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <div class="title">
+        <p id="subtitle">Кухня</p>
         <h1 id="projName">Мой первый расчёт</h1>
-        <p id="subtitle">Кухонный гарнитур</p>
       </div>
-      <button class="sq-btn" id="btnMenu" aria-label="Меню">
-        <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+      <button class="ic" id="btnMenu" aria-label="Меню">
+        <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="8" cy="8" r="2"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/><circle cx="16" cy="16" r="2"/></svg>
       </button>
     </header>
 
-    <nav class="chips" id="chips"></nav>
-
     <section class="viewer" id="viewer">
       <div class="canvas" id="canvas"></div>
-      <div class="viewer-hint" id="viewerHint">Загружаем 3D…</div>
-      <div class="viewer-actions">
-        <button class="pill" id="btnDoors">Открыть двери</button>
-        <button class="pill" id="btnDims">Размеры</button>
-        <button class="pill round" id="btnCollapse" aria-label="Свернуть 3D">
+      <div class="viewer-hint glass" id="viewerHint">Загружаем 3D…</div>
+      <div class="v-top">
+        <button class="ic glass" id="btnCollapse" aria-label="Свернуть 3D">
           <svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
+      <div class="v-actions">
+        <button class="pill glass" id="btnDoors"><svg viewBox="0 0 24 24"><path d="M5 3h9v18H5zM14 6l5-2v16l-5-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Открыть</span></button>
+        <button class="pill glass" id="btnDims"><svg viewBox="0 0 24 24"><path d="M3 12h18M3 8v8M21 8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Размеры</button>
+        <button class="pill glass" id="btnSock"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.5" cy="12" r="1.6" fill="currentColor"/><circle cx="14.5" cy="12" r="1.6" fill="currentColor"/></svg>Розетки</button>
+        <button class="pill glass" id="btnPhoto"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>Фото</button>
+      </div>
     </section>
+
+    <nav class="progress" id="chips"></nav>
 
     <main id="panel"></main>
 
-    <footer class="bar">
-      <div class="price">
-        <span>Цена сейчас</span>
-        <b id="price">—</b>
-      </div>
-      <button class="btn ghost" id="prev">Назад</button>
-      <button class="btn primary" id="next">Далее</button>
+    <footer class="dock">
+      <button class="back" id="prev" aria-label="Назад">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="price"><span>Цена для клиента</span><b id="price">—</b></div>
+      <button class="go" id="next"><span id="nextText">Далее</span><i><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>
     </footer>
   </div>
 
+  <section class="prod" id="prod" hidden></section>
+  <div class="print-root" id="print"></div>
+
+  <div class="sheet-bg" id="stepsBg" hidden><div class="sheet" id="stepsList"></div></div>
+
   <div class="sheet-bg" id="menuBg" hidden>
     <div class="sheet" role="menu">
+      <button data-menu="prod">Производство и документы</button>
       <button data-menu="rename">Переименовать расчёт</button>
       <button data-menu="share">Поделиться расчётом</button>
+      <button data-menu="export">Сохранить проект в файл</button>
+      <button data-menu="import">Открыть проект из файла</button>
       <button data-menu="view">Сбросить вид 3D</button>
       <a href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a>
       <button data-menu="new" class="danger">Начать новый расчёт</button>
@@ -64,6 +75,7 @@
       <button data-menu="close" class="muted">Отмена</button>
     </div>
   </div>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
   <div class="sheet-bg" id="dlg" hidden>
     <div class="sheet dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
