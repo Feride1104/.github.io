@@ -1102,6 +1102,185 @@ export class KitchenScene {
     return { group: g, win, dispose, room: { b, H } };
   }
 
+  // ── Аниматик: 6 планов, как на дорогой съёмке ─────────────
+  // Каждый план — функция at(t), t от 0 до 1: позиция камеры, точка взгляда, угол обзора.
+  animaticShots() {
+    const rb = this._roomBounds();
+    if (!rb) return [];
+    const { b } = rb, c = this._c, walls = this._walls, isl = this._islandBox;
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    const main = walls.reduce((p, q) => (q.length > p.length ? q : p));
+    const a0 = main.offset0 || 0, Lk = Math.max(600, main.used || main.length - a0), a1 = a0 + Lk, mid = (a0 + a1) / 2;
+    const W = (a, off, y, w = main) => this._worldAt(w, a, off, y);
+    const nOf = w => V(w.n[0], 0, w.n[1]), uOf = w => V(w.dir[0], 0, w.dir[1]);
+    const n = nOf(main), base = W(a0, 0, 0);
+    const distN = p => p.clone().sub(base).dot(n);
+    const depth = Math.abs(n.x) > 0.5 ? b[1] - b[0] : b[3] - b[2];
+    let iNear = Infinity, iFar = -Infinity;
+    if (isl) for (const x of [isl.min.x, isl.max.x]) for (const z of [isl.min.z, isl.max.z]) { const d = distN(V(x, 0, z)); iNear = Math.min(iNear, d); iFar = Math.max(iFar, d); }
+    // камера всегда в комнате и не внутри острова
+    const fix = p => {
+      p.x = THREE.MathUtils.clamp(p.x, b[0] + 0.3, b[1] - 0.3);
+      p.z = THREE.MathUtils.clamp(p.z, b[2] + 0.3, b[3] - 0.3);
+      if (isl) {
+        const e = isl.clone().expandByScalar(0.3);
+        if (p.x > e.min.x && p.x < e.max.x && p.z > e.min.z && p.z < e.max.z && p.y < e.max.y + 0.4) p.addScaledVector(n, (iFar + 0.35) - distN(p));
+      }
+      return p;
+    };
+    const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const lin = (A, B) => t => { const e = ease(t); return { p: fix(A.p.clone().lerp(B.p, e)), t: A.t.clone().lerp(B.t, e), fov: A.fov + (B.fov - A.fov) * e }; };
+    const modAt = type => {
+      for (const w of walls) { const m = w.mods.find(x => x.type === type); if (m) return { w, a: m.offset + m.w / 2 }; }
+      return null;
+    };
+    const ct = c.counter, far = Math.min(depth - 0.4, Math.max(depth * 0.9, (isl ? iFar : 0) + 0.8));
+    const shots = [];
+    // 1. общий план: медленный наезд из глубины комнаты
+    {
+      const B = isl ? Math.min(far, Math.max(iFar + 0.7, depth * 0.62)) : depth * 0.6;
+      shots.push({ id: 'establish', title: 'Общий план · наезд', note: 'Медленно подъезжаем из глубины комнаты: вся кухня и комната.',
+        at: lin({ p: W(mid + Lk * 0.18, far, 1.55), t: W(mid, 0.3, 1.25), fov: 50 }, { p: W(mid + Lk * 0.05, B, 1.45), t: W(mid, 0.3, 1.2), fov: 45 }) });
+    }
+    // 2. проезд вдоль фасадов (слайдер)
+    {
+      const off = isl ? Math.max(c.D + 0.6, Math.min(c.D + 0.95, iNear - 0.15)) : c.D + 0.95;
+      const s0 = a0 + Lk * 0.12, s1 = a1 - Lk * 0.12;
+      shots.push({ id: 'slider', title: 'Проезд вдоль фасадов', note: 'Камера едет на уровне пояса вдоль всей кухни: фасады, ручки, техника.',
+        at: lin({ p: W(s0, off, 1.1), t: W(s0 + 450, 0.15, 1.0), fov: 44 }, { p: W(s1, off, 1.1), t: W(s1 + 450, 0.15, 1.0), fov: 44 }) });
+    }
+    // 3. деталь: столешница и мойка, кран опускается
+    {
+      const m = modAt('sink') || { w: main, a: mid }, w = m.w, P = W(m.a, c.D * 0.5, ct, w), nn = nOf(w), uu = uOf(w);
+      shots.push({ id: 'detail', title: 'Деталь · столешница и мойка', note: 'Кран камеры плавно опускается к столешнице: кран, декор, фактура камня.',
+        at: lin({ p: P.clone().addScaledVector(nn, 0.95).addScaledVector(uu, 0.35).setY(ct + 0.85), t: P.clone().setY(ct + 0.05), fov: 36 },
+                { p: P.clone().addScaledVector(nn, 0.62).addScaledVector(uu, -0.15).setY(ct + 0.3), t: P.clone().setY(ct + 0.08), fov: 32 }) });
+    }
+    // 4. панорама вверх: от варочной к верхним шкафам и подсветке
+    {
+      const m = modAt('cooktop') || { w: main, a: mid }, w = m.w;
+      const off = w === main && isl ? Math.max(c.D + 0.6, iNear - 0.12) : c.D + 1.1;
+      const yUp = c.uppers ? c.UB + c.UH * 0.55 : ct + 0.9;
+      shots.push({ id: 'tilt', title: 'Панорама вверх · верхние шкафы', note: 'Камера поднимает взгляд от варочной к верхнему ряду, подсветке и вытяжке.',
+        at: lin({ p: W(m.a - 250, off, 1.2, w), t: W(m.a, c.D * 0.5, ct, w), fov: 44 }, { p: W(m.a + 150, off - 0.1, 1.4, w), t: W(m.a, 0.25, yUp, w), fov: 44 }) });
+    }
+    // 5. облёт острова (или угла кухни)
+    {
+      const C = isl ? isl.getCenter(V()).setY(0) : W(mid, c.D, 0);
+      const R = isl ? Math.max(1.9, isl.getSize(V()).length() * 0.75) : 2.4;
+      const ty = isl ? ct : 1.15;
+      const rot = (v, a) => V(v.x * Math.cos(a) + v.z * Math.sin(a), 0, -v.x * Math.sin(a) + v.z * Math.cos(a));
+      shots.push({ id: 'orbit', title: isl ? 'Облёт острова' : 'Облёт кухни', note: isl ? 'Камера плавно обходит остров по дуге: барные стулья, столешница, светильники.' : 'Камера плавно идёт по дуге вокруг кухни.',
+        at: t => { const e = ease(t), a = THREE.MathUtils.degToRad(-50 + 90 * e); return { p: fix(C.clone().addScaledVector(rot(n, a), R).setY(1.3 + 0.25 * e)), t: C.clone().setY(ty), fov: 46 }; } });
+    }
+    // 6. финал: кран снизу вверх — герой-кадр
+    {
+      const A = W(a1 - Lk * 0.12, far, 0.55), B = W(a1 - Lk * 0.28, far, 1.95);
+      shots.push({ id: 'hero', title: 'Финал · кран вверх', note: 'Камера от пола поднимается вверх и открывает всю кухню — финальный кадр.',
+        at: lin({ p: A, t: W(mid, 0.5, 1.0), fov: 48 }, { p: B, t: W(mid, 0.3, 1.15), fov: 52 }) });
+    }
+    return shots;
+  }
+
+  _applyShot(v) {
+    const cam = this.camera;
+    cam.position.copy(v.p);
+    cam.fov = v.fov;
+    cam.updateProjectionMatrix();
+    this.controls.target.copy(v.t);
+    cam.lookAt(v.t);
+  }
+  // Поставить камеру в момент t плана (для кадров нейросети)
+  shotView(shot, t) { this._applyShot(shot.at(t)); this.dirty = true; }
+
+  // Комната для живого просмотра: стены, окно, солнце через окно
+  _liveStage() {
+    const st = this._stage(this.evening);
+    if (!st) return () => {};
+    const sc = this.scene, sun = this.sun, r = this.renderer;
+    const saved = { map: FIXED.wall.map, pos: sun.position.clone(), tgt: sun.target.position.clone(), int: sun.intensity, exp: r.toneMappingExposure, lamp: this.lamp.intensity,
+      cam: ['left', 'right', 'top', 'bottom', 'far'].reduce((o, k) => ({ ...o, [k]: sun.shadow.camera[k] }), {}) };
+    sc.add(st.group);
+    FIXED.wall.map = plasterTexture(); FIXED.wall.needsUpdate = true;
+    if (st.win && !this.evening) {
+      const el = THREE.MathUtils.degToRad(32), az = THREE.MathUtils.degToRad(38), w = st.win;
+      const dir = w.out.clone().multiplyScalar(Math.cos(el) * Math.cos(az)).addScaledVector(w.n, Math.cos(el) * Math.sin(az)).add(new THREE.Vector3(0, Math.sin(el), 0)).normalize();
+      const { b: rb, H } = st.room, RR = Math.hypot(rb[1] - rb[0], rb[3] - rb[2], H) * 0.6 + 0.5;
+      sun.position.copy(w.center).addScaledVector(dir, RR * 2);
+      sun.target.position.copy(w.center);
+      Object.assign(sun.shadow.camera, { left: -RR, right: RR, top: RR, bottom: -RR, far: RR * 4.5 });
+      sun.shadow.camera.updateProjectionMatrix();
+      sun.shadow.camera.layers.enable(1);
+      sun.intensity = 3.2;
+    }
+    r.toneMappingExposure = this.evening ? 1.05 : 1.3;
+    if (this.evening) this.lamp.intensity *= 0.3;
+    return () => {
+      sc.remove(st.group);
+      st.group.traverse(o => o.geometry?.dispose());
+      st.dispose.forEach(m => m.dispose());
+      FIXED.wall.map = saved.map; FIXED.wall.needsUpdate = true;
+      sun.position.copy(saved.pos); sun.target.position.copy(saved.tgt); sun.intensity = saved.int;
+      Object.assign(sun.shadow.camera, saved.cam); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.camera.layers.disable(1);
+      r.toneMappingExposure = saved.exp; this.lamp.intensity = saved.lamp;
+    };
+  }
+
+  // Проиграть планы в окне 3D; record — записать видео (MediaRecorder), вернуть Blob
+  async playAnimatic(shots, { record = false, w = 1280, h = 720, dur = 10, onProgress, signal } = {}) {
+    const r = this.renderer, cam = this.camera;
+    const saved = { pr: r.getPixelRatio(), fov: cam.fov, pos: cam.position.clone(), tgt: this.controls.target.clone(), vis: [this.dims.visible, this.sock.visible, this.hl.visible] };
+    let rec = null;
+    const chunks = [];
+    if (record) {
+      const mimeType = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => window.MediaRecorder?.isTypeSupported?.(t));
+      if (!mimeType || !r.domElement.captureStream) throw new Error('norecord');
+      rec = new MediaRecorder(r.domElement.captureStream(30), { mimeType, videoBitsPerSecond: 10e6 });
+      rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    }
+    this.rendering = true;
+    this.dims.visible = this.sock.visible = this.hl.visible = false;
+    const unstage = this._liveStage();
+    r.setPixelRatio(1);
+    r.setSize(w, h, false);
+    cam.aspect = w / h;
+    try {
+      this._applyShot(shots[0].at(0));
+      r.render(this.scene, cam);
+      rec?.start(500);
+      const T = shots.length * dur * 1000, t0 = performance.now();
+      await new Promise((res, rej) => {
+        const step = () => {
+          if (signal?.aborted) return rej(new DOMException('Отменено', 'AbortError'));
+          const el = Math.min(T, performance.now() - t0);
+          const i = Math.min(shots.length - 1, Math.floor(el / (dur * 1000))), lt = Math.min(1, (el - i * dur * 1000) / (dur * 1000));
+          this._applyShot(shots[i].at(lt));
+          r.render(this.scene, cam);
+          onProgress?.(i, el / T);
+          if (el >= T) return res();
+          requestAnimationFrame(step);
+        };
+        step();
+      });
+      if (!rec) return null;
+      await new Promise(res => { rec.onstop = res; rec.stop(); });
+      return new Blob(chunks, { type: rec.mimeType.split(';')[0] });
+    } finally {
+      if (rec && rec.state !== 'inactive') rec.stop();
+      unstage();
+      r.setPixelRatio(saved.pr);
+      cam.fov = saved.fov;
+      cam.position.copy(saved.pos);
+      this.controls.target.copy(saved.tgt);
+      [this.dims.visible, this.sock.visible, this.hl.visible] = saved.vis;
+      this.resize();
+      cam.lookAt(saved.tgt);
+      this.controls.update();
+      this.rendering = false;
+      this.dirty = true;
+    }
+  }
+
   applyOpen() {
     const t = this.open;
     const e = t * t * (3 - 2 * t);
@@ -1184,7 +1363,7 @@ export class KitchenScene {
     let lightsLeft = 8; // точечных источников подсветки не больше 8 — бережём телефоны
     const upperTop = c.TOP;
     const walls = geometry(s);
-    this._walls = walls; this._c = c;
+    this._walls = walls; this._c = c; this._islandBox = null;
 
     for (const w of walls) {
       // стена комнаты
@@ -1249,7 +1428,8 @@ export class KitchenScene {
     }
     if (c.decorItems) for (const w of walls) this._counterDecor(c, w);
     for (const e of s.design.endPanels ? runEnds(s) : []) this._endPanel(c, e);
-    if (s.island.on) this._island(c, s);
+    this._islandGroup = null;
+    if (s.island.on) { this._island(c, s); this._islandBox = new THREE.Box3().setFromObject(this._islandGroup); }
     this._sockets(s, walls, c);
     { // общий свет для режима «Вечер» — над центром кухни
       const bb = new THREE.Box3().setFromObject(this.root), ctr = bb.getCenter(new THREE.Vector3());
@@ -1769,6 +1949,7 @@ export class KitchenScene {
   _island(c, s) {
     const I = s.island, L = islandLayout(s);
     const ig = new THREE.Group();
+    this._islandGroup = ig;
     ig.position.set(mm(L.x), 0, mm(L.zBack));
     ig.rotation.y = Math.PI; // фасады смотрят на основную стену
     this.root.add(ig);

@@ -1202,7 +1202,7 @@ const RSTYLES = [
   { id: 'clay', name: 'Макет', note: 'Белая модель, архитектурная подача' },
 ];
 const RVIEWS = [['room', 'Интерьер'], ['now', 'Как сейчас'], ['persp', 'Общий'], ['eye', 'Глаза 1,6 м'], ['corner', 'В угол'], ['front', 'Фронт'], ['top', 'Сверху']];
-const RFMT = [['16:9', 16, 9], ['3:2', 3, 2], ['1:1', 1, 1], ['4:5', 4, 5]];
+const RFMT = [['16:9', 16, 9], ['3:2', 3, 2], ['1:1', 1, 1], ['4:5', 4, 5], ['9:16', 9, 16]];
 const touchDevice = matchMedia('(pointer: coarse)').matches;
 const RQ = [
   { id: 'draft', name: 'Черновик', long: 1600, samples: 16 },
@@ -1211,6 +1211,146 @@ const RQ = [
 ];
 const studio = { style: 'photo', view: 'room', room: true, fov: 52, fmt: '16:9', q: 'good', busy: false, p: 0, ac: null, gallery: [], cur: 0 };
 const sChips = (key, list) => `<div class="types">${list.map(([id, name]) => `<button class="${studio[key] === id ? 'on' : ''}" data-st="${key}" data-v="${id}">${name}</button>`).join('')}</div>`;
+// ── Аниматик: промпты на английском для видеонейросетей (Kling, Runway, Veo, Sora) ──
+function colorEN(hex) {
+  const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), [r, g, b] = v;
+  const mx = Math.max(...v), mn = Math.min(...v), l = (mx + mn) / 2, d = mx - mn;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  let h = 0;
+  if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+  if (s < 0.12 || (l > 0.88 && s < 0.35)) return l > 0.86 ? 'warm white' : l > 0.68 ? 'light grey' : l > 0.4 ? 'grey' : l > 0.2 ? 'graphite' : 'black';
+  if (s < 0.32 && h > 18 && h < 60) return l > 0.65 ? 'beige' : l > 0.4 ? 'taupe' : 'dark brown';
+  const tone = l < 0.25 ? 'deep ' : l < 0.42 ? 'dark ' : l > 0.72 ? 'pale ' : '';
+  const name = h < 18 ? 'brick red' : h < 38 ? 'terracotta' : h < 52 ? 'ochre' : h < 63 && s > 0.45 ? 'mustard' : h < 160 ? (l > 0.6 ? 'sage green' : 'olive green')
+    : h < 185 ? 'emerald green' : h < 215 ? 'teal blue' : h < 255 ? 'blue' : h < 300 ? 'violet' : h < 345 ? 'dusty rose' : 'red';
+  return tone + name;
+}
+const WOOD_EN = { 'oak-light': 'light oak', oak: 'natural oak', 'oak-craft': 'golden oak', 'oak-smoked': 'smoked oak', walnut: 'dark American walnut', wenge: 'wenge' };
+const STONE_EN = { concrete: 'grey concrete-look', 'stone-dark': 'dark stone', granite: 'black granite', marble: 'white Calacatta marble' };
+function decorEN(id) {
+  const d = find(DECORS, id);
+  if (d.kind === 'wood') return WOOD_EN[d.id] || 'wood veneer';
+  if (d.kind === 'stone' || d.kind === 'marble') return STONE_EN[d.id] || 'natural stone';
+  return colorEN(d.hex);
+}
+function kitchenEN() {
+  const f = state.finish, dg = state.design, hw = state.hw, I = state.island;
+  const style = { fluted: 'fluted (reeded)', shaker: 'shaker', flat: 'flat slab' }[f.facadeStyle] || 'flat';
+  const fin = { matte: 'matte', soft: 'soft-touch matte', gloss: 'high-gloss' }[f.facadeFinish] || 'matte';
+  const parts = [`${fin} ${decorEN(f.facadeDecor)} ${style} cabinet fronts`];
+  if (dg.twoTone) parts.push(`upper cabinets in ${decorEN(dg.upperDecor)}`);
+  if (state.dims.uppers && state.dims.upperMode !== 'standard') parts.push('cabinets run floor-to-ceiling');
+  if (f.glassUppers || /"(up|type)":"glass"/.test(JSON.stringify(state))) parts.push('glass-front display cabinets with warm interior lighting and neatly arranged ceramics');
+  const top = find(TOPS, f.topMat);
+  parts.push(`${decorEN(f.topDecor)} ${top.id === 'quartz' ? 'quartz' : top.id === 'acryl' ? 'solid-surface' : top.id === 'compact' ? 'thin compact' : ''} countertop`.replace(/\s+/g, ' '));
+  parts.push({ none: 'plastered wall above the counter', panel: 'backsplash panel matching the countertop', glass: 'white glass backsplash', subway: 'white subway tile backsplash',
+    herring: 'sage herringbone tile backsplash', zellige: 'emerald zellige tile backsplash', slab: 'large-format marble-look slab backsplash', terrazzo: 'terrazzo backsplash' }[f.apron] || 'tiled backsplash');
+  const hf = { black: 'matte black', inox: 'brushed steel', chrome: 'chrome', gold: 'brushed gold', brass: 'brushed brass', bronze: 'bronze', white: 'white' }[hw.handleFinish] || '';
+  const h = { gola: 'handleless gola profiles', 'het-push': 'handleless push-to-open fronts', 'blum-tip': 'handleless push-to-open fronts', rail: `slim ${hf} rail handles`, bracket: `${hf} bar pulls`,
+    thin: `slim ${hf} bar pulls`, knob: `${hf} round knobs`, shell: `${hf} cup pulls`, edge: `${hf} edge pulls`, inset: `${hf} recessed pulls` }[hw.handle];
+  if (h) parts.push(h);
+  if (find(LIGHTS, dg.light).price) parts.push('warm LED strip under the upper cabinets');
+  if (state.tech?.hood && state.tech.hood !== 'none') parts.push({ dome: 'chimney range hood', slanted: 'slanted black glass range hood', built: 'hidden built-in hood' }[state.tech.hood] || 'range hood');
+  parts.push('integrated appliances');
+  if (I.on) {
+    const p = find(PENDANTS, I.pendantStyle);
+    parts.push(`kitchen island${I.waterfall ? ' with waterfall stone sides' : ''}${I.seating ? ' and upholstered bar stools' : ''}${I.pendants ? `, ${I.pendants} ${{ black: 'black metal cone', brass: 'brushed brass cone', glass: 'glass globe' }[p.id] || ''} pendant lights above` : ''}`);
+  }
+  parts.push({ tile: 'light stone tile floor', wood: 'oak plank floor', concrete: 'microcement floor', dark: 'dark stone tile floor', herring: 'oak herringbone parquet',
+    checker: 'black-and-white checkerboard marble floor', terrazzo: 'terrazzo floor', oakLight: 'light oak plank floor' }[dg.floor] || 'stone floor');
+  return parts.join(', ');
+}
+const SHOT_EN = {
+  establish: 'Slow cinematic dolly-in from the far side of the room toward the kitchen. Wide establishing shot.',
+  slider: 'Smooth lateral slider shot moving left to right along the cabinet fronts at waist height, revealing fronts, handles and appliances one by one.',
+  detail: 'Close-up detail shot: slow crane down toward the countertop and sink, shallow depth of field, focus on stone texture, faucet and styling.',
+  tilt: 'Slow tilt up from the cooktop and countertop to the upper cabinets, the range hood and the under-cabinet lighting.',
+  orbit: 'Smooth arc shot orbiting around the kitchen island at eye level, bar stools and pendant lights in the foreground, parallax on the cabinets behind.',
+  orbitNo: 'Smooth arc shot slowly orbiting around the kitchen at eye level, parallax between the cabinets and the room.',
+  hero: 'Low-angle crane shot rising from floor level to eye level and revealing the whole kitchen. Final hero shot, slow and elegant.',
+};
+const ROOM_EN = 'The kitchen is fully built-in and custom-made: wall-to-wall, no gaps to the ceiling, side panels and fillers, inside a real lived-in apartment with smooth plastered walls, crown molding, a tall window with linen curtains, wool rug, olive tree in a clay pot, framed art and cozy styling (cookbooks, ceramics, bread board, fresh herbs, bowl of lemons, linen towel).';
+const MOOD_EN = { day: 'Soft natural daylight through the window, gentle sun patches and long soft shadows, warm golden-hour tones.', eve: 'Evening atmosphere: warm 2700K under-cabinet glow, lit glass cabinets, pendant lights on, soft pools of light and cozy shadows.' };
+const LOOK_EN = 'Luxury furniture commercial, cinematic 24 fps, smooth stabilized gimbal motion, natural motion blur, shallow depth of field, photorealistic, high-end interior magazine look. Keep the exact cabinet layout, sizes, doors and materials from the start frame. No people, no text, no logos. 10 seconds.';
+const NEG_EN = 'empty room, sterile showroom, kitchen floating in void, black background, gap above cabinets, empty wall beside the kitchen, warped or bending cabinets, morphing furniture, extra doors, flickering, jitter, fast camera, cartoon, 3D render look, plastic textures, oversaturated, people, text, watermark';
+function shotPrompt(sh) {
+  const cam = sh.id === 'orbit' && !state.island.on ? SHOT_EN.orbitNo : SHOT_EN[sh.id];
+  return `${cam} Kitchen: ${kitchenEN()}. ${ROOM_EN} ${ui.evening ? MOOD_EN.eve : MOOD_EN.day} ${LOOK_EN}`;
+}
+const anim = { busy: '', shot: 0, p: 0, ac: null, video: null, frames: [] };
+const tc = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+function animHtml() {
+  const shots = scene?.animaticShots() || [];
+  if (!shots.length) return '';
+  const fr = anim.frames;
+  return `<div class="st-anim">
+    <label class="lbl">Аниматик · ${shots.length} планов по 10 секунд</label>
+    <p class="hint">Камера сама проедет по кухне, как на дорогой съёмке. Запишите видео-черновик, сохраните кадры начала и конца каждого плана и оживите их в видеонейросети (Kling, Runway, Veo) с промптом этого плана.</p>
+    ${anim.busy ? `<div class="st-prog a-prog"><i style="width:${Math.round(anim.p * 100)}%"></i><span>${esc(anim.busy)}</span></div><button class="btn soft block" data-st="astop">Остановить</button>`
+      : `<div class="row"><button class="btn soft" data-st="aplay">▶ Просмотр</button><button class="btn primary" data-st="arec">● Записать видео</button></div>
+         <button class="btn soft block" data-st="aframes">Кадры для нейросети (${shots.length * 2} шт.)</button>`}
+    ${anim.video ? `<video class="st-video" src="${anim.video.url}" controls playsinline></video><button class="btn primary block" data-st="asave">Сохранить видео</button>` : ''}
+    <ol class="shots">${shots.map((sh, i) => `<li>
+      <div class="sh-h"><b>${i + 1}. ${esc(sh.title)}</b><span>${tc(i * 10)}–${tc(i * 10 + 10)}</span></div>
+      <p>${esc(sh.note)}</p>
+      ${fr[i] ? `<div class="sh-fr">${['s', 'e'].map(k => fr[i][k] ? `<button data-st="fsave" data-v="${i}:${k}"><img src="${fr[i][k].url}" alt="${k === 's' ? 'Начало' : 'Конец'} плана ${i + 1}"><span>${k === 's' ? 'Начало' : 'Конец'} · сохранить</span></button>` : '').join('')}</div>` : ''}
+      <details><summary>Промпт для видео</summary><pre>${esc(shotPrompt(sh))}</pre></details>
+      <button class="btn soft" data-st="copy" data-v="${i}">Копировать промпт</button>
+    </li>`).join('')}</ol>
+    <details class="neg"><summary>Негативный промпт (для всех планов)</summary><pre>${esc(NEG_EN)}</pre></details>
+  </div>`;
+}
+function animBar() {
+  const i = $('#studio .a-prog i'), t = $('#studio .a-prog span');
+  if (i) i.style.width = `${Math.round(anim.p * 100)}%`;
+  if (t) t.textContent = anim.busy;
+}
+async function animRun(kind) {
+  if (anim.busy || studio.busy || !scene) return;
+  const shots = scene.animaticShots();
+  if (!shots.length) return;
+  const f = RFMT.find(x => x[0] === studio.fmt), k = 1280 / Math.max(f[1], f[2]);
+  const w = Math.round((f[1] * k) / 2) * 2, h = Math.round((f[2] * k) / 2) * 2;
+  anim.ac = new AbortController();
+  anim.busy = 'Готовлю…'; anim.p = 0;
+  renderStudio();
+  try {
+    if (kind === 'frames') {
+      const q = RQ.find(x => x.id === studio.q), kk = q.long / Math.max(f[1], f[2]);
+      for (const x of anim.frames) for (const v of Object.values(x || {})) URL.revokeObjectURL(v.url);
+      anim.frames = [];
+      let n = 0;
+      for (let i = 0; i < shots.length; i++) {
+        anim.frames[i] = {};
+        for (const [key, t] of [['s', 0], ['e', 1]]) {
+          anim.busy = `Кадр ${++n} из ${shots.length * 2} · ${shots[i].title}`; animBar();
+          scene.shotView(shots[i], t);
+          const res = await scene.render({ w: Math.round(f[1] * kk), h: Math.round(f[2] * kk), style: 'photo', room: true, samples: q.samples, signal: anim.ac.signal,
+            onProgress: p => { anim.p = (n - 1 + p) / (shots.length * 2); animBar(); } });
+          anim.frames[i][key] = { blob: res.blob, url: URL.createObjectURL(res.blob) };
+        }
+      }
+      haptic('medium');
+    } else {
+      const rec = kind === 'rec';
+      const blob = await scene.playAnimatic(shots, { record: rec, w, h, signal: anim.ac.signal,
+        onProgress: (i, p) => { anim.p = p; const t = `${rec ? 'Запись' : 'Просмотр'} · ${i + 1}/${shots.length} · ${shots[i].title}`; if (t !== anim.busy) anim.busy = t; animBar(); } });
+      if (blob) {
+        if (anim.video) URL.revokeObjectURL(anim.video.url);
+        anim.video = { blob, url: URL.createObjectURL(blob), ext: blob.type.includes('mp4') ? 'mp4' : 'webm' };
+        haptic('medium');
+      }
+    }
+  } catch (err) {
+    if (err?.name !== 'AbortError') { console.error(err); toast(err?.message === 'norecord' ? 'Это устройство не умеет записывать видео — используйте «Кадры для нейросети»' : 'Не получилось — попробуйте ещё раз'); }
+  } finally {
+    anim.busy = ''; anim.ac = null;
+    scene.setFov(studio.fov);
+    if (studio.view !== 'now') { scene.setView(studio.view, f[1] / f[2]); }
+    if (!$('#studio').hidden) renderStudio();
+  }
+}
+
 function renderStudio() {
   const el = $('#studio');
   const g = studio.gallery, cur = g[studio.cur];
@@ -1232,6 +1372,7 @@ function renderStudio() {
         <button class="btn soft block" data-st="stop">Остановить</button>`
         : `<button class="btn primary block st-go" data-st="go">Сделать рендер</button>`}
       <p class="hint">Рендер считается прямо на устройстве, ничего не отправляется в интернет. «Максимум» на телефоне может занять минуту. Последний рендер попадает в эскиз и в PDF для клиента.</p>
+      ${animHtml()}
     </div>`;
 }
 function openStudio() {
@@ -1247,6 +1388,7 @@ function openStudio() {
 }
 function closeStudio() {
   studio.ac?.abort();
+  anim.ac?.abort();
   $('#studio').hidden = true;
   document.body.classList.remove('studio-on');
   if (scene) scene.lockView = false;
@@ -1282,7 +1424,16 @@ $('#studio').addEventListener('click', e => {
   if (a === 'close') return closeStudio();
   if (a === 'go') return doRender();
   if (a === 'stop') { studio.ac?.abort(); return; }
-  if (studio.busy) return;
+  if (a === 'astop') { anim.ac?.abort(); return; }
+  if (a === 'copy') {
+    const sh = scene?.animaticShots()[Number(v)];
+    if (sh) navigator.clipboard?.writeText(shotPrompt(sh)).then(() => toast('Промпт скопирован'), () => toast('Не получилось — выделите текст промпта вручную'));
+    return;
+  }
+  if (studio.busy || anim.busy) return;
+  if (a === 'aplay' || a === 'arec' || a === 'aframes') { haptic(); animRun(a === 'aplay' ? 'play' : a === 'arec' ? 'rec' : 'frames'); return; }
+  if (a === 'asave') { if (anim.video) download(`${fileName()}-animatic.${anim.video.ext}`, anim.video.blob); return; }
+  if (a === 'fsave') { const [i, k] = v.split(':'), fr = anim.frames[Number(i)]?.[k]; if (fr) download(`${fileName()}-plan${Number(i) + 1}-${k === 's' ? 'start' : 'end'}.jpg`, fr.blob); return; }
   if (a === 'save') { const r = studio.gallery[studio.cur]; if (r) download(`${fileName()}-render-${r.style}.jpg`, r.blob); return; }
   if (a === 'del') { const [r] = studio.gallery.splice(studio.cur, 1); if (r) URL.revokeObjectURL(r.url); studio.cur = 0; }
   if (a === 'pick') studio.cur = Number(v);
