@@ -143,6 +143,74 @@ const PROPS = {
   books: ['#8a3f2e', '#2f4a5c', '#c9b48a', '#596a4a', '#d6d2ca'].map(color => new THREE.MeshStandardMaterial({ color, roughness: 0.85 })),
 };
 
+// Штукатурка: мягкие пятна и мелкое зерно — стена не выглядит «пластиковой»
+let plasterTex = null;
+function plasterTexture() {
+  if (plasterTex) return plasterTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f6f6f6'; g.fillRect(0, 0, 512, 512);
+  const r = rng(77);
+  for (let i = 0; i < 160; i++) {
+    const x = r() * 512, y = r() * 512, rad = 30 + r() * 110, a = r() * 0.014;
+    const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, r() < 0.5 ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a * 2})`);
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  for (let i = 0; i < 14000; i++) { g.fillStyle = `rgba(0,0,0,${r() * 0.02})`; g.fillRect(r() * 512, r() * 512, 1, 1); }
+  plasterTex = new THREE.CanvasTexture(c);
+  plasterTex.colorSpace = THREE.SRGBColorSpace;
+  plasterTex.wrapS = plasterTex.wrapT = THREE.RepeatWrapping;
+  return plasterTex;
+}
+
+// Декор «как у дизайнера»: керамика, дерево, латунь, ветки
+const DECO = {
+  ceramic: new THREE.MeshStandardMaterial({ color: '#ebe6dd', roughness: 0.55 }),
+  ceramicDark: new THREE.MeshStandardMaterial({ color: '#5f5a55', roughness: 0.7 }),
+  clay: new THREE.MeshStandardMaterial({ color: '#c9a58a', roughness: 0.85 }),
+  oak: new THREE.MeshStandardMaterial({ color: '#b48a60', roughness: 0.55 }),
+  walnut: new THREE.MeshStandardMaterial({ color: '#6e4b33', roughness: 0.5 }),
+  brass: new THREE.MeshStandardMaterial({ color: '#c3a06a', roughness: 0.3, metalness: 0.85 }),
+  branch: new THREE.MeshStandardMaterial({ color: '#4a3b2e', roughness: 0.8 }),
+  leaf: new THREE.MeshStandardMaterial({ color: '#6f7f58', roughness: 0.7, side: THREE.DoubleSide }),
+  lemon: new THREE.MeshStandardMaterial({ color: '#e7c84a', roughness: 0.45 }),
+  bottle: new THREE.MeshStandardMaterial({ color: '#4a5a3a', roughness: 0.08, metalness: 0.1 }),
+  linen: new THREE.MeshStandardMaterial({ color: '#d9d2c5', roughness: 1 }),
+  books: ['#e9e3d6', '#7d6a55', '#30373c'].map(color => new THREE.MeshStandardMaterial({ color, roughness: 0.85 })),
+};
+const shadowy = o => { o.traverse(x => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = true; } }); return o; };
+function lathe(profile, mat, x, y, z) {
+  const m = new THREE.Mesh(new THREE.LatheGeometry(profile.map(([a, b]) => new THREE.Vector2(a, b)), 28), mat);
+  m.position.set(x, y, z);
+  return shadowy(m);
+}
+// ваза с ветками: тонкие ветви с листьями-эллипсами
+function vaseWithBranches(x, y, z, seed = 3) {
+  const g = new THREE.Group();
+  g.add(lathe([[0, 0], [0.05, 0], [0.065, 0.06], [0.06, 0.16], [0.035, 0.25], [0.03, 0.3], [0.034, 0.31], [0, 0.31]], DECO.ceramic, 0, 0, 0));
+  const r = rng(seed), leafGeo = new THREE.SphereGeometry(1, 8, 6);
+  for (let i = 0; i < 6; i++) {
+    const len = 0.32 + r() * 0.3, a = r() * Math.PI * 2, tilt = 0.18 + r() * 0.42;
+    const dir = new THREE.Vector3(Math.sin(tilt) * Math.cos(a), Math.cos(tilt), Math.sin(tilt) * Math.sin(a));
+    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.003, len, 5), DECO.branch);
+    br.position.copy(dir.clone().multiplyScalar(len / 2)).add(new THREE.Vector3(0, 0.28, 0));
+    br.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    g.add(br);
+    for (let k = 0; k < 7; k++) {
+      const t = 0.35 + (k / 7) * 0.65, lf = new THREE.Mesh(leafGeo, DECO.leaf);
+      lf.scale.set(0.012, 0.028, 0.004);
+      lf.position.copy(dir.clone().multiplyScalar(len * t)).add(new THREE.Vector3(0, 0.28, 0));
+      lf.rotation.set(r() * 3, r() * 3, r() * 3);
+      g.add(lf);
+    }
+  }
+  g.position.set(x, y, z);
+  return shadowy(g);
+}
+
 // ── Плитка фартука: рисунок на холсте, размер одного повтора — tile (м) ──
 const apronCache = new Map();
 function apronMat(kind) {
@@ -237,7 +305,7 @@ function floorTexture(kind = 'tile') {
       g.fillRect(((i * 97) % 256), i * 32, 1.5, 32);
       for (let k = 0; k < 14; k++) { g.fillStyle = `rgba(60,35,15,${r() * 0.08})`; g.fillRect(0, i * 32 + r() * 32, 256, 1); }
     }
-    rep = 12;
+    rep = 20;
   } else if (kind === 'concrete') {
     g.fillStyle = '#bdbab3'; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '0,0,0'},${r() * 0.07})`; g.fillRect(r() * 256, r() * 256, 2, 2); }
@@ -253,7 +321,7 @@ function floorTexture(kind = 'tile') {
         g.restore();
       }
     }
-    rep = 10;
+    rep = 28;
   } else if (kind === 'checker') {
     g.fillStyle = '#f1efe9'; g.fillRect(0, 0, 256, 256);
     g.fillStyle = '#2d2d2f'; g.fillRect(0, 0, 128, 128); g.fillRect(128, 128, 128, 128);
@@ -270,7 +338,7 @@ function floorTexture(kind = 'tile') {
       g.fillStyle = 'rgba(90,60,30,.18)'; g.fillRect(0, i * 32, 256, 1.2); g.fillRect((i * 131) % 256, i * 32, 1.2, 32);
       for (let k = 0; k < 12; k++) { g.fillStyle = `rgba(90,60,30,${r() * 0.07})`; g.fillRect(0, i * 32 + r() * 32, 256, 1); }
     }
-    rep = 12;
+    rep = 20;
   } else {
     const dark = kind === 'dark';
     g.fillStyle = dark ? '#4a4846' : '#f5ecdc'; g.fillRect(0, 0, 256, 256);
@@ -475,7 +543,7 @@ export class KitchenScene {
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    if (this.fitKey) this.fit();
+    if (this.fitKey && !this.lockView) this.fit(); // в студии ракурс держит сама студия
     this.dirty = true;
   }
 
@@ -554,6 +622,13 @@ export class KitchenScene {
       const side = this.layout === 'L' ? 0.18 : 0;
       this.camera.position.set(ctr.x + side * size.x, 1.6, b.min.z + Math.max(2.2, back));
       this.controls.target.copy(tgt);
+    } else if (view === 'room' && this._roomBounds()) {
+      // из дальнего угла комнаты на высоте 1,45 м — в кадре кухня, окно, пол и потолок
+      const { b: rb, K } = this._roomBounds(), kc = K.getCenter(new THREE.Vector3());
+      const cx = kc.x - rb[0] < rb[1] - kc.x ? rb[1] - 0.35 : rb[0] + 0.35;
+      const cz = kc.z - rb[2] < rb[3] - kc.z ? rb[3] - 0.35 : rb[2] + 0.35;
+      this.camera.position.set(cx, 1.45, cz);
+      this.controls.target.set(kc.x, 1.2, kc.z);
     } else if (view === 'corner') {
       const tgt = new THREE.Vector3(b.min.x + 0.6, 1.2, b.min.z + 0.6);
       this.camera.position.set(b.min.x + Math.max(2.6, size.x * 0.85), 1.75, b.min.z + Math.max(2.6, size.z * 0.9));
@@ -571,9 +646,9 @@ export class KitchenScene {
   // Накопление кадров: каждый кадр со сдвигом камеры (сглаживание), сдвигом солнца (мягкие тени)
   // и «небом» из случайного направления с тенями (затенение в углах и под шкафами).
   // style: photo — фото, sketch — как в SketchUp (цвет + контуры), clay — белый макет.
-  async render({ w = 1920, h = 1080, style = 'photo', samples = 48, onProgress, signal } = {}) {
+  async render({ w = 1920, h = 1080, style = 'photo', samples = 48, room = true, level = true, onProgress, signal } = {}) {
     // свет рендера: доля отражений окружения, заполняющий свет, «небо», экспозиция
-    const T = { env: 0.12, hemi: 0.15, sky: 1.2, exp: 0.8, sun: 1.4, sunX: 0.8, sunZ: 0.8, ...(this.renderTune || {}) };
+    const T = { env: 0.12, hemi: 0.15, sky: 1.2, exp: 0.8, sun: 1.4, sunX: 0.8, sunZ: 0.8, winSun: 4.2, winEl: 32, winAz: 38, roomExp: 1.3, bloom: 0.2, ...(this.renderTune || {}) };
     const r = this.renderer, cam = this.camera, sc = this.scene;
     const max = r.capabilities.maxTextureSize;
     if (w > max || h > max) { const k = max / Math.max(w, h); w = Math.floor(w * k); h = Math.floor(h * k); }
@@ -583,6 +658,8 @@ export class KitchenScene {
       vis: [this.dims.visible, this.sock.visible, this.hl.visible],
       sunPos: this.sun.position.clone(), sunTgt: this.sun.target.position.clone(), sunMap: this.sun.shadow.mapSize.clone(), sunInt: this.sun.intensity,
       hemi: this.hemi.intensity, pr: r.getPixelRatio(), target: r.getRenderTarget(),
+      quat: cam.quaternion.clone(), sunCam: { ...['left', 'right', 'top', 'bottom', 'far'].reduce((o, k) => ({ ...o, [k]: this.sun.shadow.camera[k] }), {}) },
+      wallMap: FIXED.wall.map,
     };
     this.dims.visible = this.sock.visible = this.hl.visible = false;
     const evening = !!this.evening;
@@ -601,21 +678,54 @@ export class KitchenScene {
       uniforms: { tFrame: { value: null }, tAcc: { value: null }, k: { value: 1 } }, vertexShader: vs, depthTest: false, depthWrite: false,
       fragmentShader: 'uniform sampler2D tFrame, tAcc; uniform float k; varying vec2 vUv; void main(){ gl_FragColor = vec4(mix(texture2D(tAcc, vUv).rgb, texture2D(tFrame, vUv).rgb, k), 1.0); }',
     });
+    const photo = style === 'photo';
     const finish = new THREE.ShaderMaterial({
-      uniforms: { tAcc: { value: null }, exposure: { value: (evening ? 1.25 : T.exp) * (style === 'clay' ? 1.08 : 1) }, vig: { value: style === 'photo' ? 0.22 : 0.0 }, aspect: { value: w / h } },
+      uniforms: {
+        tAcc: { value: null }, tBloom: { value: null }, bloomK: { value: 0 }, grade: { value: photo ? 1 : 0 },
+        exposure: { value: (evening ? 1.25 : T.exp) * (style === 'clay' ? 1.08 : 1) }, vig: { value: photo ? 0.22 : 0.0 }, aspect: { value: w / h }, res: { value: new THREE.Vector2(w, h) },
+      },
       vertexShader: vs, depthTest: false, depthWrite: false,
-      fragmentShader: `uniform sampler2D tAcc; uniform float exposure, vig, aspect; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tAcc, tBloom; uniform float exposure, vig, aspect, bloomK, grade; uniform vec2 res; varying vec2 vUv;
         vec3 RRT(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
         vec3 aces(vec3 c){
           const mat3 I = mat3(vec3(0.59719,0.07600,0.02840), vec3(0.35458,0.90834,0.13383), vec3(0.04823,0.01566,0.83777));
           const mat3 O = mat3(vec3(1.60475,-0.10208,-0.00327), vec3(-0.53108,1.10813,-0.07276), vec3(-0.07367,-0.00605,1.07602));
           c *= exposure / 0.6; c = I * c; c = RRT(c); c = O * c; return clamp(c, 0.0, 1.0); }
         vec3 srgb(vec3 c){ return mix(1.055 * pow(c, vec3(1.0/2.4)) - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }
+        float h12(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         void main(){
-          vec3 c = aces(texture2D(tAcc, vUv).rgb);
+          vec3 hdr = texture2D(tAcc, vUv).rgb + bloomK * texture2D(tBloom, vUv).rgb;
+          vec3 c = aces(hdr);
+          if (grade > 0.5) {
+            // цветокоррекция «как у визуализатора»: тёплые света, чуть холоднее тени, мягкий контраст
+            float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+            c = mix(vec3(l), c, 1.06);
+            c *= mix(vec3(0.975, 0.99, 1.025), vec3(1.025, 1.0, 0.965), smoothstep(0.05, 0.7, l));
+          }
           vec2 d = (vUv - 0.5) * vec2(aspect, 1.0);
           c *= 1.0 - vig * smoothstep(0.35, 1.1, length(d));
-          gl_FragColor = vec4(srgb(c), 1.0); }`,
+          c = srgb(clamp(c, 0.0, 1.0));
+          if (grade > 0.5) { c = mix(c, c * c * (3.0 - 2.0 * c), 0.16); c += (h12(vUv * res) - 0.5) * 0.014; }
+          gl_FragColor = vec4(c, 1.0); }`,
+    });
+    // свечение ярких мест (окно, подсветка, светильники): выделение ярких + размытие в 1/4 размера
+    const bw = Math.max(1, w >> 2), bh = Math.max(1, h >> 2);
+    const bloomA = new THREE.WebGLRenderTarget(bw, bh, { type: THREE.HalfFloatType, depthBuffer: false }), bloomB = bloomA.clone();
+    const bright = new THREE.ShaderMaterial({
+      uniforms: { tSrc: { value: null }, thr: { value: 1 }, px: { value: new THREE.Vector2(1 / w, 1 / h) } }, vertexShader: vs, depthTest: false, depthWrite: false,
+      fragmentShader: `uniform sampler2D tSrc; uniform float thr; uniform vec2 px; varying vec2 vUv;
+        void main(){ vec3 c = vec3(0.0);
+          for (int i = -1; i <= 1; i += 2) for (int j = -1; j <= 1; j += 2) c += texture2D(tSrc, vUv + vec2(float(i), float(j)) * px * 1.5).rgb;
+          c *= 0.25; float l = max(c.r, max(c.g, c.b));
+          gl_FragColor = vec4(c * smoothstep(thr, thr * 2.0, l), 1.0); }`,
+    });
+    const blur = new THREE.ShaderMaterial({
+      uniforms: { tSrc: { value: null }, dir: { value: new THREE.Vector2() } }, vertexShader: vs, depthTest: false, depthWrite: false,
+      fragmentShader: `uniform sampler2D tSrc; uniform vec2 dir; varying vec2 vUv;
+        void main(){ float wt[5]; wt[0]=0.227027; wt[1]=0.1945946; wt[2]=0.1216216; wt[3]=0.054054; wt[4]=0.016216;
+          vec3 c = texture2D(tSrc, vUv).rgb * wt[0];
+          for (int i = 1; i < 5; i++) { c += texture2D(tSrc, vUv + dir * float(i)).rgb * wt[i]; c += texture2D(tSrc, vUv - dir * float(i)).rgb * wt[i]; }
+          gl_FragColor = vec4(c, 1.0); }`,
     });
 
     // стиль
@@ -658,7 +768,20 @@ export class KitchenScene {
     // материалы: отражения окружения слабее, чтобы тени в углах читались
     const mats = new Set();
     this.root.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m && 'envMapIntensity' in m && mats.add(m)); });
+    mats.add(this.floor.material);
     for (const m of mats) { m.userData.envI = m.envMapIntensity; m.envMapIntensity *= style === 'photo' ? T.env : T.env * 1.4; }
+
+    // комната вокруг кухни: стены, потолок, окно
+    const stage = room && style !== 'sketch' ? this._stage(evening) : null;
+    if (stage) {
+      sc.add(stage.group);
+      FIXED.wall.map = plasterTexture(); FIXED.wall.needsUpdate = true;
+      stage.group.traverse(o => { const m = o.material; if (o.isMesh && m && 'envMapIntensity' in m && !mats.has(m)) { mats.add(m); m.userData.envI ??= m.envMapIntensity; m.envMapIntensity = m.userData.envI * T.env; } });
+      const lampI = this.lamp.intensity;
+      if (evening) this.lamp.intensity = lampI * 0.15;
+      restore.push(() => { this.lamp.intensity = lampI; sc.remove(stage.group); stage.group.traverse(o => o.geometry?.dispose()); stage.dispose.forEach(m => m.dispose()); });
+    }
+    const win = stage?.win;
 
     // свет: мягкое солнце + «небо» с тенями
     const bb = new THREE.Box3();
@@ -680,20 +803,50 @@ export class KitchenScene {
     if (!evening) this.sun.intensity = T.sun * (style === 'photo' ? 1 : 0.85);
 
     cam.aspect = w / h;
+    cam.clearViewOffset();
     cam.updateProjectionMatrix();
+    // ровные вертикали (двухточечная перспектива): камера смотрит горизонтально, кадр сдвинут объективом
+    let shiftY = 0;
+    {
+      const tg = this.controls.target, d = tg.clone().sub(cam.position);
+      const pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
+      if (level && Math.abs(pitch) < 0.42) {
+        cam.lookAt(tg.x, cam.position.y, tg.z);
+        cam.updateMatrixWorld(true);
+        shiftY = -tg.clone().project(cam).y * h / 2;
+      }
+    }
     const rnd = rng(12345);
     // солнце для рендера: высоко и спереди-слева — тень от верхних шкафов ложится на фартук
-    const sunBase = sph.center.clone().add(new THREE.Vector3(T.sunX, 1, T.sunZ).normalize().multiplyScalar(R * 2.2));
-    const sunDist = sunBase.distanceTo(sph.center);
+    let sunBase = sph.center.clone().add(new THREE.Vector3(T.sunX, 1, T.sunZ).normalize().multiplyScalar(R * 2.2));
     this.sun.target.position.copy(sph.center);
+    let sunI = this.sun.intensity, soft = 0.07;
+    if (win) {
+      // солнце светит в окно: косо сверху, луч ложится на пол и фасады
+      const el = THREE.MathUtils.degToRad(T.winEl), az = THREE.MathUtils.degToRad(T.winAz);
+      const dir = win.out.clone().multiplyScalar(Math.cos(el) * Math.cos(az)).addScaledVector(win.n, Math.cos(el) * Math.sin(az)).add(new THREE.Vector3(0, Math.sin(el), 0)).normalize();
+      const { b: rb, H: rH } = stage.room;
+      const RR = Math.hypot(rb[1] - rb[0], rb[3] - rb[2], rH) * 0.6 + 0.5;
+      sunBase = win.center.clone().addScaledVector(dir, RR * 2);
+      this.sun.target.position.copy(win.center);
+      Object.assign(this.sun.shadow.camera, { left: -RR, right: RR, top: RR, bottom: -RR, far: RR * 4.5 });
+      this.sun.shadow.camera.updateProjectionMatrix();
+      sunI = evening ? 0 : T.winSun;
+      this.sun.intensity = sunI;
+      this.sun.shadow.camera.layers.enable(1);
+      restore.push(() => this.sun.shadow.camera.layers.disable(1));
+      soft = 0.035;
+      finish.uniforms.exposure.value *= evening ? 0.85 : T.roomExp;
+    }
+    const sunDist = sunBase.distanceTo(this.sun.target.position);
     let src = accA, dst = accB, done = 0;
     try {
       for (let i = 0; i < samples; i++) {
         if (signal?.aborted) throw new DOMException('Отменено', 'AbortError');
         // сглаживание: субпиксельный сдвиг камеры
-        cam.setViewOffset(w, h, rnd() - 0.5, rnd() - 0.5, w, h);
+        cam.setViewOffset(w, h, rnd() - 0.5, rnd() - 0.5 + shiftY, w, h);
         // мягкие тени: солнце в пределах диска
-        const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * sunDist * 0.07;
+        const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * sunDist * soft;
         this.sun.position.copy(sunBase).add(new THREE.Vector3(Math.cos(a) * rr, Math.sin(a) * rr * 0.5, Math.sin(a) * rr));
         // небо: равномерно по полусфере (без самых пологих лучей) — даёт затенение в углах и у пола
         const u1 = rnd(), u2 = rnd(), th = 2 * Math.PI * u2, cy = 0.14 + 0.86 * u1, sr = Math.sqrt(1 - cy * cy);
@@ -712,6 +865,18 @@ export class KitchenScene {
         onProgress?.(done / samples);
         if (i % 2 === 1) await new Promise(res => setTimeout(res, 0));
       }
+      if (photo) {
+        bright.uniforms.tSrc.value = src.texture;
+        bright.uniforms.thr.value = (evening ? 1.6 : 0.9) * 0.6 / finish.uniforms.exposure.value;
+        quad.material = bright; r.setRenderTarget(bloomA); r.render(qs, quadCam);
+        quad.material = blur;
+        for (const sp of [1, 2.6]) {
+          blur.uniforms.tSrc.value = bloomA.texture; blur.uniforms.dir.value.set(sp / bw, 0); r.setRenderTarget(bloomB); r.render(qs, quadCam);
+          blur.uniforms.tSrc.value = bloomB.texture; blur.uniforms.dir.value.set(0, sp / bh); r.setRenderTarget(bloomA); r.render(qs, quadCam);
+        }
+        finish.uniforms.tBloom.value = bloomA.texture;
+        finish.uniforms.bloomK.value = evening ? T.bloom * 0.9 : T.bloom;
+      } else finish.uniforms.tBloom.value = src.texture;
       finish.uniforms.tAcc.value = src.texture;
       quad.material = finish;
       r.setRenderTarget(out);
@@ -726,6 +891,7 @@ export class KitchenScene {
       return { blob, w, h, samples: done };
     } finally {
       cam.clearViewOffset();
+      cam.quaternion.copy(saved.quat);
       cam.aspect = saved.aspect;
       cam.updateProjectionMatrix();
       r.setRenderTarget(saved.target);
@@ -735,17 +901,205 @@ export class KitchenScene {
       this.sun.target.position.copy(saved.sunTgt);
       this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
       this.sun.shadow.mapSize.copy(saved.sunMap);
+      Object.assign(this.sun.shadow.camera, saved.sunCam); this.sun.shadow.camera.updateProjectionMatrix();
+      if (FIXED.wall.map !== saved.wallMap) { FIXED.wall.map = saved.wallMap; FIXED.wall.needsUpdate = true; }
       this.sun.intensity = saved.sunInt;
       this.hemi.intensity = saved.hemi;
       sc.background = saved.bg; sc.environment = saved.env; sc.overrideMaterial = saved.override;
       for (const fn of restore) fn();
       for (const m of mats) m.envMapIntensity = m.userData.envI;
       [this.dims.visible, this.sock.visible, this.hl.visible] = saved.vis;
-      for (const t of [frame, accA, accB, out]) t.dispose();
-      quad.geometry.dispose(); blend.dispose(); finish.dispose();
+      for (const t of [frame, accA, accB, out, bloomA, bloomB]) t.dispose();
+      quad.geometry.dispose(); blend.dispose(); finish.dispose(); bright.dispose(); blur.dispose();
       this.rendering = false;
       this.dirty = true;
     }
+  }
+
+  // Постановка для рендера: замкнутая комната вокруг кухни — стены, плинтус, потолок
+  // со светильниками, большое окно с тюлем. Возвращает окно (откуда светит солнце)
+  // и стены/потолок, которые закрывают солнце везде, кроме окна.
+  // Границы комнаты вокруг кухни: стены с кухней — по их линии, свободные — с запасом
+  _roomBounds() {
+    const walls = this._walls, c = this._c;
+    if (!walls?.length) return null;
+    const K = new THREE.Box3();
+    this.root.traverse(o => { if (o.isMesh && !o.userData.noFit) K.expandByObject(o); });
+    if (K.isEmpty()) return null;
+    // стороны: 0 — x-min, 1 — x-max, 2 — z-min, 3 — z-max
+    const b = [K.min.x, K.max.x, K.min.z, K.max.z], has = [null, null, null, null];
+    for (const w of walls) {
+      const [sx, sz] = w.start.map(mm), [nx, nz] = w.n;
+      const i = nx > 0.5 ? 0 : nx < -0.5 ? 1 : nz > 0.5 ? 2 : 3;
+      if (!has[i] || w.length > has[i].length) has[i] = w;
+      b[i] = i < 2 ? sx : sz;
+    }
+    for (let i = 0; i < 4; i++) {
+      if (has[i]) continue;
+      const ax = i >> 1, sign = i & 1 ? 1 : -1, k = ax ? 'z' : 'x';
+      if (has[i ^ 1]) b[i] = b[i ^ 1] + sign * Math.max(3.6, (K.max[k] - K.min[k]) + 1.3);
+      else b[i] = (i & 1 ? K.max : K.min)[k] + sign * 0.8;
+    }
+    return { b, has, K, H: Math.max(c.ceiling, c.TOP) };
+  }
+
+  _stage(evening) {
+    const c = this._c, rb = this._roomBounds();
+    if (!rb) return null;
+    const { b, has } = rb;
+    const H = rb.H;
+    const g = new THREE.Group(), dispose = [];
+    const wallM = FIXED.wall.clone();
+    wallM.map = plasterTexture();
+    const white = new THREE.MeshStandardMaterial({ color: '#f7f5f1', roughness: 0.9 });
+    const frameM = new THREE.MeshStandardMaterial({ color: '#2f3133', roughness: 0.4, metalness: 0.5 });
+    const sillM = new THREE.MeshStandardMaterial({ color: '#ece8e1', roughness: 0.35 });
+    const occM = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+    dispose.push(wallM, white, frameM, sillM, occM);
+
+    // главная стена — самая длинная из кухонных
+    const main = has.map((w, i) => w && { w, i }).filter(Boolean).sort((p, q) => q.w.length - p.w.length)[0];
+    const mAx = main.i >> 1;
+    // окно: на свободной боковой стене, иначе — на стене напротив
+    const perp = mAx ? [0, 1] : [2, 3];
+    let wi = perp.find(i => !has[i] && !has[i ^ 1]);
+    if (wi === undefined) wi = perp.find(i => !has[i]);
+    if (wi === undefined && !has[main.i ^ 1]) wi = main.i ^ 1;
+
+    const inward = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    let win = null;
+    for (let i = 0; i < 4; i++) {
+      const ax = i >> 1, [nx, nz] = inward[i];
+      const lo = ax ? b[0] : b[2], hi = ax ? b[1] : b[3], L = hi - lo;
+      const wg = new THREE.Group();
+      const line = b[i];
+      wg.position.set(ax ? (lo + hi) / 2 : line, 0, ax ? line : (lo + hi) / 2);
+      const th = Math.atan2(nx, nz);
+      wg.rotation.y = th;
+      g.add(wg);
+      // локальная ось x стены в мире
+      const ux = new THREE.Vector3(Math.cos(th), 0, -Math.sin(th));
+      const toU = (x, z) => (x - wg.position.x) * ux.x + (z - wg.position.z) * ux.z;
+      const rect = (u0, u1, v0, v1) => {
+        if (u1 - u0 < 0.001 || v1 - v0 < 0.001) return;
+        const geo = new THREE.PlaneGeometry(u1 - u0, v1 - v0);
+        const uv = geo.attributes.uv, pos = geo.attributes.position;
+        for (let k = 0; k < uv.count; k++) uv.setXY(k, (pos.getX(k) + (u0 + u1) / 2) / 2.6, (pos.getY(k) + (v0 + v1) / 2) / 2.6);
+        const m = new THREE.Mesh(geo, wallM);
+        m.position.set((u0 + u1) / 2, (v0 + v1) / 2, -0.004);
+        m.receiveShadow = true;
+        wg.add(m);
+      };
+      // невидимая толстая стена — только для тени солнца (слой 1 видит лишь камера тени солнца)
+      const occ = (u0, u1, v0, v1) => {
+        const o = new THREE.Mesh(new THREE.BoxGeometry(u1 - u0, v1 - v0, 0.14), occM);
+        o.position.set((u0 + u1) / 2, (v0 + v1) / 2, -0.076);
+        o.castShadow = true; o.layers.set(1);
+        wg.add(o);
+      };
+      let open = null;
+      if (i === wi) {
+        if (i === (main.i ^ 1)) { const ww = Math.min(2.0, L - 1); if (ww > 0.8) open = [-ww / 2, ww / 2]; }
+        else {
+          // от главной стены: за глубиной кухни, ближе к середине комнаты
+          const um = main.i < 2 ? toU(b[main.i], wg.position.z) : toU(wg.position.x, b[main.i]);
+          const dirU = um < 0 ? 1 : -1, free = L - (c.D + 0.9) - 0.5;
+          const ww = Math.min(1.8, free);
+          if (ww > 0.8) { const u0 = um + dirU * (c.D + 0.9); open = dirU > 0 ? [u0, u0 + ww] : [u0 - ww, u0]; }
+        }
+      }
+      const sill = 0.62, head = Math.min(H - 0.22, 2.5);
+      if (open) {
+        const [u0, u1] = open;
+        rect(-L / 2, u0, 0, H); rect(u1, L / 2, 0, H); rect(u0, u1, 0, sill); rect(u0, u1, head, H);
+        occ(-L / 2 - 0.3, u0, -0.2, H + 0.3); occ(u1, L / 2 + 0.3, -0.2, H + 0.3); occ(u0, u1, -0.2, sill); occ(u0, u1, head, H + 0.3);
+        // откосы, подоконник, рама
+        const dep = 0.24, ww = u1 - u0, hh = head - sill, um = (u0 + u1) / 2;
+        for (const [m, x, y, z] of [
+          [box(0.012, hh, dep, white, u0 - 0.006, sill + hh / 2, -dep / 2 - 0.004)], [box(0.012, hh, dep, white, u1 + 0.006, sill + hh / 2, -dep / 2 - 0.004)],
+          [box(ww, 0.012, dep, white, um, head + 0.006, -dep / 2 - 0.004)],
+          [box(ww + 0.08, 0.025, dep + 0.06, sillM, um, sill - 0.012, -dep / 2 + 0.03)],
+        ]) wg.add(m);
+        const fz = -dep + 0.04, f = 0.05;
+        for (const m of [
+          box(ww, f, 0.06, frameM, um, sill + f / 2, fz), box(ww, f, 0.06, frameM, um, head - f / 2, fz),
+          box(f, hh, 0.06, frameM, u0 + f / 2, sill + hh / 2, fz), box(f, hh, 0.06, frameM, u1 - f / 2, sill + hh / 2, fz),
+          box(0.035, hh, 0.05, frameM, um, sill + hh / 2, fz), box(ww, 0.035, 0.05, frameM, um, sill + hh * 0.72, fz),
+        ]) wg.add(m);
+        // за окном — светлое небо (не даёт тени)
+        const sky = new THREE.Mesh(new THREE.PlaneGeometry(ww + 6, hh + 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(evening ? '#26324a' : '#eef3f8').multiplyScalar(evening ? 1.2 : 3.2) }));
+        sky.position.set(um, sill + hh / 2, -2.5);
+        dispose.push(sky.material);
+        wg.add(sky);
+        // тюль: лёгкие волны, закрывает часть окна
+        const cw = ww * 0.42, ch = head + 0.18 - 0.02;
+        const cg = new THREE.PlaneGeometry(cw, ch, 48, 1), cp = cg.attributes.position;
+        for (let k = 0; k < cp.count; k++) cp.setZ(k, Math.sin((cp.getX(k) / 0.075) * Math.PI) * 0.02);
+        cg.computeVertexNormals();
+        const tulle = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: '#faf7f2', roughness: 1, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false }));
+        dispose.push(tulle.material);
+        tulle.position.set(u1 - cw / 2 + 0.05, 0.02 + ch / 2, 0.09);
+        wg.add(tulle);
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, ww + 0.4, 12), DECO.brass);
+        rod.rotation.z = Math.PI / 2; rod.position.set(um, head + 0.2, 0.1);
+        wg.add(rod);
+        const wc = new THREE.Vector3(um * ux.x, (sill + head) / 2, um * ux.z).add(new THREE.Vector3(wg.position.x, 0, wg.position.z));
+        win = { center: wc, out: new THREE.Vector3(-nx, 0, -nz), n: new THREE.Vector3(...[main.w.n[0], 0, main.w.n[1]]) };
+      } else { rect(-L / 2, L / 2, 0, H); occ(-L / 2 - 0.3, L / 2 + 0.3, -0.2, H + 0.3); }
+      // плинтус
+      if (!has[i]) { const sk = box(L, 0.07, 0.012, white, 0, 0.035, 0.002); wg.add(sk); }
+    }
+    // потолок
+    const cw = b[1] - b[0], cd = b[3] - b[2], cx = (b[0] + b[1]) / 2, cz = (b[2] + b[3]) / 2;
+    // потолок: снизу его освещает отражённый свет — имитируем слабым свечением
+    const ceilM = new THREE.MeshStandardMaterial({ color: '#f7f5f1', roughness: 1, emissive: evening ? '#3a2c1e' : '#e9e6e0', emissiveIntensity: evening ? 0.6 : 0.55 });
+    dispose.push(ceilM);
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(cw, cd), ceilM);
+    ceil.rotation.x = Math.PI / 2;
+    ceil.position.set(cx, H, cz);
+    g.add(ceil);
+    const co = new THREE.Mesh(new THREE.BoxGeometry(cw + 0.8, 0.14, cd + 0.8), occM);
+    co.position.set(cx, H + 0.075, cz); co.castShadow = true; co.layers.set(1);
+    g.add(co);
+    // точечные светильники — в свободной части комнаты
+    const ringM = new THREE.MeshStandardMaterial({ color: '#e9e7e3', roughness: 0.3, metalness: 0.4 });
+    const lampM = new THREE.MeshStandardMaterial({ color: '#fff4e2', emissive: '#ffe9c8', emissiveIntensity: evening ? 14 : 1.4 });
+    dispose.push(ringM, lampM);
+    // ряд светильников над краем столешницы вдоль каждой кухонной стены + редкая сетка в центре
+    const pts = [];
+    has.forEach((w, i) => {
+      if (!w) return;
+      const ax = i >> 1, off = b[i] + inward[i][ax ? 1 : 0] * (c.D + 0.28);
+      const lo = (ax ? rb.K.min.x : rb.K.min.z) + 0.35, hi = (ax ? rb.K.max.x : rb.K.max.z) - 0.35;
+      const n = Math.max(1, Math.round((hi - lo) / 1.0));
+      for (let k = 0; k < n; k++) {
+        const t = n === 1 ? (lo + hi) / 2 : lo + (k * (hi - lo)) / (n - 1);
+        pts.push({ x: ax ? t : off, z: ax ? off : t, row: true, i });
+      }
+    });
+    const nX = Math.max(1, Math.round(cw / 1.7)), nZ = Math.max(1, Math.round(cd / 1.7));
+    for (let ix = 0; ix < nX; ix++) for (let iz = 0; iz < nZ; iz++) {
+      const x = b[0] + ((ix + 0.5) * cw) / nX, z = b[2] + ((iz + 0.5) * cd) / nZ;
+      if (has.some((w, i) => w && Math.abs((i < 2 ? x : z) - b[i]) < c.D + 0.7)) continue;
+      if (pts.some(p => Math.hypot(p.x - x, p.z - z) < 0.8)) continue;
+      pts.push({ x, z, row: false });
+    }
+    let spots = 0;
+    for (const p of pts) {
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.006, 24), ringM);
+      ring.position.set(p.x, H - 0.003, p.z);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.004, 20), lampM);
+      disc.position.set(p.x, H - 0.006, p.z);
+      g.add(ring, disc);
+      if (evening && p.row && spots < 6) {
+        const sp = new THREE.SpotLight('#ffd6a0', 7, 5, 0.55, 0.9, 2);
+        sp.position.set(p.x, H - 0.02, p.z);
+        const [nx, nz] = inward[p.i];
+        sp.target.position.set(p.x - nx * 0.35, 0.6, p.z - nz * 0.35); // светит на фасады — «веер» на дверцах
+        g.add(sp, sp.target); spots++;
+      }
+    }
+    return { group: g, win, dispose, room: { b, H } };
   }
 
   applyOpen() {
@@ -830,6 +1184,7 @@ export class KitchenScene {
     let lightsLeft = 8; // точечных источников подсветки не больше 8 — бережём телефоны
     const upperTop = c.TOP;
     const walls = geometry(s);
+    this._walls = walls; this._c = c;
 
     for (const w of walls) {
       // стена комнаты
@@ -1279,30 +1634,55 @@ export class KitchenScene {
     }
   }
 
-  // Декор на столешнице: доска, ваза с фруктами, растение
+  // Декор на столешнице, как на съёмке у дизайнера: слева — доски, масло и баночки,
+  // справа — ваза с ветками, чаша с лимонами, книги со свечой
   _counterDecor(c, w) {
-    const mods = w.mods.filter(m => ['doors', 'drawers', 'open'].includes(m.type));
+    const mods = w.mods.filter(m => ['doors', 'drawers', 'open'].includes(m.type) && m.w >= 300);
     if (!mods.length) return;
-    const ct = c.P + c.LH + c.T;
-    const m1 = mods[0];
-    const g = this._place(w, m1.offset + m1.w / 2);
-    const board = box(0.3, 0.42, 0.02, PROPS.board, -0.05, ct + 0.21, 0.05);
-    board.rotation.x = -0.12;
-    g.add(board);
-    g.add(box(0.22, 0.32, 0.018, PROPS.board2, 0.12, ct + 0.16, 0.07));
-    g.add(pcyl(0.045, 0.16, PROPS.jar, 0.25, ct + 0.08, 0.12));
-    const m2 = mods[mods.length - 1];
-    if (m2 !== m1 || m1.w >= 700) {
-      const g2 = this._place(w, m2.offset + m2.w / 2);
-      const x = m2 === m1 ? 0.25 : 0;
-      g2.add(pcyl(0.08, 0.15, PROPS.pot, x, ct + 0.075, 0.2));
-      for (let i = 0; i < 6; i++) {
-        const lf = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.32, 5), PROPS.leaf);
-        lf.position.set(x + Math.sin(i) * 0.03, ct + 0.3, 0.2 + Math.cos(i) * 0.03);
-        lf.rotation.set(Math.cos(i * 2) * 0.35, 0, Math.sin(i * 2) * 0.35);
-        lf.castShadow = true;
-        g2.add(lf);
+    const ct = c.P + c.LH + c.T, D = c.D;
+    const m1 = mods[0], m2 = mods[mods.length - 1];
+    const one = m1 === m2;
+    {
+      const g = this._place(w, m1.offset + m1.w / 2), x = one ? -m1.w / 2000 + 0.2 : -0.04;
+      const b1 = box(0.27, 0.42, 0.018, DECO.oak, x, ct + 0.205, 0.045);
+      b1.rotation.x = -0.1;
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 16), DECO.walnut);
+      hole.rotation.x = Math.PI / 2 - 0.1; hole.position.set(x, ct + 0.385, 0.062);
+      const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 40), DECO.walnut);
+      b2.rotation.x = Math.PI / 2 - 0.16; b2.position.set(x + 0.1, ct + 0.152, 0.075);
+      g.add(b1, hole, b2);
+      g.add(lathe([[0, 0], [0.032, 0], [0.032, 0.17], [0.012, 0.21], [0.011, 0.25], [0, 0.25]], DECO.bottle, x + 0.27, ct, 0.11));
+      g.add(cyl(0.012, 0.012, 0.02, DECO.oak, x + 0.27, ct + 0.258, 0.11, 12));
+      for (const [dx, hh, rr, mat] of [[0.37, 0.14, 0.05, DECO.ceramic], [0.47, 0.1, 0.042, DECO.clay], [0.43, 0.07, 0.035, DECO.ceramicDark]]) {
+        g.add(lathe([[0, 0], [rr * 0.9, 0], [rr, hh * 0.15], [rr, hh * 0.92], [rr * 0.78, hh], [0, hh]], mat, x + dx, ct, dx === 0.43 ? 0.2 : 0.1));
       }
+      shadowy(g);
+    }
+    {
+      const g = this._place(w, m2.offset + m2.w / 2), x = one ? m2.w / 2000 - 0.3 : 0.02;
+      g.add(vaseWithBranches(x - 0.12, ct, 0.14, hash(w.key)));
+      // чаша с лимонами
+      g.add(lathe([[0, 0.004], [0.05, 0], [0.11, 0.03], [0.14, 0.075], [0.135, 0.078], [0.105, 0.035], [0.05, 0.012], [0, 0.014]], DECO.ceramic, x + 0.16, ct, Math.min(0.3, D - 0.2)));
+      const r = rng(5);
+      for (let i = 0; i < 5; i++) {
+        const l = new THREE.Mesh(new THREE.SphereGeometry(0.034, 16, 12), DECO.lemon);
+        l.scale.set(1, 0.85, 1.25);
+        const a = i * 1.3 + r();
+        l.position.set(x + 0.16 + Math.cos(a) * (i ? 0.055 : 0), ct + (i ? 0.045 : 0.075), Math.min(0.3, D - 0.2) + Math.sin(a) * (i ? 0.055 : 0));
+        l.rotation.y = r() * 3;
+        g.add(l);
+      }
+      // книги и свеча
+      if (!one || m2.w >= 900) {
+        const bx = x - 0.34;
+        DECO.books.forEach((m, i) => {
+          const bk = box(0.24 - i * 0.02, 0.028 - i * 0.004, 0.17 - i * 0.01, m, bx, ct + 0.014 + i * 0.027, 0.16);
+          bk.rotation.y = (i - 1) * 0.08;
+          g.add(bk);
+        });
+        g.add(cyl(0.03, 0.03, 0.07, DECO.ceramic, bx + 0.03, ct + 0.075 + 0.035, 0.16, 20));
+      }
+      shadowy(g);
     }
   }
 

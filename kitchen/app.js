@@ -1197,11 +1197,11 @@ $('#btnMood').addEventListener('click', e => {
 });
 // ── Студия рендера ──────────────────────────────────────────
 const RSTYLES = [
-  { id: 'photo', name: 'Фото', note: 'Мягкие тени, отражения, глубина' },
+  { id: 'photo', name: 'Фото', note: 'Комната, солнце из окна, свечение, цветокоррекция' },
   { id: 'sketch', name: 'Скетч', note: 'Цвет и контуры, как в SketchUp' },
   { id: 'clay', name: 'Макет', note: 'Белая модель, архитектурная подача' },
 ];
-const RVIEWS = [['now', 'Как сейчас'], ['persp', 'Общий'], ['eye', 'Глаза 1,6 м'], ['corner', 'В угол'], ['front', 'Фронт'], ['top', 'Сверху']];
+const RVIEWS = [['room', 'Интерьер'], ['now', 'Как сейчас'], ['persp', 'Общий'], ['eye', 'Глаза 1,6 м'], ['corner', 'В угол'], ['front', 'Фронт'], ['top', 'Сверху']];
 const RFMT = [['16:9', 16, 9], ['3:2', 3, 2], ['1:1', 1, 1], ['4:5', 4, 5]];
 const touchDevice = matchMedia('(pointer: coarse)').matches;
 const RQ = [
@@ -1209,7 +1209,7 @@ const RQ = [
   { id: 'good', name: 'Хорошо', long: 2560, samples: 48 },
   { id: 'max', name: 'Максимум', long: touchDevice ? 3000 : 3840, samples: 128 },
 ];
-const studio = { style: 'photo', view: 'now', fov: 38, fmt: '16:9', q: 'good', busy: false, p: 0, ac: null, gallery: [], cur: 0 };
+const studio = { style: 'photo', view: 'room', room: true, fov: 52, fmt: '16:9', q: 'good', busy: false, p: 0, ac: null, gallery: [], cur: 0 };
 const sChips = (key, list) => `<div class="types">${list.map(([id, name]) => `<button class="${studio[key] === id ? 'on' : ''}" data-st="${key}" data-v="${id}">${name}</button>`).join('')}</div>`;
 function renderStudio() {
   const el = $('#studio');
@@ -1222,7 +1222,8 @@ function renderStudio() {
       <label class="lbl">Стиль</label>
       <div class="st-styles">${RSTYLES.map(x => `<button class="${studio.style === x.id ? 'on' : ''} s-${x.id}" data-st="style" data-v="${x.id}"><b>${x.name}</b><span>${x.note}</span></button>`).join('')}</div>
       <label class="lbl">Ракурс</label>${sChips('view', RVIEWS)}
-      <p class="hint">Крутите модель пальцем — «Как сейчас» снимет именно этот вид.</p>
+      <p class="hint">«Интерьер» — как снимает дизайнер: из угла комнаты, вертикали ровные. «Как сейчас» снимет вид, который вы покрутили пальцем.</p>
+      <label class="lbl">Сцена</label><div class="types"><button class="${studio.room ? 'on' : ''}" data-st="room" data-v="1">Интерьер с окном</button><button class="${studio.room ? '' : 'on'}" data-st="room" data-v="0">Только кухня</button></div>
       <label class="lbl">Объектив</label>${sChips('fov', [[38, 'Обычный'], [52, 'Широкий'], [65, 'Сверхширокий']])}
       <label class="lbl">Формат</label>${sChips('fmt', RFMT.map(f => [f[0], f[0]]))}
       <label class="lbl">Свет</label><div class="types"><button class="${ui.evening ? '' : 'on'}" data-st="mood" data-v="0">День</button><button class="${ui.evening ? 'on' : ''}" data-st="mood" data-v="1">Вечер с подсветкой</button></div>
@@ -1239,13 +1240,18 @@ function openStudio() {
   document.body.classList.add('studio-on');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   scene.highlight(null);
+  scene.lockView = true;
+  scene.setFov(studio.fov);
+  if (studio.view !== 'now') { const f = RFMT.find(x => x[0] === studio.fmt); scene.setView(studio.view, f[1] / f[2]); }
   renderStudio();
 }
 function closeStudio() {
   studio.ac?.abort();
   $('#studio').hidden = true;
   document.body.classList.remove('studio-on');
-  if (studio.fov !== 38) { studio.fov = 38; scene?.setFov(38); }
+  if (scene) scene.lockView = false;
+  scene?.setFov(38);
+  if (studio.view !== 'now') scene?.resetView();
   renderPanel();
 }
 async function doRender() {
@@ -1257,7 +1263,7 @@ async function doRender() {
   renderStudio();
   const bar = () => { const i = $('#studio .st-prog i'), t = $('#studio .st-prog span'); if (i) i.style.width = `${Math.round(studio.p * 100)}%`; if (t) t.textContent = `Рендер… ${Math.round(studio.p * 100)}%`; };
   try {
-    const res = await scene.render({ w, h, style: studio.style, samples: q.samples, signal: studio.ac.signal, onProgress: p => { studio.p = p; bar(); } });
+    const res = await scene.render({ w, h, style: studio.style, room: studio.room, samples: q.samples, signal: studio.ac.signal, onProgress: p => { studio.p = p; bar(); } });
     studio.gallery.unshift({ ...res, url: URL.createObjectURL(res.blob), style: studio.style });
     for (const old of studio.gallery.splice(6)) URL.revokeObjectURL(old.url);
     studio.cur = 0;
@@ -1281,7 +1287,8 @@ $('#studio').addEventListener('click', e => {
   if (a === 'del') { const [r] = studio.gallery.splice(studio.cur, 1); if (r) URL.revokeObjectURL(r.url); studio.cur = 0; }
   if (a === 'pick') studio.cur = Number(v);
   if (a === 'style') studio.style = v;
-  if (a === 'view') { studio.view = v; if (v !== 'now') { const f = RFMT.find(x => x[0] === studio.fmt); scene.setView(v, f[1] / f[2]); } }
+  if (a === 'room') studio.room = v === '1';
+  if (a === 'view') { studio.view = v; if (v === 'room' && studio.fov === 38) { studio.fov = 52; scene.setFov(52); } if (v !== 'now') { const f = RFMT.find(x => x[0] === studio.fmt); scene.setView(v, f[1] / f[2]); } }
   if (a === 'fov') { studio.fov = Number(v); scene.setFov(studio.fov); if (studio.view !== 'now') { const f = RFMT.find(x => x[0] === studio.fmt); scene.setView(studio.view, f[1] / f[2]); } }
   if (a === 'fmt') studio.fmt = v;
   if (a === 'q') studio.q = v;
