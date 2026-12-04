@@ -4,6 +4,7 @@ import {
   HINGES, RUNNERS, LIFTS, HANDLES, HANDLE_FINISHES, MODULE_TYPES,
   LIGHTS, CORNICES, PLINTH_COLORS, END_PANEL_PRICE, WALL_COLORS, FLOORS,
   ISLAND_MODES, PENDANTS, ISLAND_PRICES, DECORS, RADII, COOKTOPS, HOODS, UPPER_VARIANTS,
+  DRAWER_LAYOUTS, UPPER_TYPES,
 } from './config.js';
 
 let seq = 0;
@@ -11,6 +12,62 @@ export const newId = () => 'm' + Date.now().toString(36) + (seq++).toString(36);
 const mod = (type, w) => ({ id: newId(), type, w });
 
 export const find = (list, id) => list.find(x => x.id === id) || list[0];
+
+// ── Начинка модуля (задаётся в конструкторе, иначе — по умолчанию) ──
+export const drawerPlan = m => (DRAWER_LAYOUTS.find(x => x.id === m.dl) || DRAWER_LAYOUTS[0]).plan;
+export const doorsOf = (m, w = m.w) => (m.doors === 1 || m.doors === 2 ? m.doors : doorCount(w));
+const DEFAULT_SHELVES = { doors: 1, open: 1, corner: 1, tall: 4 };
+// Число открытых полок над модулем верхнего ряда
+export const openShelfN = m => (m.utype && Number.isInteger(m.shelves) && m.shelves > 0 ? Math.min(m.shelves, 5) : 3);
+export const shelvesOf = m => (Number.isInteger(m.shelves) ? m.shelves : DEFAULT_SHELVES[m.type] ?? 0);
+// Сторона петель одиночной двери: L/R — как смотреть на фасад; на стене B начало стены справа
+export function hingeSide(key, m, auto) {
+  if (m.hinge !== 'L' && m.hinge !== 'R') return auto;
+  return (m.hinge === 'L') === (key !== 'B') ? 'start' : 'end';
+}
+// Модуль верхнего ряда → «модуль» для общих построителей (3D, детали, цена)
+export const upperAsModule = u => ({
+  ...u, utype: u.type,
+  type: { cab: 'doors', glass: 'doors', open: 'doors', hood: 'cooktop', corner: 'corner' }[u.type] || 'doors',
+  up: { glass: 'glass', open: 'open' }[u.type] || 'auto',
+});
+export function upperCornerAllowed(s, key, i, n) {
+  if (key !== 'A' || s.layout === 'straight') return false;
+  return i === 0 || (s.layout === 'U' && i === n - 1);
+}
+// Верхний ряд по текущим нижним модулям — стартовая точка для ручной сборки
+export function upperFromLower(s, key) {
+  const out = [];
+  const push = (type, w) => {
+    const last = out[out.length - 1];
+    if (type === 'gap' && last?.type === 'gap') { last.w += w; return; }
+    out.push({ id: newId(), type, w });
+  };
+  for (const m of s.walls[key]) {
+    if (!isCounter(m.type) || m.type === 'filler') { push('gap', m.w); continue; }
+    if (m.type === 'cooktop') push('hood', m.w);
+    else if (m.type === 'corner') push('corner', m.w);
+    else if (m.up === 'none') push('gap', m.w);
+    else if (m.up === 'open' || m.type === 'radius') push('open', m.w);
+    else if (m.up === 'glass') push('glass', m.w);
+    else push('cab', m.w);
+  }
+  return out;
+}
+// Безопасное копирование настроек начинки из чужого ввода
+const CFG_KEYS = ['dl', 'doors', 'hinge', 'shelves', 'accent', 'up'];
+export function cleanCfg(src, upper = false) {
+  const o = {};
+  if (!src || typeof src !== 'object') return o;
+  if (src.accent === true) o.accent = true;
+  if (src.doors === 1 || src.doors === 2) o.doors = src.doors;
+  if (src.hinge === 'L' || src.hinge === 'R') o.hinge = src.hinge;
+  if (Number.isInteger(src.shelves) && src.shelves >= 0 && src.shelves <= 6) o.shelves = src.shelves;
+  if (!upper && DRAWER_LAYOUTS.some(x => x.id === src.dl)) o.dl = src.dl;
+  if (!upper && UPPER_VARIANTS.some(u => u.id === src.up) && src.up !== 'auto') o.up = src.up;
+  return o;
+}
+void CFG_KEYS;
 
 export function wallsFor(layout) {
   return layout === 'straight' ? ['A'] : layout === 'L' ? ['A', 'B'] : ['A', 'B', 'C'];
@@ -93,6 +150,8 @@ export function defaultState() {
     lengths: { A: 2800, B: 2600, C: 2000 },
     dims: { plinth: 100, lowerH: 720, depth: 580, apron: 600, upperH: 720, upperD: 320, uppers: true, upperMode: 'standard', ceiling: 2700 },
     walls: { A: [], B: [], C: [] },
+    upFree: { A: false, B: false, C: false }, // верхний ряд собран вручную
+    upWalls: { A: [], B: [], C: [] },
     modulesTouched: false,
     hw: { hinge: 'blum-clipbm', runner: 'blum-antaro', lift: 'none', handle: 'bracket', handleFinish: 'black', handleSize: 160, handleOrient: 'v' },
     finish: {
@@ -166,6 +225,12 @@ export function normalize(s) {
       if (m.up && !UPPER_VARIANTS.some(u => u.id === m.up)) delete m.up;
       if (m.accent !== true) delete m.accent;
     });
+    if (!s.upFree) s.upFree = { A: false, B: false, C: false };
+    if (!s.upWalls) s.upWalls = { A: [], B: [], C: [] };
+    s.upWalls[key] = (s.upWalls[key] || []).filter(u => Object.hasOwn(UPPER_TYPES, u.type));
+    const n = s.upWalls[key].length;
+    s.upWalls[key].forEach((u, i) => { if (u.type === 'corner' && !upperCornerAllowed(s, key, i, n)) u.type = 'cab'; });
+    if (!wallsFor(s.layout).includes(key)) s.upFree[key] = false;
   }
 }
 
@@ -211,7 +276,15 @@ export function sanitize(raw) {
     if (!Array.isArray(W[k])) continue;
     s.walls[k] = W[k].slice(0, 40)
       .filter(m => m && typeof m.type === 'string' && Object.hasOwn(MODULE_TYPES, m.type))
-      .map(m => ({ id: newId(), type: m.type, w: num(m.w, 150, 1300, 600), ...(m.accent === true ? { accent: true } : {}), ...(UPPER_VARIANTS.some(u => u.id === m.up) && m.up !== 'auto' ? { up: m.up } : {}) }));
+      .map(m => ({ id: newId(), type: m.type, w: num(m.w, 20, 1300, 600), ...cleanCfg(m) }));
+  }
+  const UF = obj(raw.upFree), UW = obj(raw.upWalls);
+  for (const k of wallsFor(s.layout)) {
+    s.upFree[k] = bool(UF[k], false);
+    if (!Array.isArray(UW[k])) continue;
+    s.upWalls[k] = UW[k].slice(0, 40)
+      .filter(u => u && typeof u.type === 'string' && Object.hasOwn(UPPER_TYPES, u.type))
+      .map(u => ({ id: newId(), type: u.type, w: num(u.w, 50, 4000, 600), ...cleanCfg(u, true) }));
   }
   s.modulesTouched = bool(raw.modulesTouched, false);
 
@@ -289,12 +362,19 @@ export function geometry(s) {
       off += m.w;
       return r;
     });
+    let uo = offset0;
+    const upList = s.upFree?.[key] && s.dims.uppers ? s.upWalls[key] || [] : null;
+    const ups = upList ? upList.map((u, i) => {
+      const r = { ...u, offset: uo, cornerSide: u.type === 'corner' ? (i === 0 ? 'start' : 'end') : null };
+      uo += u.w;
+      return r;
+    }) : null;
     return {
       key, start, dir, n, offset0,
       length: s.lengths[key],
       usable: s.lengths[key] - offset0,
       used: off - offset0,
-      mods,
+      mods, ups, upUsed: uo - offset0,
     };
   });
 }
@@ -403,13 +483,21 @@ export function price(s) {
     } else doors(w, h, n);
   };
 
-  const addModule = (mo, withUppers = true, withTop = true) => {
+  const addModule = (mo, withUppers = true, withTop = true, lower = true) => {
     const w = m(mo.w), D = m(d.depth), h = m(d.lowerH);
     const counterRun = isCounter(mo.type);
-    switch (mo.type) {
-      case 'doors': box(w, h, D); doors(w, h); break;
-      case 'sink': box(w, h, D, 0); doors(w, h); st.cutouts++; break;
-      case 'drawers': box(w, h, D, 0); st.facade += w * h; st.drawers += 3; st.fronts += 3; st.frontsLow += 3; break;
+    const nD = doorsOf(mo);
+    if (lower) switch (mo.type) {
+      case 'doors': box(w, h, D, shelvesOf(mo)); doors(w, h, nD); break;
+      case 'sink': box(w, h, D, 0); doors(w, h, nD); st.cutouts++; break;
+      case 'drawers':
+        box(w, h, D, 0);
+        for (const [kind, k] of drawerPlan(mo)) {
+          if (kind === 'door') doors(w, h * k, nD);
+          else { st.facade += w * h * k; st.drawers += 1; st.fronts += 1; st.frontsLow += 1; }
+        }
+        break;
+      case 'filler': st.facade += w * h; break;
       case 'cooktop':
         box(w, h, D, 0); st.cutouts++;
         if (s.tech.ovenUnder) { st.facade += w * 0.12; st.drawers += 1; st.fronts += 1; st.frontsLow += 1; }
@@ -427,14 +515,14 @@ export function price(s) {
         break;
       }
       case 'dishwasher': st.facade += w * h; st.fronts += 1; st.frontsLow += 1; break;
-      case 'open': box(w, h, D, 1); break;
-      case 'corner': box(w, h, D); doors(w - D, h, 1); break;
+      case 'open': box(w, h, D, shelvesOf(mo)); break;
+      case 'corner': box(w, h, D, shelvesOf(mo)); doors(w - D, h, 1); break;
       case 'tall': {
         const th = m(H.top - d.plinth);
-        box(w, th, D, 4);
-        doors(w, h);
-        doors(w, m(H.upperTop - d.plinth) - h);
-        if (H.mezzH) doors(w, m(H.mezzH));
+        box(w, th, D, shelvesOf(mo));
+        doors(w, h, nD);
+        doors(w, m(H.upperTop - d.plinth) - h, nD);
+        if (H.mezzH) doors(w, m(H.mezzH), nD);
         break;
       }
       case 'fridge': break;
@@ -446,19 +534,23 @@ export function price(s) {
         break;
       }
     }
-    if (mo.type !== 'fridge') st.legs += 4;
-    if (counterRun) { if (withTop) st.top += w; st.plinth += w; }
-    else if (mo.type !== 'fridge') st.plinth += w;
+    if (lower) {
+      if (mo.type !== 'fridge' && mo.type !== 'filler') st.legs += 4;
+      if (counterRun) { if (withTop) st.top += w; st.plinth += w; }
+      else if (mo.type !== 'fridge') st.plinth += w;
+    }
 
-    if (withUppers && d.uppers && counterRun) {
+    if (withUppers && d.uppers && mo.type === 'filler') st.facade += w * m(H.upperH + H.mezzH);
+    else if (withUppers && d.uppers && counterRun) {
       upperMode = true;
       const uh = m(H.upperH), UD = m(d.upperD), mh = m(H.mezzH);
+      const upSh = mo.utype && Number.isInteger(mo.shelves) ? mo.shelves : 1;
       const freeHood = mo.type === 'cooktop' && ['dome', 'slanted'].includes(s.tech.hood);
       const variant = mo.up || 'auto';
       if (freeHood || variant === 'none') {
         // над плитой — купольная/наклонная вытяжка или пустая стена
       } else if (variant === 'open' && !['cooktop', 'radius', 'corner'].includes(mo.type)) {
-        st.carcass += 3 * w * UD; st.edge += 3 * w; st.openShelves = (st.openShelves || 0) + 3;
+        { const n = openShelfN(mo); st.carcass += n * w * UD; st.edge += n * w; st.openShelves = (st.openShelves || 0) + n; }
       } else if (mo.type === 'radius') {
         box(w, uh, UD, 2); st.radius += 1;
       } else if (mo.type === 'cooktop' && s.tech.hood === 'built') {
@@ -467,15 +559,18 @@ export function price(s) {
       } else if (mo.type === 'corner') {
         box(w, uh, UD); doors(w - UD, uh, 1);
       } else {
-        box(w, uh, UD); upperFront(w, uh, doorCount(w), variant === 'glass' || f.glassUppers);
+        box(w, uh, UD, upSh); upperFront(w, uh, nD, variant === 'glass' || f.glassUppers);
       }
-      if (mh > 0 && mo.type !== 'radius' && !freeHood && variant !== 'none') { box(w, mh, UD, 0); upperFront(w, mh, doorCount(w), false); }
+      if (mh > 0 && mo.type !== 'radius' && !freeHood && variant !== 'none') { box(w, mh, UD, 0); upperFront(w, mh, nD, false); }
       if (variant !== 'none' && !freeHood) st.upperRun += w;
       upperMode = false;
     }
 
   };
-  for (const wall of geometry(s)) for (const mo of wall.mods) addModule(mo);
+  for (const wall of geometry(s)) {
+    for (const mo of wall.mods) addModule(mo, !wall.ups);
+    if (wall.ups) for (const u of wall.ups) if (u.type !== 'gap') addModule(upperAsModule(u), true, false, false);
+  }
 
   // остров: модули без верхних шкафов, столешница считается отдельно
   const isl = s.island.on ? islandLayout(s) : null;

@@ -302,6 +302,28 @@ export const MODULE_TYPES = {
   washer:     { name: 'Стиральная машина', short: 'СМА',    min: 600, max: 600 },
   wine:       { name: 'Винный шкаф',       short: 'Вино',   min: 300, max: 600 },
   radius:     { name: 'Радиусные полки',   short: 'R-полки', min: 250, max: 450 },
+  filler:     { name: 'Планка-добор',      short: 'Планка', min: 20,  max: 300 },
+};
+
+// Раскладка фасадов модуля «Ящики» снизу вверх: drawer — ящик, door — дверца; k — доля высоты
+export const DRAWER_LAYOUTS = [
+  { id: '3',    name: '2 больших + узкий', plan: [['drawer', 0.375], ['drawer', 0.375], ['drawer', 0.25]] },
+  { id: 'eq3',  name: '3 равных',          plan: [['drawer', 1 / 3], ['drawer', 1 / 3], ['drawer', 1 / 3]] },
+  { id: '2',    name: '2 больших',         plan: [['drawer', 0.5], ['drawer', 0.5]] },
+  { id: '4',    name: '4 ящика',           plan: [['drawer', 0.25], ['drawer', 0.25], ['drawer', 0.25], ['drawer', 0.25]] },
+  { id: 'pot',  name: 'Кастрюльный + узкий', plan: [['drawer', 0.72], ['drawer', 0.28]] },
+  { id: '1',    name: '1 глубокий',        plan: [['drawer', 1]] },
+  { id: 'door', name: 'Ящик + дверцы',     plan: [['door', 0.75], ['drawer', 0.25]] },
+];
+
+// Верхний ряд, собранный вручную (независимо от нижних модулей)
+export const UPPER_TYPES = {
+  cab:    { name: 'Шкаф',            short: 'Шкаф',   min: 150, max: 1000 },
+  glass:  { name: 'Витрина',         short: 'Витр.',  min: 250, max: 1000 },
+  open:   { name: 'Открытые полки',  short: 'Полки',  min: 250, max: 1800 },
+  hood:   { name: 'Над плитой (вытяжка)', short: 'Вытяж.', min: 450, max: 1000 },
+  corner: { name: 'Угловой',         short: 'Угол',   min: 0,   max: 1300 },
+  gap:    { name: 'Пусто',           short: '—',      min: 50,  max: 4000 },
 };
 
 // ── Скругление фасадов (фрезеровка радиуса углов), цена за фасад ──

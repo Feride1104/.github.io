@@ -242,7 +242,9 @@ function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 async function makePoster() {
   const s = C.state, sc = C.scene;
   try { await document.fonts.load('800 40px Manrope'); await document.fonts.load('600 20px Manrope'); } catch { /* шрифт по умолчанию */ }
-  const main = sc.snapshot(1544, 1048, 'persp');
+  // главный кадр — последний рендер из студии, если он есть
+  const rd = C.renders?.()[0];
+  const main = rd ? rd.url : sc.snapshot(1544, 1048, 'persp');
   const front = sc.snapshot(760, 432, 'front');
   const top = sc.snapshot(760, 432, 'top');
   const [iMain, iFront, iTop] = await Promise.all([loadImg(main), loadImg(front), loadImg(top)]);
@@ -250,7 +252,12 @@ async function makePoster() {
   cv.width = 2400; cv.height = 1600;
   const g = cv.getContext('2d');
   g.fillStyle = '#eceee9'; g.fillRect(0, 0, 2400, 1600);
-  const pic = (im, x, y, w, h, r) => { if (!im) return; g.save(); rr(g, x, y, w, h, r); g.clip(); g.drawImage(im, x, y, w, h); g.restore(); };
+  // вписать картинку с обрезкой по центру (cover)
+  const pic = (im, x, y, w, h, r) => {
+    if (!im) return;
+    const k = Math.max(w / im.width, h / im.height), sw = w / k, sh = h / k;
+    g.save(); rr(g, x, y, w, h, r); g.clip(); g.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x, y, w, h); g.restore();
+  };
   pic(iMain, 48, 48, 1544, 1048, 40);
   pic(iFront, 48, 1120, 760, 432, 32);
   pic(iTop, 832, 1120, 760, 432, 32);
@@ -261,7 +268,7 @@ async function makePoster() {
     g.fillStyle = 'rgba(255,255,255,.8)'; rr(g, x, y, w, 46, 23); g.fill();
     g.fillStyle = '#131915'; g.fillText(t, x + 18, y + 31);
   };
-  tag('3D-визуализация', 72, 72); tag('Фронтально', 72, 1144); tag('Сверху', 856, 1144);
+  tag(rd ? 'Визуализация' : '3D-визуализация', 72, 72); tag('Фронтально', 72, 1144); tag('Сверху', 856, 1144);
 
   // правая панель
   g.fillStyle = '#121814'; rr(g, 1616, 48, 736, 1048, 40); g.fill();
@@ -335,12 +342,24 @@ function specLines() {
   ];
 }
 let sheetsCache = {};
+// уменьшить картинку до max px по длинной стороне → dataURL (для вставки в лист)
+async function shrink(url, max) {
+  const im = await loadImg(url);
+  if (!im) return null;
+  const k = Math.min(1, max / Math.max(im.width, im.height));
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+  cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+  return cv.toDataURL('image/jpeg', 0.88);
+}
 async function getSheets(kind) {
   if (sheetsCache[kind]) return sheetsCache[kind];
   if (!posterUrl && C.scene) posterUrl = await makePoster();
   const priceRows = [...cache.p.items.map(i => [i.name, i.note, m(i.sum)]), ...cache.p.services.map(i => [i.name, '', m(i.sum)])];
   const r = [`Итого`, '', m(cache.p.total)]; r.bold = true; priceRows.push(r);
-  sheetsCache[kind] = buildSheets(C.state, { kind, poster: posterUrl?.poster, specLines: specLines(), priceRows });
+  // рендеры из студии — отдельными листами в проекте для клиента
+  const renders = kind === 'client' ? await Promise.all((C.renders?.() || []).slice(0, 4).map(r => shrink(r.url, 2200))) : [];
+  sheetsCache[kind] = buildSheets(C.state, { kind, poster: posterUrl?.poster, specLines: specLines(), priceRows, renders: renders.filter(Boolean) });
   return sheetsCache[kind];
 }
 let busy = false;

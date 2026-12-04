@@ -287,11 +287,12 @@ function moduleSheet(s, b, cl, info, t) {
   if (hinges) hw.push(`Петля ${find(HINGES, s.hw.hinge).name} — ${hinges} шт.`);
   if (drawers) hw.push(`Направляющие ${find(RUNNERS, s.hw.runner).name} — ${drawers} компл.`);
   if (lifts) hw.push(`${find(LIFTS, s.hw.lift).name} — ${lifts} компл.`);
-  const hcount = b.fronts.filter(f => !['glass', 'glass-lift', 'dw'].includes(f.kind)).length;
+  const hcount = b.fronts.filter(f => !['glass', 'glass-lift', 'dw', 'panel'].includes(f.kind)).length;
   const hd = find(HANDLES, s.hw.handle);
   if (hcount && !hd.perMeter) hw.push(`${hd.name}${hd.sizes.length ? ' ' + s.hw.handleSize : ''} — ${hcount} шт.`);
   if (b.boxes.some(x => x.zone === 'low' || x.zone === 'tall')) hw.push('Опора регулируемая 100 — 4 шт.');
   if (b.boxes.some(x => x.zone === 'up' || x.zone === 'mezz')) hw.push(`Навес регулируемый — ${b.boxes.filter(x => x.zone === 'up' || x.zone === 'mezz').length * 2} шт.`);
+  if (b.shelvesOpen) hw.push(`Крепёж скрытый для полок — ${b.shelvesOpen.n} компл.`);
   const hy = 9 + tb.h + 5;
   g += T(200, hy, 'Фурнитура модуля:', 2.6, 'font-weight="700"');
   hw.forEach((h, i) => { g += T(200, hy + 4.5 + i * 4, '— ' + clip(h, 84, 2.4), 2.4); });
@@ -441,6 +442,10 @@ export function buildSheets(s, extra = {}) {
     lines.slice(0, 11).forEach((l, i) => { g += T(23, 160 + i * 4, clip(l, 82, 2.4), 2.4); });
     return sheet(g, { ...info, code: `${proj} ВО`, title: s.name, sub: `Кухня ${lens} мм. Общий вид`, material: '', scale: '—' }, 1);
   });
+  // 1а. визуализации из студии рендера
+  (extra.renders || []).forEach((url, i) => push(`Визуализация ${i + 1}`, info => sheet(
+    T(24, 13, 'Визуализация', 3.5, 'font-weight="700"') + `<image href="${url}" x="22" y="16" width="268" height="170" preserveAspectRatio="xMidYMid meet"/>`,
+    { ...info, code: `${proj} ВЗ${i + 1}`, title: s.name, sub: `Визуализация ${i + 1}`, scale: '—' })));
   // 2. план
   push('План', info => sheet(T(24, 13, 'План расстановки модулей', 3.5, 'font-weight="700"') + embed(planSVG(s), 22, 16, 268, 170), { ...info, code: `${proj}.00 ПЛ`, title: 'План расстановки', scale: '1:25' }));
   // 3. развёртки
@@ -464,7 +469,7 @@ export function buildSheets(s, extra = {}) {
     });
   } else {
     // 5. сборочные чертежи модулей
-    for (const b of bl) if (b.boxes.length) push(`Модуль ${b.code}`, info => moduleSheet(s, b, cl, { ...info }, t));
+    for (const b of bl) if (b.boxes.length || b.shelvesOpen) push(`Модуль ${b.code}`, info => moduleSheet(s, b, cl, { ...info }, t));
     // 6. спецификация деталей
     const prow = [];
     for (const g of cl.groups) {

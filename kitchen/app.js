@@ -2,12 +2,14 @@ import {
   CURRENCY, CONTACTS, PRICES, DECORS, BODIES, EDGES, BACKS, FACADES, FINISHES, STYLES, TOPS, APRONS,
   HINGES, RUNNERS, LIFTS, HANDLES, HANDLE_FINISHES, HW_PRESETS, MODULE_TYPES,
   LIGHTS, CORNICES, PLINTH_COLORS, WALL_COLORS, FLOORS, ISLAND_MODES, PENDANTS, RADII, COOKTOPS, HOODS,
-  STYLE_PRESETS, UPPER_VARIANTS,
+  STYLE_PRESETS, UPPER_VARIANTS, DRAWER_LAYOUTS, UPPER_TYPES,
 } from './config.js';
 import {
   defaultState, autofillAll, autofillWall, normalize, sanitize, price, wallsFor, usableLength, heights,
   minWidth, cornerAllowed, newId, find, LIFT_MAX_H, handleUnitPrice, islandLayout, sockets, isCounter,
+  doorsOf, shelvesOf, drawerPlan, upperFromLower, upperCornerAllowed, geometry, openShelfN,
 } from './model.js';
+import { blocks } from './production.js';
 
 // Скрипт Telegram подгружаем только внутри Telegram: обычный посетитель сайта
 // не обращается ни к каким сторонним серверам.
@@ -77,7 +79,7 @@ function save() {
 }
 
 let state = load();
-const ui = { wall: 'A', sel: null, search: { facade: '', body: '', top: '' }, doors: false, dims: false, sockets: false, consent: false, extra: { name: '', qty: 1, price: '' } };
+const ui = { wall: 'A', row: 'low', sel: null, search: { facade: '', body: '', top: '' }, doors: false, dims: false, sockets: false, consent: false, extra: { name: '', qty: 1, price: '' } };
 
 // ── 3D ──────────────────────────────────────────────────────
 let scene = null, sceneQueued = false;
@@ -90,6 +92,15 @@ import('./scene.js')
   .then(({ KitchenScene }) => {
     scene = new KitchenScene($('#canvas'));
     scene.build(state);
+    // касание модуля в 3D открывает его в конструкторе
+    scene.onPick = p => {
+      const si = STEPS.findIndex(x => x.key === 'modules');
+      if (!p) { if (state.step === si && ui.sel) { ui.sel = null; renderPanel(); } return; }
+      ui.wall = p.wall; ui.row = p.row; ui.sel = p.id;
+      haptic();
+      if (state.step !== si) goto(si); else renderPanel();
+      document.querySelector('.editor')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
     scene.setSockets(ui.sockets);
     $('#viewerHint').textContent = 'Крутите пальцем, щипок — масштаб';
     setTimeout(() => $('#viewerHint').classList.add('hide'), 3500);
@@ -308,57 +319,11 @@ const RENDER = {
     const walls = wallsFor(state.layout);
     if (!walls.includes(ui.wall)) ui.wall = 'A';
     const key = ui.wall;
-    const list = state.walls[key];
-    const usable = usableLength(state, key);
-    const used = list.reduce((a, m) => a + m.w, 0);
-    const rem = usable - used;
-    const scale = Math.max(usable, used);
-    let acc = 0;
-    const segs = list.map(m => {
-      acc += m.w;
-      const over = acc > usable;
-      return `<button class="seg t-${m.type} ${ui.sel === m.id ? 'on' : ''} ${over ? 'over' : ''} ${m.accent ? 'acc' : ''}" style="flex:0 0 ${(m.w / scale) * 100}%" data-act="sel" data-id="${m.id}">
-        <b>${m.w}</b><span>${MODULE_TYPES[m.type].short}</span></button>`;
-    }).join('');
-
-    let status;
-    if (rem < 0) status = `<p class="hint warn">Перебор ${-rem} мм — уменьшите или удалите модуль</p>`;
-    else if (rem === 0) status = `<p class="hint ok">Стена заполнена ровно: ${used} из ${usable} мм</p>`;
-    else if (rem < 300) status = `<p class="hint">Занято ${used} из ${usable} мм · остаток ${rem} мм закроем планкой</p>`;
-    else status = `<p class="hint">Занято ${used} из ${usable} мм · свободно ${rem} мм</p>`;
-
-    const idx = list.findIndex(m => m.id === ui.sel);
-    const sel = list[idx];
-    let editor = `<p class="hint">Нажмите на модуль, чтобы изменить тип или ширину.</p>`;
-    if (sel) {
-      const types = Object.entries(MODULE_TYPES).filter(([t]) => t !== 'corner' || cornerAllowed(state, key, idx));
-      editor = `<label class="lbl">Тип модуля</label>
-        <div class="types">${types.map(([t, v]) => `<button class="${t === sel.type ? 'on' : ''}" data-act="type" data-type="${t}">${v.name}</button>`).join('')}</div>
-        <label class="lbl">Ширина, мм</label>
-        <div class="stepper">
-          <button data-act="w" data-d="-50" aria-label="Уже">−</button>
-          <input type="number" inputmode="numeric" data-act-input="w" value="${sel.w}" step="50">
-          <button data-act="w" data-d="50" aria-label="Шире">+</button>
-        </div>
-        <div class="row">
-          <button class="btn soft small" data-act="move" data-d="-1" ${idx === 0 ? 'disabled' : ''}>← Левее</button>
-          <button class="btn soft small" data-act="move" data-d="1" ${idx === list.length - 1 ? 'disabled' : ''}>Правее →</button>
-          <button class="btn soft small danger" data-act="del">Удалить</button>
-        </div>
-        ${state.dims.uppers && isCounter(sel.type) && !['cooktop', 'radius', 'corner'].includes(sel.type) ? `<label class="lbl">Над модулем</label>
-        <div class="types">${UPPER_VARIANTS.map(u => `<button class="${(sel.up || 'auto') === u.id ? 'on' : ''}" data-act="up" data-up="${u.id}">${u.name}</button>`).join('')}</div>` : ''}
-        <label class="lbl">Цвет фасадов модуля</label>
-        <div class="types"><button class="${sel.accent ? '' : 'on'}" data-act="accent" data-v="0">Основной</button><button class="${sel.accent ? 'on' : ''}" data-act="accent" data-v="1">Акцент · ${esc(decorName(state.design.accentDecor))}</button></div>`;
-    }
-
-    return `
-      ${walls.length > 1 ? `<div class="tabs">${walls.map(k => `<button class="${k === key ? 'on' : ''}" data-act="wall" data-wall="${k}">Стена ${k} · ${state.lengths[k]}</button>`).join('')}</div>` : ''}
-      ${card(`Стена ${key}`, `<div class="wallbar">${segs}</div>${status}<div class="editor">${editor}</div>
-        <div class="row">
-          <button class="btn ghost small" data-act="add" ${rem < 150 ? 'disabled' : ''}>+ Добавить модуль</button>
-          <button class="btn ghost small" data-act="auto">Заполнить заново</button>
-        </div>`, `${list.length} модулей, порядок ${key === 'A' ? 'слева направо' : 'от угла'}`)}
-      <p class="hint" style="margin:0 4px 14px">Над мойкой, ящиками и дверцами автоматически ставятся верхние шкафы, над плитой — укороченный шкаф и вытяжка.</p>`;
+    const upRow = ui.row === 'up' && state.dims.uppers;
+    const tabs = walls.length > 1 ? `<div class="tabs">${walls.map(k => `<button class="${k === key ? 'on' : ''}" data-act="wall" data-wall="${k}">Стена ${k} · ${state.lengths[k]}</button>`).join('')}</div>` : '';
+    const rows = state.dims.uppers ? `<div class="tabs rows"><button class="${upRow ? '' : 'on'}" data-act="row" data-row="low">Нижний ряд и пеналы</button><button class="${upRow ? 'on' : ''}" data-act="row" data-row="up">Верхний ряд${state.upFree[key] ? ' · свой' : ''}</button></div>` : '';
+    const preview = card('Вид спереди', `<div class="wallview">${wallPreview(key)}</div>`, 'Нажмите на модуль на развёртке или прямо в 3D');
+    return `${tabs}${rows}${preview}${upRow ? upperRowView(key) : lowerRowView(key)}`;
   },
 
   island() {
@@ -577,6 +542,7 @@ function updatePrice() {
 function renderPanel() {
   const step = STEPS[state.step];
   $('#panel').innerHTML = `<h2 class="step-title">${step.title}</h2>${RENDER[step.key]()}`;
+  scene?.highlight(step.key === 'modules' ? ui.sel : null);
 }
 function render() { renderChrome(); renderPanel(); }
 
@@ -605,35 +571,244 @@ function toast(text) {
   toast.t = setTimeout(() => t.classList.remove('show'), 2600);
 }
 
+// ── конструктор модулей ─────────────────────────────────────
+const svgEsc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Живая развёртка стены: корпуса, фасады, ящики, открывание; модули кликабельны
+function wallPreview(key) {
+  const geo = geometry(state).find(w => w.key === key);
+  if (!geo) return '';
+  const H = heights(state.dims, find(TOPS, state.finish.topMat).thickness);
+  const L = geo.length, C = state.dims.ceiling;
+  const mirror = key === 'B';
+  const X = (a, w) => (mirror ? L - a - w : a);
+  const Y = y => C - y;
+  const hexOf = id => DECORS.find(d => d.id === id)?.hex || '#ddd';
+  const fac = hexOf(state.finish.facadeDecor), facUp = state.design.twoTone ? hexOf(state.design.upperDecor) : fac, acc = hexOf(state.design.accentDecor);
+  let g = `<rect x="0" y="0" width="${L}" height="${C}" fill="#f3f4ef"/>`;
+  if (state.dims.uppers) g += `<rect x="0" y="${Y(H.upperBottom)}" width="${L}" height="${state.dims.apron}" fill="#e9ebe4"/>`;
+  for (const b of blocks(state).filter(x => x.wall === key)) {
+    const on = b.id === ui.sel;
+    const row = b.upperOnly ? 'up' : 'low';
+    let q = '';
+    if (!b.upperOnly && !['fridge', 'filler'].includes(b.type)) q += `<rect x="${X(b.at, b.w)}" y="${Y(state.dims.plinth)}" width="${b.w}" height="${state.dims.plinth}" fill="#3c423e"/>`;
+    for (const x of b.boxes) q += `<rect x="${X(b.at, b.w)}" y="${Y(x.y + x.h)}" width="${b.w}" height="${x.h}" fill="#fff" stroke="#2a302c" stroke-width="6"/>`;
+    if (isCounter(b.type) && !b.upperOnly) q += `<rect x="${X(b.at, b.w)}" y="${Y(H.counter)}" width="${b.w}" height="${H.counter - H.lowerTop}" fill="#b9a68d"/>`;
+    for (const a of b.apps) {
+      if (a.kind === 'fridge') q += `<rect x="${X(b.at + a.x, a.w)}" y="${Y(a.h)}" width="${a.w}" height="${a.h}" rx="30" fill="#e4e7e8" stroke="#2a302c" stroke-width="6"/>`;
+      if (['oven', 'micro'].includes(a.kind)) q += `<rect x="${X(b.at + a.x, a.w) + 15}" y="${Y(a.y + a.h) + 10}" width="${a.w - 30}" height="${a.h - 20}" fill="#2d322f"/>`;
+      if (a.kind === 'dome' || a.kind === 'slanted') q += `<path d="M${X(b.at, 0) + (mirror ? -b.w / 2 : b.w / 2) - 300} ${Y(a.y)} h600 l-170 -220 h-260 z" fill="#c6cacc"/><rect x="${X(b.at, 0) + (mirror ? -b.w / 2 : b.w / 2) - 120}" y="0" width="240" height="${Y(a.y) - 220}" fill="#c6cacc"/>`;
+    }
+    for (const fr of b.fronts) {
+      const fx = X(b.at + fr.x, fr.w) + 6, fy = Y(fr.y + fr.h) + 6, fw = fr.w - 12, fh = fr.h - 12;
+      const col = fr.accent ? acc : fr.zone === 'up' || fr.zone === 'mezz' ? facUp : fac;
+      const glass = fr.kind.startsWith('glass');
+      q += `<rect x="${fx}" y="${fy}" width="${fw}" height="${fh}" rx="8" fill="${glass ? '#cfe1e4' : col}" stroke="#2a302c" stroke-width="5"/>`;
+      if (fr.hinge === 'start' || fr.hinge === 'end') {
+        const left = (fr.hinge === 'start') !== mirror;
+        const xa = left ? fx : fx + fw, xb = left ? fx + fw : fx;
+        q += `<path d="M${xb} ${fy} L${xa} ${fy + fh / 2} L${xb} ${fy + fh}" fill="none" stroke="#2a302c" stroke-opacity=".45" stroke-width="5" stroke-dasharray="26 18"/>`;
+      } else if (fr.hinge === 'top') q += `<path d="M${fx} ${fy + fh} L${fx + fw / 2} ${fy} L${fx + fw} ${fy + fh}" fill="none" stroke="#2a302c" stroke-opacity=".45" stroke-width="5" stroke-dasharray="26 18"/>`;
+      if (fr.kind === 'drawer') q += `<rect x="${fx + fw / 2 - Math.min(80, fw / 4)}" y="${fy + Math.min(50, fh / 3)}" width="${Math.min(160, fw / 2)}" height="16" rx="8" fill="#2a302c" opacity=".55"/>`;
+      if (fr.label) q += `<text x="${fx + fw / 2}" y="${fy + fh / 2 + 30}" font-size="90" text-anchor="middle" fill="#2a302c" opacity=".6">${svgEsc(fr.label)}</text>`;
+    }
+    if (b.shelvesOpen) for (let i = 0; i < b.shelvesOpen.n; i++) q += `<rect x="${X(b.at, b.w)}" y="${Y(b.shelvesOpen.y + 120 + (i * (b.shelvesOpen.h * 0.8 - 120)) / Math.max(1, b.shelvesOpen.n - 1))}" width="${b.w}" height="32" fill="#9b8466"/>`;
+    // рамка выбора по всей высоте модуля
+    const ys = [...b.boxes.map(x => [x.y, x.y + x.h]), ...b.fronts.map(f => [f.y, f.y + f.h]), ...b.apps.filter(a => a.h).map(a => [a.y || 0, (a.y || 0) + a.h]), ...(b.shelvesOpen ? [[b.shelvesOpen.y, b.shelvesOpen.y + b.shelvesOpen.h]] : [])].flat();
+    const y0 = ys.length ? Math.min(...ys) : 0, y1 = ys.length ? Math.max(...ys) : state.dims.lowerH;
+    const hit = `<rect x="${X(b.at, b.w)}" y="${Y(y1)}" width="${b.w}" height="${y1 - y0}" fill="${on ? 'rgba(255,122,26,.16)' : 'transparent'}" stroke="${on ? '#ff7a1a' : 'none'}" stroke-width="22"/>`;
+    g += `<g class="wv-m" data-act="pick" data-id="${svgEsc(b.id)}" data-row="${row}">${q}${hit}<text x="${X(b.at, b.w) + b.w / 2}" y="${Y(y1) - 40}" font-size="88" font-weight="800" text-anchor="middle" fill="${on ? '#ff7a1a' : '#5d675f'}">${svgEsc(b.code)}</text></g>`;
+  }
+  g += `<line x1="0" y1="${C}" x2="${L}" y2="${C}" stroke="#2a302c" stroke-width="14"/>`;
+  return `<svg viewBox="-20 -140 ${L + 40} ${C + 160}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Развёртка стены ${key}">${g}</svg>`;
+}
+
+// мини-иконка раскладки ящиков
+function dlIcon(id) {
+  const plan = (DRAWER_LAYOUTS.find(x => x.id === id) || DRAWER_LAYOUTS[0]).plan;
+  let y = 30, out = '';
+  for (const [kind, k] of plan) {
+    const h = 28 * k;
+    y -= h;
+    out += `<rect x="2" y="${y + 1}" width="20" height="${h - 2}" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/>`;
+    out += kind === 'door' ? `<path d="M12 ${y + 1} v${h - 2}" stroke="currentColor" stroke-width="1.2"/>` : `<path d="M9 ${y + Math.min(4, h / 3)} h6" stroke="currentColor" stroke-width="1.6"/>`;
+  }
+  return `<svg viewBox="0 0 24 32" width="20" height="26">${out}</svg>`;
+}
+const cfgChips = (label, k, cur, opts) => `<label class="lbl">${label}</label><div class="types">${opts.map(([v, name]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" data-act="cfg" data-k="${k}" data-v="${v}">${name}</button>`).join('')}</div>`;
+
+// Начинка выбранного модуля: двери, петли, полки, ящики
+function fillEditor(sel, upper) {
+  let h = '';
+  const t = upper ? sel.type : sel.type;
+  const nD = doorsOf(upper ? { ...sel } : sel);
+  const hasDoors = upper ? ['cab', 'glass'].includes(t) : ['doors', 'sink', 'tall'].includes(t) || (t === 'drawers' && drawerPlan(sel).some(p => p[0] === 'door'));
+  if (!upper && t === 'drawers') {
+    h += `<label class="lbl">Раскладка ящиков</label><div class="types dl">${DRAWER_LAYOUTS.map(d => `<button class="${(sel.dl || '3') === d.id ? 'on' : ''}" data-act="cfg" data-k="dl" data-v="${d.id}">${dlIcon(d.id)}<span>${d.name}</span></button>`).join('')}</div>`;
+  }
+  if (hasDoors) {
+    h += cfgChips('Дверей', 'doors', sel.doors || 'auto', [['auto', `Авто (${nD})`], [1, 'Одна'], [2, 'Две']]);
+    if (nD === 1) h += cfgChips('Петли', 'hinge', sel.hinge || 'auto', [['auto', 'Авто'], ['L', 'Слева'], ['R', 'Справа']]);
+  }
+  if (upper && ['cab', 'glass'].includes(t)) h += cfgChips('Полок внутри', 'shelves', Number.isInteger(sel.shelves) ? sel.shelves : 'auto', [['auto', 'Авто'], [0, '0'], [1, '1'], [2, '2'], [3, '3']]);
+  if (upper && t === 'open') h += cfgChips('Полок', 'shelves', openShelfN({ ...sel, utype: 'open' }), [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']]);
+  if (!upper && ['doors', 'open', 'corner'].includes(t)) h += cfgChips('Полок внутри', 'shelves', shelvesOf(sel), [[0, '0'], [1, '1'], [2, '2'], [3, '3']]);
+  if (!upper && t === 'tall') h += cfgChips('Полок внутри', 'shelves', shelvesOf(sel), [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]);
+  if (t !== 'gap' && t !== 'filler') h += `<label class="lbl">Цвет фасадов модуля</label>
+    <div class="types"><button class="${sel.accent ? '' : 'on'}" data-act="accent" data-v="0">Основной</button><button class="${sel.accent ? 'on' : ''}" data-act="accent" data-v="1">Акцент · ${esc(decorName(state.design.accentDecor))}</button></div>`;
+  return h ? `<div class="fill"><b class="fill-h">Начинка</b>${h}</div>` : '';
+}
+
+function rowStatus(usable, used) {
+  const rem = usable - used;
+  if (rem < 0) return `<p class="hint warn">Перебор ${-rem} мм — уменьшите или удалите модуль</p>`;
+  if (rem === 0) return `<p class="hint ok">Заполнено ровно: ${used} из ${usable} мм</p>`;
+  return `<p class="hint">Занято ${used} из ${usable} мм · свободно <b>${rem} мм</b></p>`;
+}
+function segsHtml(list, usable, names, cls = '') {
+  const used = list.reduce((a, m) => a + m.w, 0);
+  const scale = Math.max(usable, used);
+  let acc = 0;
+  return list.map(m => {
+    acc += m.w;
+    return `<button class="seg ${cls}t-${m.type} ${ui.sel === m.id ? 'on' : ''} ${acc > usable ? 'over' : ''} ${m.accent ? 'acc' : ''}" style="flex:0 0 ${(m.w / scale) * 100}%" data-act="sel" data-id="${m.id}">
+      <b>${m.w}</b><span>${names[m.type].short}</span></button>`;
+  }).join('');
+}
+function widthEditor(sel, idx, n, rem, max) {
+  return `<label class="lbl">Ширина, мм</label>
+    <div class="stepper">
+      <button data-act="w" data-d="-50" aria-label="Уже на 50">−50</button>
+      <button data-act="w" data-d="-10" aria-label="Уже на 10">−10</button>
+      <input type="number" inputmode="numeric" data-act-input="w" value="${sel.w}" step="10">
+      <button data-act="w" data-d="10" aria-label="Шире на 10">+10</button>
+      <button data-act="w" data-d="50" aria-label="Шире на 50">+50</button>
+    </div>
+    <div class="row">
+      ${rem > 0 && sel.w < max ? `<button class="btn soft small" data-act="fill-rest">Занять остаток +${Math.min(rem, max - sel.w)}</button>` : ''}
+      <button class="btn soft small" data-act="move" data-d="-1" ${idx === 0 ? 'disabled' : ''}>← Левее</button>
+      <button class="btn soft small" data-act="move" data-d="1" ${idx === n - 1 ? 'disabled' : ''}>Правее →</button>
+      <button class="btn soft small" data-act="dup">Копия</button>
+      <button class="btn soft small danger" data-act="del">Удалить</button>
+    </div>`;
+}
+
+function lowerRowView(key) {
+  const list = state.walls[key];
+  const usable = usableLength(state, key);
+  const used = list.reduce((a, m) => a + m.w, 0);
+  const rem = usable - used;
+  const idx = list.findIndex(m => m.id === ui.sel);
+  const sel = list[idx];
+  let editor = `<p class="hint">Выберите модуль на полосе, на развёртке или касанием в 3D. Новый модуль встаёт справа от выбранного.</p>`;
+  if (sel) {
+    const types = Object.entries(MODULE_TYPES).filter(([t]) => t !== 'corner' || cornerAllowed(state, key, idx));
+    editor = `<label class="lbl">Тип модуля</label>
+      <div class="types">${types.map(([t, v]) => `<button class="${t === sel.type ? 'on' : ''}" data-act="type" data-type="${t}">${v.name}</button>`).join('')}</div>
+      ${widthEditor(sel, idx, list.length, rem, MODULE_TYPES[sel.type].max)}
+      ${fillEditor(sel, false)}
+      ${state.dims.uppers && !state.upFree[key] && isCounter(sel.type) && !['cooktop', 'radius', 'corner', 'filler'].includes(sel.type) ? `<label class="lbl">Над модулем</label>
+      <div class="types">${UPPER_VARIANTS.map(u => `<button class="${(sel.up || 'auto') === u.id ? 'on' : ''}" data-act="up" data-up="${u.id}">${u.name}</button>`).join('')}</div>` : ''}`;
+  }
+  return card(`Стена ${key} · низ`, `<div class="wallbar">${segsHtml(list, usable, MODULE_TYPES)}</div>${rowStatus(usable, used)}<div class="editor">${editor}</div>
+      <div class="row">
+        <button class="btn ghost small" data-act="add" ${rem < 150 ? 'disabled' : ''}>+ Модуль</button>
+        <button class="btn ghost small" data-act="add-filler" ${rem < 20 ? 'disabled' : ''}>+ Планка</button>
+        <button class="btn ghost small" data-act="auto">Заполнить заново</button>
+        <button class="btn ghost small" data-act="clear" ${list.length ? '' : 'disabled'}>Очистить стену</button>
+      </div>`, `${list.length} модулей, порядок ${key === 'B' ? 'от угла (справа налево на развёртке)' : 'слева направо'}`);
+}
+
+function upperRowView(key) {
+  if (!state.upFree[key]) {
+    return card(`Стена ${key} · верх`, `<p class="hint" style="margin-top:0">Сейчас верхние шкафы ставятся над нижними модулями той же ширины. Соберите верхний ряд вручную, чтобы задать свои ширины и порядок: например, 400 + 800 над двумя модулями по 600, витрину посередине или полки в углу.</p>
+      <div class="row"><button class="btn primary block" data-act="up-free">Собрать верхний ряд вручную</button></div>`);
+  }
+  const list = state.upWalls[key];
+  const usable = usableLength(state, key);
+  const used = list.reduce((a, m) => a + m.w, 0);
+  const rem = usable - used;
+  const idx = list.findIndex(m => m.id === ui.sel);
+  const sel = list[idx];
+  let editor = `<p class="hint">Над пеналами и холодильником ставьте «Пусто» той же ширины.</p>`;
+  if (sel) {
+    const types = Object.entries(UPPER_TYPES).filter(([t]) => t !== 'corner' || upperCornerAllowed(state, key, idx, list.length));
+    editor = `<label class="lbl">Что сверху</label>
+      <div class="types">${types.map(([t, v]) => `<button class="${t === sel.type ? 'on' : ''}" data-act="type" data-type="${t}">${v.name}</button>`).join('')}</div>
+      ${widthEditor(sel, idx, list.length, rem, UPPER_TYPES[sel.type].max)}
+      ${fillEditor(sel, true)}`;
+  }
+  return card(`Стена ${key} · верх`, `<div class="wallbar up">${segsHtml(list, usable, UPPER_TYPES, 'u-')}</div>${rowStatus(usable, used)}<div class="editor">${editor}</div>
+      <div class="row">
+        <button class="btn ghost small" data-act="add" ${rem < 150 ? 'disabled' : ''}>+ Шкаф</button>
+        <button class="btn ghost small" data-act="add-gap" ${rem < 50 ? 'disabled' : ''}>+ Пусто</button>
+        <button class="btn ghost small" data-act="up-reset">По нижнему ряду</button>
+        <button class="btn ghost small" data-act="up-auto">Вернуть авто-верх</button>
+      </div>`, `${list.length} элементов, свой верхний ряд`);
+}
+
 // ── модули ──────────────────────────────────────────────────
 function moduleAction(act, el) {
   const key = ui.wall;
-  const list = state.walls[key];
+  const upper = ui.row === 'up' && state.dims.uppers;
+  const list = upper ? state.upWalls[key] : state.walls[key];
+  const TYPES = upper ? UPPER_TYPES : MODULE_TYPES;
   const idx = list.findIndex(m => m.id === ui.sel);
   const sel = list[idx];
-  const clampW = (m, w) => Math.max(minWidth(state, m.type), Math.min(MODULE_TYPES[m.type].max, Math.round(w / 10) * 10));
+  const minW = m => (upper ? (m.type === 'corner' ? state.dims.upperD + 300 : TYPES[m.type].min) : minWidth(state, m.type));
+  const clampW = (m, w) => Math.max(minW(m), Math.min(TYPES[m.type].max, Math.round(w / 10) * 10));
+  const rem = () => usableLength(state, key) - list.reduce((a, m) => a + m.w, 0);
+  const insert = m => { list.splice(idx >= 0 ? idx + 1 : list.length, 0, m); ui.sel = m.id; };
   switch (act) {
     case 'wall': ui.wall = el.dataset.wall; ui.sel = null; renderPanel(); return;
+    case 'row': ui.row = el.dataset.row; ui.sel = null; haptic(); renderPanel(); return;
     case 'sel': ui.sel = ui.sel === el.dataset.id ? null : el.dataset.id; haptic(); renderPanel(); return;
-    case 'type': sel.type = el.dataset.type; sel.w = clampW(sel, sel.w); break;
+    case 'pick': ui.row = el.dataset.row; ui.sel = ui.sel === el.dataset.id ? null : el.dataset.id; haptic(); renderPanel(); return;
+    case 'type':
+      sel.type = el.dataset.type; sel.w = clampW(sel, sel.w);
+      if (sel.type === 'filler' || sel.type === 'gap') for (const k of ['dl', 'doors', 'hinge', 'shelves', 'accent', 'up']) delete sel[k];
+      break;
     case 'w': sel.w = clampW(sel, sel.w + Number(el.dataset.d)); break;
+    case 'fill-rest': sel.w = clampW(sel, sel.w + Math.max(0, rem())); break;
     case 'move': {
       const j = idx + Number(el.dataset.d);
       [list[idx], list[j]] = [list[j], list[idx]];
       break;
     }
-    case 'del': list.splice(idx, 1); ui.sel = null; break;
-    case 'add': {
-      const rem = usableLength(state, key) - list.reduce((a, m) => a + m.w, 0);
-      const m = { id: newId(), type: 'doors', w: 0 };
-      m.w = Math.max(300, Math.min(600, Math.floor(rem / 50) * 50));
-      list.push(m);
-      ui.sel = m.id;
+    case 'dup': {
+      const m = { ...sel, id: newId() };
+      if (m.type === 'corner') m.type = upper ? 'cab' : 'doors';
+      if (rem() < m.w) toast('Копия не помещается — уменьшите ширину или освободите место');
+      insert(m);
       break;
     }
+    case 'del': list.splice(idx, 1); ui.sel = null; break;
+    case 'add': {
+      const r = rem();
+      const m = { id: newId(), type: upper ? 'cab' : 'doors', w: Math.max(300, Math.min(600, Math.floor(r / 50) * 50)) };
+      insert(m);
+      break;
+    }
+    case 'add-filler': insert({ id: newId(), type: 'filler', w: Math.max(20, Math.min(100, rem())) }); break;
+    case 'add-gap': insert({ id: newId(), type: 'gap', w: Math.max(50, Math.min(600, rem())) }); break;
+    case 'clear': list.splice(0, list.length); ui.sel = null; break;
     case 'auto': autofillWall(state, key); ui.sel = null; break;
+    case 'up-free':
+      state.upFree[key] = true;
+      if (!state.upWalls[key].length) state.upWalls[key] = upperFromLower(state, key);
+      ui.sel = null;
+      toast('Верхний ряд теперь свой — меняйте ширины и порядок');
+      break;
+    case 'up-reset': state.upWalls[key] = upperFromLower(state, key); ui.sel = null; break;
+    case 'up-auto': state.upFree[key] = false; ui.sel = null; break;
     case 'up': if (el.dataset.up === 'auto') delete sel.up; else sel.up = el.dataset.up; break;
     case 'accent': if (el.dataset.v === '1') sel.accent = true; else delete sel.accent; break;
+    case 'cfg': {
+      const k = el.dataset.k, v = el.dataset.v;
+      if (v === 'auto') delete sel[k];
+      else sel[k] = ['doors', 'shelves'].includes(k) ? Number(v) : v;
+      if (k === 'doors' && sel.doors === 2) delete sel.hinge;
+      break;
+    }
     default: return;
   }
   haptic();
@@ -821,7 +996,7 @@ async function openProd() {
   haptic('medium');
   try {
     prodMod = prodMod || await import('./prodview.js');
-    prodMod.openProd({ state, scene, money, esc, toast, download, fileName, inTelegram, facadeText, bodyText, handleText, techText, designText, hwName, kmodeName: () => KMODES.find(k => k.id === kmode()).name });
+    prodMod.openProd({ state, scene, renders: () => studio.gallery, money, esc, toast, download, fileName, inTelegram, facadeText, bodyText, handleText, techText, designText, hwName, kmodeName: () => KMODES.find(k => k.id === kmode()).name });
   } catch (err) {
     console.error(err);
     toast('Не удалось открыть раздел');
@@ -956,9 +1131,12 @@ panel.addEventListener('change', e => {
     haptic();
     changed();
   } else if (el.dataset.actInput === 'w') {
-    const sel = state.walls[ui.wall].find(m => m.id === ui.sel);
+    const upper = ui.row === 'up' && state.dims.uppers;
+    const sel = (upper ? state.upWalls : state.walls)[ui.wall].find(m => m.id === ui.sel);
     if (!sel) return;
-    sel.w = Math.max(minWidth(state, sel.type), Math.min(MODULE_TYPES[sel.type].max, Math.round((Number(el.value) || 0) / 10) * 10));
+    const T = upper ? UPPER_TYPES : MODULE_TYPES;
+    const min = upper ? (sel.type === 'corner' ? state.dims.upperD + 300 : T[sel.type].min) : minWidth(state, sel.type);
+    sel.w = Math.max(min, Math.min(T[sel.type].max, Math.round((Number(el.value) || 0) / 10) * 10));
     state.modulesTouched = true;
     changed();
   }
@@ -992,7 +1170,7 @@ $('#btnBack').addEventListener('click', () => {
   if (state.step > 0) goto(state.step - 1);
   else if (inTelegram) tg.close();
 });
-tg?.BackButton?.onClick(() => (prodMod?.isOpen() ? prodMod.closeProd() : goto(state.step - 1)));
+tg?.BackButton?.onClick(() => (!$("#studio").hidden ? closeStudio() : prodMod?.isOpen() ? prodMod.closeProd() : goto(state.step - 1)));
 
 $('#btnDoors').addEventListener('click', e => {
   ui.doors = !ui.doors;
@@ -1017,12 +1195,101 @@ $('#btnMood').addEventListener('click', e => {
   e.currentTarget.classList.toggle('on', ui.evening);
   haptic();
 });
-$('#btnPhoto').addEventListener('click', () => {
-  if (!scene) return;
-  const url = scene.snapshot(2400, 1600, 'persp', { dims: ui.dims, sockets: ui.sockets });
-  download(`${fileName()}-3d.jpg`, url);
+// ── Студия рендера ──────────────────────────────────────────
+const RSTYLES = [
+  { id: 'photo', name: 'Фото', note: 'Мягкие тени, отражения, глубина' },
+  { id: 'sketch', name: 'Скетч', note: 'Цвет и контуры, как в SketchUp' },
+  { id: 'clay', name: 'Макет', note: 'Белая модель, архитектурная подача' },
+];
+const RVIEWS = [['now', 'Как сейчас'], ['persp', 'Общий'], ['eye', 'Глаза 1,6 м'], ['corner', 'В угол'], ['front', 'Фронт'], ['top', 'Сверху']];
+const RFMT = [['16:9', 16, 9], ['3:2', 3, 2], ['1:1', 1, 1], ['4:5', 4, 5]];
+const touchDevice = matchMedia('(pointer: coarse)').matches;
+const RQ = [
+  { id: 'draft', name: 'Черновик', long: 1600, samples: 16 },
+  { id: 'good', name: 'Хорошо', long: 2560, samples: 48 },
+  { id: 'max', name: 'Максимум', long: touchDevice ? 3000 : 3840, samples: 128 },
+];
+const studio = { style: 'photo', view: 'now', fov: 38, fmt: '16:9', q: 'good', busy: false, p: 0, ac: null, gallery: [], cur: 0 };
+const sChips = (key, list) => `<div class="types">${list.map(([id, name]) => `<button class="${studio[key] === id ? 'on' : ''}" data-st="${key}" data-v="${id}">${name}</button>`).join('')}</div>`;
+function renderStudio() {
+  const el = $('#studio');
+  const g = studio.gallery, cur = g[studio.cur];
+  el.innerHTML = `<div class="st-h"><b>Студия рендера</b><button class="ic" data-st="close" aria-label="Закрыть">✕</button></div>
+    <div class="st-body">
+      ${cur ? `<figure class="st-res"><img src="${cur.url}" alt="Рендер кухни"><figcaption>${cur.w}×${cur.h} · ${esc(RSTYLES.find(x => x.id === cur.style).name)} · ${cur.samples} проходов</figcaption>
+        <div class="row"><button class="btn primary" data-st="save">Сохранить JPG</button><button class="btn soft" data-st="del">Убрать</button></div></figure>
+        ${g.length > 1 ? `<div class="st-gal">${g.map((r, i) => `<button class="${i === studio.cur ? 'on' : ''}" data-st="pick" data-v="${i}"><img src="${r.url}" alt="Рендер ${i + 1}"></button>`).join('')}</div>` : ''}` : ''}
+      <label class="lbl">Стиль</label>
+      <div class="st-styles">${RSTYLES.map(x => `<button class="${studio.style === x.id ? 'on' : ''} s-${x.id}" data-st="style" data-v="${x.id}"><b>${x.name}</b><span>${x.note}</span></button>`).join('')}</div>
+      <label class="lbl">Ракурс</label>${sChips('view', RVIEWS)}
+      <p class="hint">Крутите модель пальцем — «Как сейчас» снимет именно этот вид.</p>
+      <label class="lbl">Объектив</label>${sChips('fov', [[38, 'Обычный'], [52, 'Широкий'], [65, 'Сверхширокий']])}
+      <label class="lbl">Формат</label>${sChips('fmt', RFMT.map(f => [f[0], f[0]]))}
+      <label class="lbl">Свет</label><div class="types"><button class="${ui.evening ? '' : 'on'}" data-st="mood" data-v="0">День</button><button class="${ui.evening ? 'on' : ''}" data-st="mood" data-v="1">Вечер с подсветкой</button></div>
+      <label class="lbl">Качество</label>${sChips('q', RQ.map(q => [q.id, `${q.name} · ${q.long}px`]))}
+      ${studio.busy ? `<div class="st-prog"><i style="width:${Math.round(studio.p * 100)}%"></i><span>Рендер… ${Math.round(studio.p * 100)}%</span></div>
+        <button class="btn soft block" data-st="stop">Остановить</button>`
+        : `<button class="btn primary block st-go" data-st="go">Сделать рендер</button>`}
+      <p class="hint">Рендер считается прямо на устройстве, ничего не отправляется в интернет. «Максимум» на телефоне может занять минуту. Последний рендер попадает в эскиз и в PDF для клиента.</p>
+    </div>`;
+}
+function openStudio() {
+  if (!scene) return toast('3D ещё загружается');
+  $('#studio').hidden = false;
+  document.body.classList.add('studio-on');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  scene.highlight(null);
+  renderStudio();
+}
+function closeStudio() {
+  studio.ac?.abort();
+  $('#studio').hidden = true;
+  document.body.classList.remove('studio-on');
+  if (studio.fov !== 38) { studio.fov = 38; scene?.setFov(38); }
+  renderPanel();
+}
+async function doRender() {
+  if (studio.busy || !scene) return;
+  const q = RQ.find(x => x.id === studio.q), f = RFMT.find(x => x[0] === studio.fmt);
+  const k = q.long / Math.max(f[1], f[2]);
+  const w = Math.round(f[1] * k), h = Math.round(f[2] * k);
+  studio.busy = true; studio.p = 0; studio.ac = new AbortController();
+  renderStudio();
+  const bar = () => { const i = $('#studio .st-prog i'), t = $('#studio .st-prog span'); if (i) i.style.width = `${Math.round(studio.p * 100)}%`; if (t) t.textContent = `Рендер… ${Math.round(studio.p * 100)}%`; };
+  try {
+    const res = await scene.render({ w, h, style: studio.style, samples: q.samples, signal: studio.ac.signal, onProgress: p => { studio.p = p; bar(); } });
+    studio.gallery.unshift({ ...res, url: URL.createObjectURL(res.blob), style: studio.style });
+    for (const old of studio.gallery.splice(6)) URL.revokeObjectURL(old.url);
+    studio.cur = 0;
+    haptic('medium');
+  } catch (err) {
+    if (err?.name !== 'AbortError') { console.error(err); toast('Не получилось — попробуйте качество пониже'); }
+  } finally {
+    studio.busy = false; studio.ac = null;
+    if (!$('#studio').hidden) renderStudio();
+  }
+}
+$('#studio').addEventListener('click', e => {
+  const el = e.target.closest('[data-st]');
+  if (!el) return;
+  const a = el.dataset.st, v = el.dataset.v;
+  if (a === 'close') return closeStudio();
+  if (a === 'go') return doRender();
+  if (a === 'stop') { studio.ac?.abort(); return; }
+  if (studio.busy) return;
+  if (a === 'save') { const r = studio.gallery[studio.cur]; if (r) download(`${fileName()}-render-${r.style}.jpg`, r.blob); return; }
+  if (a === 'del') { const [r] = studio.gallery.splice(studio.cur, 1); if (r) URL.revokeObjectURL(r.url); studio.cur = 0; }
+  if (a === 'pick') studio.cur = Number(v);
+  if (a === 'style') studio.style = v;
+  if (a === 'view') { studio.view = v; if (v !== 'now') { const f = RFMT.find(x => x[0] === studio.fmt); scene.setView(v, f[1] / f[2]); } }
+  if (a === 'fov') { studio.fov = Number(v); scene.setFov(studio.fov); if (studio.view !== 'now') { const f = RFMT.find(x => x[0] === studio.fmt); scene.setView(studio.view, f[1] / f[2]); } }
+  if (a === 'fmt') studio.fmt = v;
+  if (a === 'q') studio.q = v;
+  if (a === 'mood') { ui.evening = v === '1'; scene.setMood(ui.evening); $('#btnMood').classList.toggle('on', ui.evening); }
   haptic();
+  renderStudio();
 });
+$('#btnPhoto').addEventListener('click', () => { haptic(); openStudio(); });
 $('#btnDims').addEventListener('click', e => {
   ui.dims = !ui.dims;
   scene?.setDims(ui.dims);

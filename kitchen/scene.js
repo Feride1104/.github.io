@@ -5,7 +5,7 @@ import { RoomEnvironment } from './vendor/RoomEnvironment.js';
 import {
   DECORS, FINISHES, TOPS, RUNNERS, LIFTS, HANDLES, HANDLE_FINISHES, LIGHTS, WALL_COLORS, PENDANTS, APRONS,
 } from './config.js';
-import { geometry, heights, find, LIFT_MAX_H, runEnds, islandLayout, sockets } from './model.js';
+import { geometry, heights, find, LIFT_MAX_H, runEnds, islandLayout, sockets, drawerPlan, doorsOf, shelvesOf, hingeSide, upperAsModule, openShelfN } from './model.js';
 
 const FT = 0.018;   // толщина фасада, м
 const GAP = 0.0025; // зазор между фасадами
@@ -421,6 +421,25 @@ export class KitchenScene {
     this.sock = new THREE.Group(); // метки розеток поверх модели
     this.sock.visible = false;
     scene.add(this.root, this.dims, this.sock);
+    this.hl = new THREE.Group(); // рамка выбранного модуля
+    scene.add(this.hl);
+    this.hlId = null;
+    this.onPick = null;
+    // касание модуля в 3D (без перетаскивания) — выбрать его в конструкторе
+    const ray = new THREE.Raycaster(), down = { x: 0, y: 0, t: 0 };
+    r.domElement.addEventListener('pointerdown', e => Object.assign(down, { x: e.clientX, y: e.clientY, t: performance.now() }));
+    r.domElement.addEventListener('pointerup', e => {
+      if (!this.onPick || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || performance.now() - down.t > 450) return;
+      const rc = r.domElement.getBoundingClientRect();
+      ray.setFromCamera(new THREE.Vector2(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1), this.camera);
+      for (const hit of ray.intersectObject(this.root, true)) {
+        let o = hit.object;
+        while (o && !o.userData.pick) o = o.parent;
+        if (o) { this.onPick(o.userData.pick); return; }
+        if (hit.object.material === FIXED.wall) break;
+      }
+      this.onPick(null);
+    });
 
     this.doors = [];
     this.drawers = [];
@@ -434,6 +453,7 @@ export class KitchenScene {
     this.resize();
     const tick = () => {
       requestAnimationFrame(tick);
+      if (this.rendering) return; // идёт рендер в студии — экран не трогаем
       const moved = this.controls.update();
       const diff = this.openTarget - this.open;
       if (Math.abs(diff) > 0.001) {
@@ -460,6 +480,34 @@ export class KitchenScene {
   }
 
   setOpen(on) { this.openTarget = on ? 1 : 0; }
+
+  // Подсветить выбранный модуль рамкой (id модуля из состояния) или снять подсветку
+  highlight(id) {
+    this.hlId = id;
+    this.hl.traverse(o => o.geometry?.dispose());
+    this.hl.clear();
+    if (id) {
+      const b = new THREE.Box3();
+      this.root.traverse(o => {
+        if (o.userData.pick?.id !== id) return;
+        o.updateWorldMatrix(true, true);
+        o.traverse(x => { if (x.isMesh && !x.userData.noPick) b.expandByObject(x); });
+      });
+      if (!b.isEmpty()) {
+        b.expandByScalar(0.012);
+        const sz = b.getSize(new THREE.Vector3()), ctr = b.getCenter(new THREE.Vector3());
+        const geo = new THREE.EdgesGeometry(new THREE.BoxGeometry(sz.x, sz.y, sz.z));
+        const line = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: '#ff7a1a', depthTest: false, transparent: true, opacity: 0.95 }));
+        line.position.copy(ctr);
+        line.renderOrder = 20;
+        const fill = new THREE.Mesh(new THREE.BoxGeometry(sz.x, sz.y, sz.z), new THREE.MeshBasicMaterial({ color: '#ff7a1a', transparent: true, opacity: 0.08, depthWrite: false }));
+        fill.position.copy(ctr);
+        fill.renderOrder = 19;
+        this.hl.add(line, fill);
+      }
+    }
+    this.dirty = true;
+  }
   setDims(on) { this.dims.visible = on; this.dirty = true; }
   setSockets(on) { this.sock.visible = on; this.dirty = true; }
 
@@ -487,6 +535,217 @@ export class KitchenScene {
     [this.dims.visible, this.sock.visible] = vis;
     this.dirty = true;
     return url;
+  }
+
+  // ── Ракурсы для студии рендера ───────────────────────────
+  setFov(fov) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); this.dirty = true; }
+  setView(view, aspect = this.camera.aspect) {
+    const b = new THREE.Box3();
+    this.root.traverse(o => { if (o.isMesh && !o.userData.noFit) b.expandByObject(o); });
+    if (b.isEmpty()) return;
+    const ctr = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3());
+    if (view === 'eye') {
+      // с высоты глаз 1,6 м из глубины комнаты
+      const tgt = new THREE.Vector3(ctr.x, 1.3, b.min.z + 0.3);
+      // отойти так, чтобы вся ширина гарнитура вошла в кадр выбранного формата
+      const hf = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) * aspect);
+      const vf = THREE.MathUtils.degToRad(this.camera.fov);
+      const back = Math.max((size.x / 2) / Math.tan(hf / 2) * 1.08, (Math.min(size.y, 2.4) * 0.5) / Math.tan(vf / 2) * 1.05) + 0.3;
+      const side = this.layout === 'L' ? 0.18 : 0;
+      this.camera.position.set(ctr.x + side * size.x, 1.6, b.min.z + Math.max(2.2, back));
+      this.controls.target.copy(tgt);
+    } else if (view === 'corner') {
+      const tgt = new THREE.Vector3(b.min.x + 0.6, 1.2, b.min.z + 0.6);
+      this.camera.position.set(b.min.x + Math.max(2.6, size.x * 0.85), 1.75, b.min.z + Math.max(2.6, size.z * 0.9));
+      this.controls.target.copy(tgt);
+    } else {
+      const a = this._aim(view === 'front' ? 'front' : view === 'top' ? 'top' : 'persp', view === 'top' ? 0.9 : 0.82);
+      if (a) this.controls.target.copy(a.ctr);
+    }
+    this.camera.lookAt(this.controls.target);
+    this.controls.update();
+    this.dirty = true;
+  }
+
+  // ── Студийный рендер ─────────────────────────────────────
+  // Накопление кадров: каждый кадр со сдвигом камеры (сглаживание), сдвигом солнца (мягкие тени)
+  // и «небом» из случайного направления с тенями (затенение в углах и под шкафами).
+  // style: photo — фото, sketch — как в SketchUp (цвет + контуры), clay — белый макет.
+  async render({ w = 1920, h = 1080, style = 'photo', samples = 48, onProgress, signal } = {}) {
+    // свет рендера: доля отражений окружения, заполняющий свет, «небо», экспозиция
+    const T = { env: 0.12, hemi: 0.15, sky: 1.2, exp: 0.8, sun: 1.4, sunX: 0.8, sunZ: 0.8, ...(this.renderTune || {}) };
+    const r = this.renderer, cam = this.camera, sc = this.scene;
+    const max = r.capabilities.maxTextureSize;
+    if (w > max || h > max) { const k = max / Math.max(w, h); w = Math.floor(w * k); h = Math.floor(h * k); }
+    this.rendering = true;
+    const saved = {
+      aspect: cam.aspect, bg: sc.background, env: sc.environment, override: sc.overrideMaterial,
+      vis: [this.dims.visible, this.sock.visible, this.hl.visible],
+      sunPos: this.sun.position.clone(), sunTgt: this.sun.target.position.clone(), sunMap: this.sun.shadow.mapSize.clone(), sunInt: this.sun.intensity,
+      hemi: this.hemi.intensity, pr: r.getPixelRatio(), target: r.getRenderTarget(),
+    };
+    this.dims.visible = this.sock.visible = this.hl.visible = false;
+    const evening = !!this.evening;
+
+    // кадр сцены (MSAA), накопитель (ping-pong) и итог 8 бит
+    const opt = { type: THREE.HalfFloatType, depthBuffer: true };
+    const frame = new THREE.WebGLRenderTarget(w, h, { ...opt, samples: 4 });
+    const accA = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false });
+    const accB = accA.clone();
+    const out = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false });
+    const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+    const qs = new THREE.Scene(); qs.add(quad);
+    const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+    const blend = new THREE.ShaderMaterial({
+      uniforms: { tFrame: { value: null }, tAcc: { value: null }, k: { value: 1 } }, vertexShader: vs, depthTest: false, depthWrite: false,
+      fragmentShader: 'uniform sampler2D tFrame, tAcc; uniform float k; varying vec2 vUv; void main(){ gl_FragColor = vec4(mix(texture2D(tAcc, vUv).rgb, texture2D(tFrame, vUv).rgb, k), 1.0); }',
+    });
+    const finish = new THREE.ShaderMaterial({
+      uniforms: { tAcc: { value: null }, exposure: { value: (evening ? 1.25 : T.exp) * (style === 'clay' ? 1.08 : 1) }, vig: { value: style === 'photo' ? 0.22 : 0.0 }, aspect: { value: w / h } },
+      vertexShader: vs, depthTest: false, depthWrite: false,
+      fragmentShader: `uniform sampler2D tAcc; uniform float exposure, vig, aspect; varying vec2 vUv;
+        vec3 RRT(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
+        vec3 aces(vec3 c){
+          const mat3 I = mat3(vec3(0.59719,0.07600,0.02840), vec3(0.35458,0.90834,0.13383), vec3(0.04823,0.01566,0.83777));
+          const mat3 O = mat3(vec3(1.60475,-0.10208,-0.00327), vec3(-0.53108,1.10813,-0.07276), vec3(-0.07367,-0.00605,1.07602));
+          c *= exposure / 0.6; c = I * c; c = RRT(c); c = O * c; return clamp(c, 0.0, 1.0); }
+        vec3 srgb(vec3 c){ return mix(1.055 * pow(c, vec3(1.0/2.4)) - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }
+        void main(){
+          vec3 c = aces(texture2D(tAcc, vUv).rgb);
+          vec2 d = (vUv - 0.5) * vec2(aspect, 1.0);
+          c *= 1.0 - vig * smoothstep(0.35, 1.1, length(d));
+          gl_FragColor = vec4(srgb(c), 1.0); }`,
+    });
+
+    // стиль
+    const restore = [];
+    let edges = null;
+    // макет: фон однотонный — градиент-текстура рисуется сеткой, и материал макета лёг бы и на неё
+    if (style === 'clay') sc.background = new THREE.Color('#ecebe7');
+    if (style === 'sketch') {
+      const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256;
+      const g2 = cv.getContext('2d'), gr = g2.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, '#cfdde8'); gr.addColorStop(1, '#f4f6f6');
+      g2.fillStyle = gr; g2.fillRect(0, 0, 4, 256);
+      const bgt = new THREE.CanvasTexture(cv); bgt.colorSpace = THREE.SRGBColorSpace;
+      sc.background = bgt;
+      restore.push(() => bgt.dispose());
+    }
+    if (style === 'clay') {
+      sc.environment = null;
+      const clay = sc.overrideMaterial = new THREE.MeshStandardMaterial({ color: '#f1efea', roughness: 0.92 });
+      restore.push(() => clay.dispose());
+    }
+    if (style === 'sketch') {
+      // контуры рёбер, как в SketchUp
+      edges = new THREE.Group();
+      const lm = new THREE.LineBasicMaterial({ color: '#1d201e' });
+      const cache = new Map();
+      this.root.updateMatrixWorld(true);
+      this.root.traverse(o => {
+        if (!o.isMesh || !o.visible || o.material?.transparent) return;
+        let eg = cache.get(o.geometry.uuid);
+        if (!eg) { eg = new THREE.EdgesGeometry(o.geometry, 28); cache.set(o.geometry.uuid, eg); }
+        const l = new THREE.LineSegments(eg, lm);
+        l.matrixAutoUpdate = false;
+        l.matrix.copy(o.matrixWorld);
+        edges.add(l);
+      });
+      sc.add(edges);
+      restore.push(() => { sc.remove(edges); for (const g of cache.values()) g.dispose(); lm.dispose(); });
+    }
+    // материалы: отражения окружения слабее, чтобы тени в углах читались
+    const mats = new Set();
+    this.root.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m && 'envMapIntensity' in m && mats.add(m)); });
+    for (const m of mats) { m.userData.envI = m.envMapIntensity; m.envMapIntensity *= style === 'photo' ? T.env : T.env * 1.4; }
+
+    // свет: мягкое солнце + «небо» с тенями
+    const bb = new THREE.Box3();
+    this.root.traverse(o => { if (o.isMesh && !o.userData.noFit) bb.expandByObject(o); });
+    const sph = bb.getBoundingSphere(new THREE.Sphere());
+    const R = sph.radius * 1.15;
+    const sky = new THREE.DirectionalLight(evening ? '#ffd9b0' : '#f3f6ff', evening ? 0.25 : style === 'photo' ? T.sky : T.sky * 1.15);
+    sky.castShadow = T.skyShadow !== false;
+    sky.shadow.mapSize.set(2048, 2048);
+    sky.shadow.bias = -0.0008; sky.shadow.normalBias = 0.04;
+    Object.assign(sky.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 0.05, far: R * 4 });
+    sky.shadow.camera.updateProjectionMatrix();
+    sky.target.position.copy(sph.center);
+    sc.add(sky, sky.target);
+    // у макета нет отражений окружения — заполняющий свет сильнее
+    this.hemi.intensity = saved.hemi * (evening ? 0.8 : style === 'clay' ? 1.1 : T.hemi);
+    this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
+    this.sun.shadow.mapSize.set(4096, 4096);
+    if (!evening) this.sun.intensity = T.sun * (style === 'photo' ? 1 : 0.85);
+
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+    const rnd = rng(12345);
+    // солнце для рендера: высоко и спереди-слева — тень от верхних шкафов ложится на фартук
+    const sunBase = sph.center.clone().add(new THREE.Vector3(T.sunX, 1, T.sunZ).normalize().multiplyScalar(R * 2.2));
+    const sunDist = sunBase.distanceTo(sph.center);
+    this.sun.target.position.copy(sph.center);
+    let src = accA, dst = accB, done = 0;
+    try {
+      for (let i = 0; i < samples; i++) {
+        if (signal?.aborted) throw new DOMException('Отменено', 'AbortError');
+        // сглаживание: субпиксельный сдвиг камеры
+        cam.setViewOffset(w, h, rnd() - 0.5, rnd() - 0.5, w, h);
+        // мягкие тени: солнце в пределах диска
+        const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * sunDist * 0.07;
+        this.sun.position.copy(sunBase).add(new THREE.Vector3(Math.cos(a) * rr, Math.sin(a) * rr * 0.5, Math.sin(a) * rr));
+        // небо: равномерно по полусфере (без самых пологих лучей) — даёт затенение в углах и у пола
+        const u1 = rnd(), u2 = rnd(), th = 2 * Math.PI * u2, cy = 0.14 + 0.86 * u1, sr = Math.sqrt(1 - cy * cy);
+        const dir = new THREE.Vector3(sr * Math.cos(th), cy, sr * Math.sin(th));
+        sky.position.copy(sph.center).addScaledVector(dir, R * 2);
+        r.setRenderTarget(frame);
+        r.render(sc, cam);
+        blend.uniforms.tFrame.value = frame.texture;
+        blend.uniforms.tAcc.value = src.texture;
+        blend.uniforms.k.value = 1 / (i + 1);
+        quad.material = blend;
+        r.setRenderTarget(dst);
+        r.render(qs, quadCam);
+        [src, dst] = [dst, src];
+        done = i + 1;
+        onProgress?.(done / samples);
+        if (i % 2 === 1) await new Promise(res => setTimeout(res, 0));
+      }
+      finish.uniforms.tAcc.value = src.texture;
+      quad.material = finish;
+      r.setRenderTarget(out);
+      r.render(qs, quadCam);
+      const px = new Uint8Array(w * h * 4);
+      r.readRenderTargetPixels(out, 0, 0, w, h, px);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d'), img = ctx.createImageData(w, h);
+      for (let y = 0; y < h; y++) img.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+      ctx.putImageData(img, 0, 0);
+      const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.92));
+      return { blob, w, h, samples: done };
+    } finally {
+      cam.clearViewOffset();
+      cam.aspect = saved.aspect;
+      cam.updateProjectionMatrix();
+      r.setRenderTarget(saved.target);
+      sc.remove(sky, sky.target);
+      sky.shadow.map?.dispose(); sky.dispose();
+      this.sun.position.copy(saved.sunPos);
+      this.sun.target.position.copy(saved.sunTgt);
+      this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
+      this.sun.shadow.mapSize.copy(saved.sunMap);
+      this.sun.intensity = saved.sunInt;
+      this.hemi.intensity = saved.hemi;
+      sc.background = saved.bg; sc.environment = saved.env; sc.overrideMaterial = saved.override;
+      for (const fn of restore) fn();
+      for (const m of mats) m.envMapIntensity = m.userData.envI;
+      [this.dims.visible, this.sock.visible, this.hl.visible] = saved.vis;
+      for (const t of [frame, accA, accB, out]) t.dispose();
+      quad.geometry.dispose(); blend.dispose(); finish.dispose();
+      this.rendering = false;
+      this.dirty = true;
+    }
   }
 
   applyOpen() {
@@ -585,9 +844,22 @@ export class KitchenScene {
 
       for (const m of w.mods) {
         // одиночная дверь открывается от ближайшего края — так же, как на чертеже
-        c.hingeAt = m.offset + m.w / 2 < w.offset0 + w.used / 2 ? 'start' : 'end';
-        c.outer = c.hingeAt; // радиусные полки скругляются наружу
+        const auto = m.offset + m.w / 2 < w.offset0 + w.used / 2 ? 'start' : 'end';
+        c.outer = auto; // радиусные полки скругляются наружу
+        c.hingeAt = hingeSide(w.key, m, auto);
         this._module(c, w, m);
+      }
+      // верхний ряд, собранный вручную
+      if (c.uppers && w.ups) for (const u of w.ups) {
+        if (u.type === 'gap') continue;
+        const auto = u.offset + u.w / 2 < w.offset0 + w.upUsed / 2 ? 'start' : 'end';
+        c.hingeAt = hingeSide(w.key, u, auto);
+        const um = upperAsModule(u);
+        let cc = c;
+        if (u.accent) { const am = decorMat(c.accentDecor, { rough: c.rough }); cc = { ...c, decor: c.accentDecor, decorUp: c.accentDecor, M: { ...c.M, facade: am, facadeUp: am } }; }
+        const g = this._place(w, u.offset + u.w / 2);
+        g.userData.pick = { wall: w.key, id: u.id, row: 'up' };
+        this._upper(g, cc, mm(u.w), um);
       }
 
       // подсветка рабочей зоны: светящаяся лента + несколько точечных источников
@@ -629,6 +901,7 @@ export class KitchenScene {
       this.lamp.position.set(ctr.x, c.ceiling - 0.25, ctr.z + 0.6);
     }
     if (this.evening) this.setMood(true);
+    if (this.hlId) this.highlight(this.hlId);
     const cl = label(`Потолок ${d.ceiling} мм`);
     cl.position.copy(this._worldAt(walls[0], walls[0].length / 2, 0.25, c.ceiling - 0.12));
     this.dims.add(cl);
@@ -670,7 +943,7 @@ export class KitchenScene {
     const { ctr, dist } = a;
     this.controls.target.copy(ctr);
     this.controls.maxDistance = dist * 2;
-    this.sun.position.set(ctr.x - 2.5, 6, ctr.z + 4.5);
+    this.sun.position.set(ctr.x + 1.2, 6, ctr.z + 4.5); // со стороны комнаты, чтобы стены не закрывали солнце
     this.sun.target.position.copy(ctr);
     this.controls.update();
     this.dirty = true;
@@ -683,15 +956,17 @@ export class KitchenScene {
       const am = decorMat(c.accentDecor, { rough: c.rough });
       c = { ...c, decor: c.accentDecor, decorUp: c.accentDecor, M: { ...c.M, facade: am, facadeUp: am } };
     }
+    if (m.type === 'filler') return this._filler(c, w, m.offset, m.w, !w.ups, m.id);
     const g = this._place(w, m.offset + m.w / 2);
+    g.userData.pick = { wall: w.key, id: m.id, row: 'low' };
     const W = mm(m.w);
     if (m.type === 'fridge') return this._fridge(g, c, W);
-    if (m.type === 'tall') return this._tall(g, c, W);
+    if (m.type === 'tall') return this._tall(g, c, W, m);
     if (m.type === 'fridgeIn') return this._fridgeIn(g, c, W);
     if (m.type === 'ovenTall') return this._ovenTall(g, c, W);
-    if (m.type === 'radius') { this._radius(g, c, W, false); if (c.uppers) this._radius(g, c, W, true); return; }
+    if (m.type === 'radius') { this._radius(g, c, W, false); if (c.uppers && !w.ups) this._radius(g, c, W, true); return; }
     this._lower(g, c, W, m);
-    if (c.uppers) this._upper(g, c, W, m);
+    if (c.uppers && !w.ups) this._upper(g, c, W, m);
   }
 
   // Розетки на стенах и метки с номерами (видны сквозь модули в режиме «Розетки»)
@@ -815,7 +1090,8 @@ export class KitchenScene {
     const { P, LH, D, T, M } = c;
     const CD = D - FT;
     g.add(box(W, P, CD - 0.06, M.plinth, 0, P / 2, (CD - 0.06) / 2));
-    this._carcass(g, W, LH, CD, P, M.body, m.type === 'doors' || m.type === 'open' || m.type === 'corner' ? 1 : 0);
+    this._carcass(g, W, LH, CD, P, M.body, ['doors', 'open', 'corner'].includes(m.type) ? shelvesOf(m) : 0);
+    const nD = doorsOf(m);
 
     let fh = LH;
     if (c.handle === 'gola' && m.type !== 'open') {
@@ -825,7 +1101,7 @@ export class KitchenScene {
     switch (m.type) {
       case 'doors':
       case 'sink':
-        this._doors(g, c, -W / 2, W, P, fh, CD, false, false, false, false, c.hingeAt);
+        this._doors(g, c, -W / 2, W, P, fh, CD, nD, false, false, false, c.hingeAt);
         break;
       case 'wine': {
         const n = Math.max(1, Math.floor((W - 0.06) / 0.09));
@@ -839,7 +1115,11 @@ export class KitchenScene {
       }
       case 'drawers': {
         let y = P;
-        for (const k of [0.375, 0.375, 0.25]) { this._drawer(g, c, -W / 2, W, y, fh * k, CD); y += fh * k; }
+        for (const [kind, k] of drawerPlan(m)) {
+          if (kind === 'door') this._doors(g, c, -W / 2, W, y, fh * k, CD, nD, false, false, false, c.hingeAt);
+          else this._drawer(g, c, -W / 2, W, y, fh * k, CD);
+          y += fh * k;
+        }
         break;
       }
       case 'cooktop': {
@@ -926,18 +1206,18 @@ export class KitchenScene {
       g.add(box(Math.min(W - 0.02, 0.6), 0.03, UCD - 0.02, M.steel, 0, y0 - 0.015, (UCD - 0.02) / 2));
       g.add(box(Math.min(W - 0.02, 0.6), 0.012, 0.05, M.steelDark, 0, y0 - 0.036, UCD - 0.04));
     }
-    this._carcass(g, W, h, UCD, y0, M.body, h > 0.5 ? Math.max(1, Math.round(h / 0.4) - 1) : 0);
+    this._carcass(g, W, h, UCD, y0, M.body, m.utype && Number.isInteger(m.shelves) ? m.shelves : h > 0.5 ? Math.max(1, Math.round(h / 0.4) - 1) : 0);
     if (m.type === 'corner') {
       const len = W - UD;
       const a0 = m.cornerSide === 'start' ? UD : 0;
       this._doors(g, c, this._region(g, W, a0, len), len, y0, h, UCD, true, true);
     } else {
-      this._upperFront(g, c, W, y0, h, UCD, hood === 'none' && (c.glass || variant === 'glass'), hood === 'built');
+      this._upperFront(g, c, W, y0, h, UCD, hood === 'none' && (c.glass || variant === 'glass'), hood === 'built' ? true : doorsOf(m));
       if (hood === 'none' && (c.glass || variant === 'glass') && c.decorItems) this._dishes(g, W, y0, h, UCD);
     }
     if (MH > 0.05) {
       this._carcass(g, W, MH, UCD, UB + UH, M.body, 0);
-      this._upperFront(g, c, W, UB + UH, MH, UCD, false, false);
+      this._upperFront(g, c, W, UB + UH, MH, UCD, false, doorsOf(m));
     }
     if (c.light.price && hood === 'none') {
       const strip = box(W - 0.04, 0.006, 0.014, glowMat(c.light.color), 0, UB - 0.003, UCD - 0.045);
@@ -951,7 +1231,8 @@ export class KitchenScene {
   _openShelves(g, c, W, m) {
     const { UB, UH, M } = c;
     const dp = Math.min(0.28, c.UD - 0.02), th = 0.032;
-    const ys = [UB + 0.12, UB + UH * 0.45, UB + UH * 0.8];
+    const n = openShelfN(m);
+    const ys = n === 3 ? [UB + 0.12, UB + UH * 0.45, UB + UH * 0.8] : Array.from({ length: n }, (_, i) => UB + 0.12 + (i * (UH * 0.8 - 0.12)) / Math.max(1, n - 1));
     for (const y of ys) g.add(box(W - 0.02, th, dp, M.body, 0, y, dp / 2));
     if (c.light.price) {
       const strip = box(W - 0.06, 0.006, 0.012, glowMat(c.light.color), 0, ys[0] - th / 2 - 0.003, dp - 0.03);
@@ -1176,7 +1457,7 @@ export class KitchenScene {
   // Фасад верхнего шкафа: подъёмник (одна створка) или дверцы
   _upperFront(g, c, W, y0, h, z, glass, single) {
     if (c.lift !== 'none' && h * 1000 <= LIFT_MAX_H) return this._liftDoor(g, c, W, y0, h, z, glass);
-    this._doors(g, c, -W / 2, W, y0, h, z, single, true, glass);
+    this._doors(g, c, -W / 2, W, y0, h, z, single, true, glass, true, c.hingeAt);
   }
 
   _liftDoor(g, c, W, y0, h, z, glass) {
@@ -1189,14 +1470,15 @@ export class KitchenScene {
     this.lifts.push({ pivot, kind: c.lift, y: top, z, h });
   }
 
-  _tall(g, c, W) {
+  _tall(g, c, W, m) {
     const { P, LH, D, UB, UH, MH, M } = c;
     const CD = D - FT, TH = c.TOP - P;
     g.add(box(W, P, CD - 0.06, M.plinth, 0, P / 2, (CD - 0.06) / 2));
-    this._carcass(g, W, TH, CD, P, M.body, 4);
-    this._doors(g, c, -W / 2, W, P, LH, CD);
-    this._doors(g, c, -W / 2, W, P + LH, UB + UH - P - LH, CD, false, true, false, false);
-    if (MH > 0.05) this._doors(g, c, -W / 2, W, UB + UH, MH, CD, false, true, false, false);
+    const nD = doorsOf(m);
+    this._carcass(g, W, TH, CD, P, M.body, shelvesOf(m));
+    this._doors(g, c, -W / 2, W, P, LH, CD, nD, false, false, false, c.hingeAt);
+    this._doors(g, c, -W / 2, W, P + LH, UB + UH - P - LH, CD, nD, true, false, false, c.hingeAt);
+    if (MH > 0.05) this._doors(g, c, -W / 2, W, UB + UH, MH, CD, nD, true, false, false, c.hingeAt);
     this._cornice(g, c, W, D);
   }
 
@@ -1209,19 +1491,20 @@ export class KitchenScene {
     g.add(box(0.02, 0.2, 0.03, M.steel, w / 2 - 0.06, h * 0.36 - 0.16, dp + 0.015));
   }
 
-  _filler(c, w, a, len) {
+  _filler(c, w, a, len, withUp = true, id = null) {
     const g = this._place(w, a + len / 2);
+    if (id) g.userData.pick = { wall: w.key, id, row: 'low' };
     const { P, LH, D, T, M } = c, L = mm(len), CD = D - FT;
     g.add(box(L, P, CD - 0.06, M.plinth, 0, P / 2, (CD - 0.06) / 2));
     g.add(box(L, LH, FT, M.facade, 0, P + LH / 2, CD + FT / 2));
     g.add(box(L, T, D + 0.02, M.top, 0, P + LH + T / 2, (D + 0.02) / 2));
     if (M.apron) g.add(box(L, c.AH, 0.006, M.apron, 0, P + LH + T + c.AH / 2, 0.003));
-    if (c.uppers) g.add(box(L, c.UH + c.MH, FT, M.facadeUp, 0, c.UB + (c.UH + c.MH) / 2, c.UD - FT / 2));
+    if (c.uppers && withUp) g.add(box(L, c.UH + c.MH, FT, M.facadeUp, 0, c.UB + (c.UH + c.MH) / 2, c.UD - FT / 2));
   }
 
   // hingeAt — для одиночной двери: start/end вдоль стены (как на чертеже)
   _doors(g, c, x0, width, y0, h, z, single = false, upper = false, glass = false, tone = upper, hingeAt = null) {
-    const n = single || width < 0.5 ? 1 : 2;
+    const n = typeof single === 'number' ? single : single || width < 0.5 ? 1 : 2;
     const dw = width / n;
     const leftSingle = hingeAt ? (g.userData.s === 1) === (hingeAt === 'start') : true;
     for (let i = 0; i < n; i++) this._door(g, c, x0 + i * dw, dw, y0, h, z, n === 1 ? leftSingle : i === 0, upper, glass, tone);

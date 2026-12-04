@@ -58,7 +58,7 @@ export function elevationSVG(s, key) {
 
   // фартук
   if (!isl && d.uppers) {
-    const runs = bl.filter(b => isCounter(b.type));
+    const runs = bl.filter(b => isCounter(b.type) && !b.upperOnly);
     for (const b of runs) {
       const [x, w] = span(b.at - (isl ? 0 : 0), b.w);
       g += rect(x, Y(H.upperBottom), w, d.apron - 0 + 0, `fill="#eef0ea"`);
@@ -70,12 +70,12 @@ export function elevationSVG(s, key) {
     const at = isl ? b.at : b.at;
     const [mx, mw] = span(at, b.w);
     // цоколь
-    if (b.type !== 'fridge' && b.type !== 'dishwasher' && b.type !== 'washer') g += rect(mx, Y(d.plinth), mw, d.plinth, `fill="#3a3f3b" opacity=".85"`);
+    if (b.upperOnly) { /* верхний ряд: без цоколя и столешницы */ } else if (b.type !== 'fridge' && b.type !== 'dishwasher' && b.type !== 'washer') g += rect(mx, Y(d.plinth), mw, d.plinth, `fill="#3a3f3b" opacity=".85"`);
     if (b.type === 'dishwasher' || b.type === 'washer') g += rect(mx, Y(d.plinth), mw, d.plinth, `fill="#3a3f3b" opacity=".85"`);
     // корпуса
     for (const x of b.boxes) g += rect(mx, Y(x.y + x.h), mw, x.h, `fill="#fff" stroke="${INK}" stroke-width="${sw}"`);
     // столешница
-    if (isCounter(b.type)) g += rect(mx, Y(H.counter), mw, top.thickness, `fill="#c9b9a3" stroke="${INK}" stroke-width="${sw}"`);
+    if (isCounter(b.type) && !b.upperOnly) g += rect(mx, Y(H.counter), mw, top.thickness, `fill="#c9b9a3" stroke="${INK}" stroke-width="${sw}"`);
     // техника
     for (const ap of b.apps) {
       if (ap.kind === 'oven' || ap.kind === 'micro') {
@@ -131,7 +131,7 @@ export function elevationSVG(s, key) {
       }
       if (fr.label) g += text(x0 + w / 2, y0 + h / 2 + fs * 0.35, fr.label, fs * 0.8, `text-anchor="middle" fill="${MUTE}"`);
       // ручки
-      if (!handle.push && !handle.perMeter && !glass || (glass && !handle.push && !handle.perMeter)) {
+      if (fr.kind !== 'panel' && !handle.push && !handle.perMeter) {
         const len = Math.min(handle.sizes.length ? s.hw.handleSize : 40, w - 80);
         const up = fr.zone === 'up' || fr.zone === 'mezz';
         let hx, hy, hw2, hh2;
@@ -147,12 +147,19 @@ export function elevationSVG(s, key) {
         g += rect(hx, hy, hw2, hh2, `fill="${INK}" rx="6"`);
       }
     }
+    if (b.shelvesOpen) {
+      const so = b.shelvesOpen;
+      for (let i = 0; i < so.n; i++) {
+        const y = so.y + 120 + (i * (so.h * 0.8 - 120)) / Math.max(1, so.n - 1);
+        g += rect(mx, Y(y + 16), mw, 32, `fill="#c9b9a3" stroke="${INK}" stroke-width="${sw}"`);
+      }
+    }
     if (b.filler) {
       const [fx, fw] = span(at + b.filler.x, b.filler.w);
       g += rect(fx, Y(d.plinth + d.lowerH), fw, d.lowerH, `fill="url(#hatch)" stroke="${INK}" stroke-width="1"`);
     }
     // номер модуля
-    const yTag = b.boxes.length ? Math.max(...b.boxes.map(x => x.y + x.h)) : (b.apps[0]?.h || d.lowerH);
+    const yTag = b.boxes.length ? Math.max(...b.boxes.map(x => x.y + x.h)) : b.shelvesOpen ? b.shelvesOpen.y + b.shelvesOpen.h : (b.apps[0]?.h || d.lowerH);
     const cx = mx + mw / 2, cy = Y(yTag) - fs * 1.4;
     g += `<circle cx="${cx}" cy="${cy}" r="${fs * 0.95}" fill="${ACC}"/>` + text(cx, cy + fs * 0.33, b.code, fs * 0.85, `text-anchor="middle" fill="#fff" font-weight="700"`);
   }
@@ -171,7 +178,16 @@ export function elevationSVG(s, key) {
   // размеры по горизонтали: модули и общая длина
   const y1 = Y(0) + fs * 2.2, y2 = y1 + fs * 2.2, y3 = y2 + fs * 2.2;
   const cuts = new Set([0, L]);
-  for (const b of bl) { cuts.add(isl ? b.at : b.at); cuts.add((isl ? b.at : b.at) + b.w); }
+  for (const b of bl) if (!b.upperOnly) { cuts.add(b.at); cuts.add(b.at + b.w); }
+  // верхний ряд, собранный вручную, — своя размерная цепочка над потолком
+  let yU = null;
+  if (!isl && wall.ups && wall.ups.length) {
+    yU = Y(CEIL) - fs * 1.6;
+    const uc = [...new Set([wall.offset0, ...wall.ups.flatMap(u => [u.offset, u.offset + u.w])])].map(X).sort((a, b) => a - b);
+    for (let i = 1; i < uc.length; i++) g += ext(uc[i - 1], Y(H.upperTop), uc[i - 1], yU - fs * 0.3) + dim(uc[i - 1], yU, uc[i], yU, Math.round(uc[i] - uc[i - 1]), fs * 0.85);
+    g += ext(uc[uc.length - 1], Y(H.upperTop), uc[uc.length - 1], yU - fs * 0.3);
+    g += text(uc[0], yU - fs * 1.1, 'верхний ряд', fs * 0.65, `fill="${MUTE}"`);
+  }
   if (!isl && wall.offset0) cuts.add(wall.offset0);
   const cs = [...cuts].map(X).sort((a, b) => a - b);
   for (let i = 1; i < cs.length; i++) {
@@ -207,7 +223,7 @@ export function elevationSVG(s, key) {
   for (const m of ms) g += ext(vx, Y(m), 0, Y(m));
 
   const defs = `<defs><pattern id="hatch" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="40" stroke="${MUTE}" stroke-width="3"/></pattern></defs>`;
-  const minX = vx - fs * 4.2, minY = Y(CEIL) - fs * 2.6;
+  const minX = vx - fs * 4.2, minY = Math.min(Y(CEIL) - fs * 2.6, yU === null ? Infinity : yU - fs * 2.2);
   return svg(minX, minY, L - minX + fs * 3.5, y3 + fs * (sk.length ? 2.8 : 1.4) - minY, defs + g, 'elev');
 }
 
@@ -236,7 +252,7 @@ export function planSVG(s) {
     for (const m of w.mods) {
       if (isCounter(m.type)) g += quad(w, m.offset, m.w, d.depth + 20, `fill="#e3d7c6" stroke="${INK}" stroke-width="2"`);
       else g += quad(w, m.offset, m.w, d.depth, `fill="${m.type === 'fridge' ? '#e3e6e6' : '#fff'}" stroke="${INK}" stroke-width="2.5"`);
-      if (d.uppers && isCounter(m.type) && !(m.type === 'cooktop' && ['dome', 'slanted'].includes(s.tech.hood))) g += quad(w, m.offset, m.w, d.upperD, `fill="none" stroke="${MUTE}" stroke-width="1.5" stroke-dasharray="16 10"`);
+      if (d.uppers && !w.ups && isCounter(m.type) && m.type !== 'filler' && !(m.type === 'cooktop' && ['dome', 'slanted'].includes(s.tech.hood))) g += quad(w, m.offset, m.w, d.upperD, `fill="none" stroke="${MUTE}" stroke-width="1.5" stroke-dasharray="16 10"`);
       const c = P(w, m.offset + m.w / 2, d.depth / 2);
       const b = bl.find(x => x.wall === w.key && x.at === m.offset);
       if (m.type === 'sink') g += `<rect x="${c[0] - 230}" y="${c[1] - 200}" width="460" height="400" rx="60" fill="#d5dadc" stroke="${INK}" stroke-width="2" transform="rotate(${w.key === 'A' ? 0 : 90} ${c[0]} ${c[1]})"/>`;

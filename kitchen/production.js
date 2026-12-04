@@ -6,8 +6,9 @@ import {
 } from './config.js';
 import {
   geometry, heights, find, LIFT_MAX_H, runEnds, islandLayout, price, doorCount, hingesFor, isCounter,
-  sockets, wallsFor, islandFree,
+  sockets, wallsFor, islandFree, drawerPlan, doorsOf, shelvesOf, hingeSide, upperAsModule, openShelfN,
 } from './model.js';
+import { UPPER_TYPES } from './config.js';
 
 const decorOf = id => DECORS.find(d => d.id === id) || DECORS[0];
 const r0 = v => Math.round(v);
@@ -26,7 +27,7 @@ export function blocks(s) {
   const out = [];
 
   const pushDoors = (fr, x, w, y, h, zone, kind = 'door', single = false, hingeAt = 'start') => {
-    const n = single ? 1 : doorCount(w);
+    const n = typeof single === 'number' ? single : single ? 1 : doorCount(w);
     for (let i = 0; i < n; i++) {
       fr.push({ x: x + (i * w) / n, y, w: w / n, h, kind, zone, hinge: n === 2 ? (i === 0 ? 'start' : 'end') : hingeAt });
     }
@@ -36,19 +37,28 @@ export function blocks(s) {
     else pushDoors(fr, x, w, y, h, zone, glass ? 'glass' : 'door', single, hingeAt);
   };
 
-  const build = (m, wallKey, code, withUppers, hingeAt) => {
-    const w = m.w, b = { code, wall: wallKey, type: m.type, name: MODULE_TYPES[m.type].name, at: m.offset, w, boxes: [], fronts: [], apps: [], cornerSide: m.cornerSide, accent: !!m.accent, up: m.up || 'auto' };
+  const build = (m, wallKey, code, withUppers, hingeAt, lower = true) => {
+    const w = m.w, b = { id: m.id, code, wall: wallKey, type: m.type, name: m.utype ? `${UPPER_TYPES[m.utype].name} (верхний ряд)` : MODULE_TYPES[m.type].name, at: m.offset, w, boxes: [], fronts: [], apps: [], cornerSide: m.cornerSide, accent: !!m.accent, up: m.up || 'auto', upperOnly: !lower };
     const fr = b.fronts;
+    const nD = doorsOf(m);
     const base = (kind, shelves) => b.boxes.push({ zone: 'low', kind, y: P, h: LH, d: CD, w, shelves });
-    switch (m.type) {
-      case 'doors': base('base', 1); pushDoors(fr, 0, w, P, fh, 'low', 'door', false, hingeAt); break;
-      case 'sink': base('sink', 0); pushDoors(fr, 0, w, P, fh, 'low', 'door', false, hingeAt); b.apps.push({ kind: 'sink', x: w / 2 }); break;
+    if (lower) switch (m.type) {
+      case 'doors': base('base', shelvesOf(m)); pushDoors(fr, 0, w, P, fh, 'low', 'door', nD, hingeAt); break;
+      case 'sink': base('sink', 0); pushDoors(fr, 0, w, P, fh, 'low', 'door', nD, hingeAt); b.apps.push({ kind: 'sink', x: w / 2 }); break;
       case 'drawers': {
         base('base', 0);
         let y = P;
-        for (const k of [0.375, 0.375, 0.25]) { fr.push({ x: 0, y, w, h: fh * k, kind: 'drawer', zone: 'low' }); y += fh * k; }
+        for (const [kind, k] of drawerPlan(m)) {
+          if (kind === 'door') pushDoors(fr, 0, w, y, fh * k, 'low', 'door', nD, hingeAt);
+          else fr.push({ x: 0, y, w, h: fh * k, kind: 'drawer', zone: 'low' });
+          y += fh * k;
+        }
         break;
       }
+      case 'filler':
+        fr.push({ x: 0, y: P, w, h: LH, kind: 'panel', zone: 'low' });
+        if (withUppers && d.uppers) fr.push({ x: 0, y: H.upperBottom, w, h: H.upperH + H.mezzH, kind: 'panel', zone: 'up' });
+        break;
       case 'cooktop': {
         base('base', 0);
         b.apps.push({ kind: s.tech.cooktop === 'gas' ? 'gas' : 'hob', x: w / 2 });
@@ -65,20 +75,20 @@ export function blocks(s) {
       case 'dishwasher': fr.push({ x: 0, y: P, w, h: fh, kind: 'dw', zone: 'low', label: 'ПММ' }); break;
       case 'washer': fr.push({ x: 0, y: P, w, h: fh, kind: 'dw', zone: 'low', label: 'СМА' }); break;
       case 'wine': base('base', 0); fr.push({ x: 0, y: P, w, h: fh, kind: 'glass', zone: 'low', hinge: hingeAt }); break;
-      case 'open': base('open', 1); break;
+      case 'open': base('open', shelvesOf(m)); break;
       case 'radius': base('radius', 2); break;
       case 'corner': {
-        base('base', 1);
+        base('base', shelvesOf(m));
         const len = w - d.depth, x = m.cornerSide === 'start' ? d.depth : 0;
         pushDoors(fr, x, len, P, fh, 'low', 'door', true, m.cornerSide === 'start' ? 'end' : 'start');
         b.filler = { x: m.cornerSide === 'start' ? d.depth - 70 : len, w: 70 };
         break;
       }
       case 'tall':
-        b.boxes.push({ zone: 'tall', kind: 'tall', y: P, h: TH, d: CD, w, shelves: 4 });
-        pushDoors(fr, 0, w, P, LH, 'tall', 'door', false, hingeAt);
-        pushDoors(fr, 0, w, P + LH, H.upperBottom + H.upperH - P - LH, 'tall', 'door', false, hingeAt);
-        if (H.mezzH > 50) pushDoors(fr, 0, w, H.upperBottom + H.upperH, H.mezzH, 'tall', 'door', false, hingeAt);
+        b.boxes.push({ zone: 'tall', kind: 'tall', y: P, h: TH, d: CD, w, shelves: shelvesOf(m) });
+        pushDoors(fr, 0, w, P, LH, 'tall', 'door', nD, hingeAt);
+        pushDoors(fr, 0, w, P + LH, H.upperBottom + H.upperH - P - LH, 'tall', 'door', nD, hingeAt);
+        if (H.mezzH > 50) pushDoors(fr, 0, w, H.upperBottom + H.upperH, H.mezzH, 'tall', 'door', nD, hingeAt);
         break;
       case 'ovenTall': {
         b.boxes.push({ zone: 'tall', kind: 'tall', y: P, h: TH, d: CD, w, shelves: 2, fixed: 2 });
@@ -98,10 +108,10 @@ export function blocks(s) {
       case 'fridge': b.apps.push({ kind: 'fridge', x: 10, y: 0, w: w - 20, h: Math.min(H.upperBottom + H.upperH, 1900) }); break;
     }
 
-    if (withUppers && d.uppers && isCounter(m.type)) {
+    if (withUppers && d.uppers && isCounter(m.type) && m.type !== 'filler') {
       const UB = H.upperBottom, UH = H.upperH;
       const up = (kind, y, h, shelves) => b.boxes.push({ zone: 'up', kind, y, h, d: UCD, w, shelves });
-      const shelvesFor = h => (h > 500 ? Math.max(1, Math.round(h / 400) - 1) : 0);
+      const shelvesFor = h => (m.utype && Number.isInteger(m.shelves) ? m.shelves : h > 500 ? Math.max(1, Math.round(h / 400) - 1) : 0);
       const variant = m.up || 'auto';
       const freeHood = m.type === 'cooktop' && ['dome', 'slanted'].includes(s.tech.hood);
       if (freeHood) {
@@ -109,7 +119,7 @@ export function blocks(s) {
       } else if (variant === 'none') {
         // над модулем пусто
       } else if (variant === 'open' && !['cooktop', 'radius', 'corner'].includes(m.type)) {
-        b.shelvesOpen = { y: UB, h: UH, n: 3 };
+        b.shelvesOpen = { y: UB, h: UH, n: openShelfN(m) };
       } else if (m.type === 'cooktop' && s.tech.hood === 'built') {
         const hh = Math.max(300, UH * 0.45);
         up('upper', UB + UH - hh, hh, 0);
@@ -123,11 +133,11 @@ export function blocks(s) {
         up('radius', UB, UH, 2);
       } else {
         up('upper', UB, UH, shelvesFor(UH));
-        upperFront(fr, 0, w, UB, UH, 'up', variant === 'glass' || f.glassUppers, false, hingeAt);
+        upperFront(fr, 0, w, UB, UH, 'up', variant === 'glass' || f.glassUppers, nD, hingeAt);
       }
       if (H.mezzH > 50 && m.type !== 'radius' && !freeHood && variant !== 'none') {
         b.boxes.push({ zone: 'mezz', kind: 'upper', y: UB + UH, h: H.mezzH, d: UCD, w, shelves: 0 });
-        upperFront(fr, 0, w, UB + UH, H.mezzH, 'mezz', false, false, hingeAt);
+        upperFront(fr, 0, w, UB + UH, H.mezzH, 'mezz', false, nD, hingeAt);
       }
     }
     if (m.accent) for (const f2 of b.fronts) f2.accent = true;
@@ -136,9 +146,15 @@ export function blocks(s) {
 
   for (const wall of geometry(s)) {
     wall.mods.forEach((m, i) => {
-      // одиночная дверь открывается от ближайшего края стены
-      const hingeAt = m.offset + m.w / 2 < wall.offset0 + wall.used / 2 ? 'start' : 'end';
-      out.push(build(m, wall.key, `${wall.key}${i + 1}`, true, hingeAt));
+      // одиночная дверь открывается от ближайшего края стены (или как задано в конструкторе)
+      const auto = m.offset + m.w / 2 < wall.offset0 + wall.used / 2 ? 'start' : 'end';
+      out.push(build(m, wall.key, `${wall.key}${i + 1}`, !wall.ups, hingeSide(wall.key, m, auto)));
+    });
+    // верхний ряд, собранный вручную
+    if (wall.ups) wall.ups.forEach((u, i) => {
+      if (u.type === 'gap') return;
+      const auto = u.offset + u.w / 2 < wall.offset0 + wall.upUsed / 2 ? 'start' : 'end';
+      out.push(build(upperAsModule(u), wall.key, `${wall.key}в${i + 1}`, true, hingeSide(wall.key, u, auto), false));
     });
   }
   if (s.island.on) {
@@ -168,7 +184,7 @@ export function cutList(s) {
     const ud = decorOf(s.design.upperDecor);
     mats.facadeUp = { ...mats.facade, key: 'facadeUp', name: `Фасады верх: ${fac.name}, ${ud.name}`, grain: ud.kind === 'wood' };
   }
-  if (s.walls && Object.values(s.walls).some(list => list.some(m => m.accent))) {
+  if ([...Object.values(s.walls || {}), ...Object.values(s.upWalls || {})].some(list => list.some(m => m.accent))) {
     const ad = decorOf(s.design.accentDecor);
     mats.facadeAcc = { ...mats.facade, key: 'facadeAcc', name: `Фасады-акцент: ${fac.name}, ${ad.name}`, grain: ad.kind === 'wood' };
   }
@@ -265,6 +281,7 @@ export function cutList(s) {
     }
     for (const fr of b.fronts) {
       const fm = facMatFor(b, fr.zone, fr);
+      if (fr.kind === 'panel') { add(fm, 'Планка доборная', fr.h, fr.w, 1, E4, b.code, '', [], 'front'); continue; }
       if (fr.kind === 'glass' || fr.kind === 'glass-lift') { add('glass', 'Витрина', fr.h - 3, fr.w - 3, 1, [null, null, null, null], b.code, '', [], 'glass'); continue; }
       const name = { door: 'Фасад', drawer: 'Фасад ящика', lift: 'Фасад подъёмника', dw: `Фасад ${fr.label || ''}`.trim() }[fr.kind] || 'Фасад';
       const L = fr.h - 3, W = fr.w - 3;
@@ -433,7 +450,7 @@ export function purchase(s) {
   const uppers = boxes.filter(x => x.zone === 'up' || x.zone === 'mezz').length;
   const shelves = boxes.reduce((a, x) => a + (x.shelves || 0), 0);
   const fronts = bl.flatMap(b => b.fronts);
-  const handles = fronts.filter(x => !['glass', 'glass-lift'].includes(x.kind)).length;
+  const handles = fronts.filter(x => !['glass', 'glass-lift', 'panel'].includes(x.kind)).length;
   const sinks = bl.filter(b => b.type === 'sink' && b.wall !== 'I').length;
   const joins = s.layout === 'L' ? 1 : s.layout === 'U' ? 2 : 0;
   const L = [];
@@ -521,6 +538,18 @@ export function checks(s) {
     if (rem < 0) add('error', `Стена ${w.key}: перебор ${-rem} мм — модули не помещаются.`);
     else if (rem > 0 && rem < 300) add('info', `Стена ${w.key}: остаток ${rem} мм закрыт доборной планкой.`);
     else if (rem >= 300) add('warn', `Стена ${w.key}: свободно ${rem} мм — добавьте модуль или оставьте нишу.`);
+    if (w.ups) {
+      const ur = w.usable - w.upUsed;
+      if (ur < 0) add('error', `Стена ${w.key}, верхний ряд: перебор ${-ur} мм.`);
+      else if (ur > 0) add('info', `Стена ${w.key}, верхний ряд: ${ur} мм без шкафов в конце стены.`);
+      for (const u of w.ups) {
+        if (u.type === 'gap') continue;
+        const hit = w.mods.find(m => !isCounter(m.type) && m.offset < u.offset + u.w - 1 && u.offset < m.offset + m.w - 1);
+        if (hit) add('error', `Стена ${w.key}: верхний модуль ${u.offset}–${u.offset + u.w} мм заходит на ${MODULE_TYPES[hit.type].name.toLowerCase()} — поставьте там «Пусто».`);
+      }
+      const cook = w.mods.find(m => m.type === 'cooktop');
+      if (cook && !w.ups.some(u => u.type === 'hood' && u.offset < cook.offset + cook.w && cook.offset < u.offset + u.w)) add('warn', `Стена ${w.key}: над плитой нет модуля «Над плитой (вытяжка)».`);
+    }
     const mods = w.mods;
     mods.forEach((m, i) => {
       const prev = mods[i - 1], next = mods[i + 1];
