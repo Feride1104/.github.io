@@ -5,6 +5,7 @@ import { RoomEnvironment } from './vendor/RoomEnvironment.js';
 import {
   DECORS, FINISHES, TOPS, RUNNERS, LIFTS, HANDLES, HANDLE_FINISHES, LIGHTS, WALL_COLORS, PENDANTS, APRONS,
 } from './config.js';
+import { installFurniture } from './furnscene.js';
 import { geometry, heights, find, LIFT_MAX_H, runEnds, islandLayout, sockets, drawerPlan, doorsOf, shelvesOf, hingeSide, upperAsModule, openShelfN } from './model.js';
 
 const FT = 0.018;   // толщина фасада, м
@@ -622,6 +623,13 @@ export class KitchenScene {
       const side = this.layout === 'L' ? 0.18 : 0;
       this.camera.position.set(ctr.x + side * size.x, 1.6, b.min.z + Math.max(2.2, back));
       this.controls.target.copy(tgt);
+    } else if (view === 'room' && this._furn && this._roomBounds()) {
+      // мебель: из комнаты под углом, изделие крупно, но с воздухом и окном
+      const { b: rb, K } = this._roomBounds(), kc = K.getCenter(new THREE.Vector3()), ks = K.getSize(new THREE.Vector3());
+      const d = Math.min(rb[3] - K.max.z - 0.4, Math.max(2.1, Math.max(ks.x, ks.y) * 1.25 + 0.9));
+      const eye = Math.min(1.5, Math.max(1.05, K.max.y * 0.55 + 0.5));
+      this.camera.position.set(THREE.MathUtils.clamp(kc.x + d * 0.42, rb[0] + 0.4, rb[1] - 0.4), eye, K.max.z + d);
+      this.controls.target.set(kc.x + ks.x * 0.05, Math.min(eye - 0.1, Math.max(0.55, kc.y)), kc.z);
     } else if (view === 'room' && this._roomBounds()) {
       // из дальнего угла комнаты на высоте 1,45 м — в кадре кухня, окно, пол и потолок
       const { b: rb, K } = this._roomBounds(), kc = K.getCenter(new THREE.Vector3());
@@ -940,6 +948,11 @@ export class KitchenScene {
       if (has[i ^ 1]) b[i] = b[i ^ 1] + sign * Math.max(3.6, (K.max[k] - K.min[k]) + 1.3);
       else b[i] = (i & 1 ? K.max : K.min)[k] + sign * 0.8;
     }
+    if (this._furn) { // мебель: комната не уже 4,2 м
+      const add = Math.max(0, 4.2 - (b[1] - b[0])) / 2;
+      if (!has[0]) b[0] -= add;
+      if (!has[1]) b[1] += add;
+    }
     return { b, has, K, H: Math.max(c.ceiling, c.TOP) };
   }
 
@@ -1181,6 +1194,17 @@ export class KitchenScene {
       shots.push({ id: 'hero', title: 'Финал · кран вверх', note: 'Камера от пола поднимается вверх и открывает всю кухню — финальный кадр.',
         at: lin({ p: A, t: W(mid, 0.5, 1.0), fov: 48 }, { p: B, t: W(mid, 0.3, 1.15), fov: 52 }) });
     }
+    if (this._furn) { // корпусная мебель: те же движения камеры, свои подписи
+      const T = {
+        establish: ['Общий план · наезд', 'Медленно подъезжаем из глубины комнаты: мебель в интерьере.'],
+        slider: ['Проезд вдоль фасадов', 'Камера едет вдоль изделия: двери, ящики, ручки, открытые полки.'],
+        detail: ['Деталь · фасад и фурнитура', 'Камера подъезжает к фасадам: фактура, кромки, ручки.'],
+        tilt: ['Панорама вверх', 'Взгляд от ножек и основания до верха изделия.'],
+        orbit: ['Облёт', 'Камера плавно идёт по дуге вокруг мебели.'],
+        hero: ['Финал · кран вверх', 'Камера от пола поднимается и открывает всё изделие в комнате.'],
+      };
+      for (const sh of shots) if (T[sh.id]) [sh.title, sh.note] = T[sh.id];
+    }
     return shots;
   }
 
@@ -1290,8 +1314,11 @@ export class KitchenScene {
     for (const d of this.drawers) d.group.position.z = e * d.travel;
     for (const d of this.lifts) {
       if (d.kind === 'lift') { d.pivot.position.y = d.y + e * d.h * 0.92; d.pivot.position.z = d.z + e * 0.03; }
+      else if (d.kind === 'down') d.pivot.rotation.x = e * 1.45;
+      else if (d.kind === 'shoe') d.pivot.rotation.x = e * 0.55;
       else d.pivot.rotation.x = -e * 1.4;
     }
+    for (const d of this.slides || []) d.g.position.x = d.x + e * d.dx;
   }
 
   _clear() {
@@ -1305,6 +1332,7 @@ export class KitchenScene {
     this.doors = [];
     this.drawers = [];
     this.lifts = [];
+    this.slides = [];
   }
 
   // Группа, стоящая на стене в точке a (мм от начала стены); локально: x — вдоль стены, z — от стены в комнату
@@ -1326,6 +1354,8 @@ export class KitchenScene {
 
   build(s) {
     this._clear();
+    if (s.product === 'furniture') return this._buildFurn(s);
+    this._furn = false;
     const d = s.dims, f = s.finish;
     const top = find(TOPS, f.topMat);
     const fin = FINISHES[f.facadeFinish] || FINISHES.matte;
@@ -1468,7 +1498,7 @@ export class KitchenScene {
       top: [0.001, 1, 0.18],
     };
     const dir = new THREE.Vector3(...(dirs[view] || dirs.persp)).normalize();
-    ctr.y *= view === 'top' ? 0.5 : 0.8;
+    ctr.y *= view === 'top' ? 0.5 : this._furn ? 0.97 : 0.8;
     this.camera.position.copy(ctr).addScaledVector(dir, dist);
     this.camera.lookAt(ctr);
     return { ctr, dist };
@@ -2075,6 +2105,7 @@ export class KitchenScene {
 
   // Лицевая панель с учётом фрезеровки: гладкая, рамочная (шейкер), рифлёная или витрина со стеклом
   _front(parent, c, w, h, x, y, z, glass = false, tone = false, up = tone) {
+    if (c.fx && c.fx(parent, c, w, h, x, y, z, glass)) return; // особые фасады мебели
     const fm = tone ? c.M.facadeUp : c.M.facade, decor = tone ? c.decorUp : c.decor;
     const rad = up ? c.rUp : c.rLow;
     if (glass) {
@@ -2150,6 +2181,8 @@ export class KitchenScene {
       cx = side === 'right' ? r.x1 - 0.045 : r.x0 + 0.045;
       cy = upper ? r.y0 + 0.06 + len / 2 : r.y1 - 0.06 - len / 2;
     }
+    // высокие двери мебели: ручка на уровне руки
+    if (c.hAt && side !== 'center' && H > 0.9) cy = Math.min(r.y1 - 0.06 - len / 2, Math.max(r.y0 + 0.06 + len / 2, c.hAt));
     const bar = (l, t, d, zc) => parent.add(orient === 'v' ? box(t, l, d, M, cx, cy, zc) : box(l, t, d, M, cx, cy, zc));
     const legs = (t, d, zc) => {
       for (const k of [-1, 1]) {
@@ -2187,3 +2220,5 @@ export class KitchenScene {
     }
   }
 }
+
+installFurniture(KitchenScene, { box, front, cyl, decorMat, FIXED, handleMat, glowMat, label, floorTexture, lathe, vaseWithBranches, DECO, mm, FT, GAP });

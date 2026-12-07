@@ -6,6 +6,8 @@ import { COMPANY, EDGES, MODULE_TYPES, HINGES, RUNNERS, LIFTS, HANDLES, DECORS }
 import { find, wallsFor, hingesFor, sockets } from './model.js';
 import { blocks, cutList, nest, purchase, checks } from './production.js';
 import { elevationSVG, planSVG, wallKeys } from './drawings.js';
+import { furnCutList, furnPurchase, furnChecks, furnText } from './furniture.js';
+import { furnDrawingSVG } from './furndraw.js';
 
 const FONT = `font-family="ISOCPEUR, 'GOST type B', 'GOST 2.304', 'Arial Narrow', Arial, sans-serif" font-style="italic"`;
 const INK = '#111';
@@ -519,6 +521,89 @@ export function buildSheets(s, extra = {}) {
     }
     // 10. проверка
     const ch = checks(s);
+    push('Проверка проекта', info => {
+      let g = T(24, 13, 'Замечания по проекту', 3.5, 'font-weight="700"');
+      ch.forEach((c, i) => { g += T(24, 22 + i * 6, `${{ ok: '✓', info: 'i', warn: '!', error: '✕' }[c.level]}  ${clip(c.text, 250, 2.8)}`, 2.8); });
+      return sheet(g, { ...info, code: `${proj}.00 ПЗ`, title: 'Замечания по проекту' });
+    });
+  }
+  const total = out.length;
+  return out.map((o, i) => ({ title: o.title, svg: o.fn({ ...base, n: i + 1, total }) }));
+}
+
+// ── Листы для корпусной мебели: общий вид, чертёж, спецификация, ведомость, детали, раскрой ──
+export function buildFurnSheets(s, extra = {}) {
+  const cl = furnCutList(s), f = s.furn, t = cl.thickness;
+  const date = new Date();
+  const proj = `МБ-${String(date.getDate()).padStart(2, '0')}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getFullYear()).slice(2)}`;
+  const base = { proj, org: COMPANY.name || 'Мебельная мастерская', author: extra.author || 'Дизайнер', dateShort: `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getFullYear()).slice(2)}`, material: '' };
+  const out = [];
+  const push = (title, fn) => out.push({ title, fn });
+  const kind = extra.kind || 'shop';
+  const tx = furnText(f);
+  push('Общий вид', info => {
+    let g = '';
+    if (extra.poster) g += `<image href="${extra.poster}" x="22" y="7" width="268" height="141" preserveAspectRatio="xMidYMid meet"/>`;
+    else g += embed(furnDrawingSVG(f), 22, 7, 268, 141);
+    g += T(23, 155, 'Основные данные', 3, 'font-weight="700"');
+    (extra.specLines || []).slice(0, 11).forEach((l, i) => { g += T(23, 160 + i * 4, clip(l, 82, 2.4), 2.4); });
+    return sheet(g, { ...info, code: `${proj} ВО`, title: s.name, sub: `${tx.type} ${tx.size}. Общий вид`, scale: '—' }, 1);
+  });
+  (extra.renders || []).forEach((url, i) => push(`Визуализация ${i + 1}`, info => sheet(
+    T(24, 13, 'Визуализация', 3.5, 'font-weight="700"') + `<image href="${url}" x="22" y="16" width="268" height="170" preserveAspectRatio="xMidYMid meet"/>`,
+    { ...info, code: `${proj} ВЗ${i + 1}`, title: s.name, sub: `Визуализация ${i + 1}`, scale: '—' })));
+  push('Сборочный чертёж', info => sheet(T(24, 13, `${tx.type}: вид спереди, наполнение, разрез`, 3.5, 'font-weight="700"') + embed(furnDrawingSVG(f), 22, 16, 268, 170),
+    { ...info, code: `${proj}.01 СБ`, title: 'Сборочный чертёж', scale: '—' }));
+  if (kind === 'client') {
+    if (extra.priceRows?.length) push('Смета', info => {
+      let g = T(24, 13, 'Смета', 3.5, 'font-weight="700"');
+      g += table(24, 18, [{ t: 'Статья', w: 70 }, { t: 'Описание', w: 140 }, { t: 'Сумма', w: 40, a: 'end' }], extra.priceRows.slice(0, 30), { rh: 5, fs: 2.4 }).svg;
+      return sheet(g, { ...info, code: `${proj} СМ`, title: 'Смета' });
+    });
+  } else {
+    const prow = [];
+    for (const g0 of cl.groups) {
+      const r = [g0.name, '', '', '', '', '', '', ''];
+      r.span = true; r.bold = true;
+      prow.push(r);
+      for (const p of g0.parts) prow.push([p.n, p.name + (p.note ? ` (${p.note})` : ''), p.L, p.W, p.qty, edgePic(p.edges), f2((p.L * p.W * p.qty) / 1e6), p.codes]);
+    }
+    for (let i = 0; i < prow.length; i += 31) {
+      const chunk = prow.slice(i, i + 31);
+      push('Спецификация деталей', info => {
+        let g = T(24, 13, `Спецификация деталей${i ? ' (продолжение)' : ''}`, 3.5, 'font-weight="700"');
+        g += table(24, 16, [{ t: 'Поз.', w: 10, a: 'middle' }, { t: 'Наименование', w: 80 }, { t: 'Длина', w: 16, a: 'middle' }, { t: 'Ширина', w: 16, a: 'middle' }, { t: 'Кол.', w: 11, a: 'middle' }, { t: 'Кромка', w: 16 }, { t: 'Пл., м²', w: 15, a: 'end' }, { t: 'Секции', w: 102 }], chunk, { rh: 5.1, fs: 2.4 }).svg;
+        return sheet(g, { ...info, code: `${proj}.00 СП`, title: 'Спецификация деталей' });
+      });
+    }
+    const buy = furnPurchase(s);
+    push('Ведомость материалов', info => {
+      let g = T(24, 13, 'Ведомость материалов и кромки', 3.5, 'font-weight="700"');
+      const mrows = cl.groups.map(g2 => { const n = g2.sheet ? nest(g2) : null; return [g2.name, f2(g2.area), n ? `${n.sheets.length + n.over.length} л.` : '—', g2.count]; });
+      const tb = table(24, 16, [{ t: 'Материал', w: 76 }, { t: 'Пл., м²', w: 18, a: 'end' }, { t: 'Листов', w: 14, a: 'middle' }, { t: 'Дет.', w: 12, a: 'middle' }], mrows, { rh: 5, fs: 2.4 });
+      g += tb.svg;
+      const y = 16 + tb.h + 6;
+      g += T(24, y + 2, 'Кромка', 3, 'font-weight="700"');
+      g += table(24, y + 4, [{ t: 'Кромка', w: 60 }, { t: 'Длина, м', w: 22, a: 'end' }, { t: 'С запасом 10%, м', w: 30, a: 'end' }], Object.entries(cl.edgeM).map(([tp, v]) => [find(EDGES, tp).name, f2(v), f2(v * 1.1)]), { rh: 5, fs: 2.4 }).svg;
+      g += T(160, 13, 'Фурнитура и комплектующие', 3.5, 'font-weight="700"');
+      g += table(160, 16, [{ t: 'Наименование', w: 100 }, { t: 'Кол.', w: 28, a: 'end' }], buy.map(x => [x.name, `${String(x.qty).replace('.', ',')} ${x.unit}`]).slice(0, 32), { rh: 5, fs: 2.3 }).svg;
+      return sheet(g, { ...info, code: `${proj}.00 ВМ`, title: 'Ведомость материалов, кромки и фурнитуры' });
+    });
+    const detail = cl.parts.filter(p => p.mat === 'body' || p.mat === 'facade');
+    for (let i = 0; i < detail.length; i += 6) {
+      const chunk = detail.slice(i, i + 6);
+      push('Чертежи деталей', info => {
+        let g = '';
+        const cw = 268 / 3, ch = 182 / 2;
+        chunk.forEach((p, j) => { const m = cl.mats[p.mat]; g += partCell(p, m, 22 + (j % 3) * cw, 6.5 + Math.floor(j / 3) * ch, cw, ch, m.grain); });
+        return sheet(g, { ...info, code: `${proj}.00 ЧД`, title: `Чертежи деталей, поз. ${chunk[0].n}–${chunk[chunk.length - 1].n} (вид с лицевой стороны)` });
+      });
+    }
+    for (const g0 of cl.groups.filter(g => g.sheet)) {
+      const nres = nest(g0);
+      nres.sheets.forEach((sh, i) => push(`Раскрой: ${g0.name}`, info => cutSheet(g0, nres, sh, i, cl.parts, info, g0.key === 'body' ? t : 0)));
+    }
+    const ch = furnChecks(s);
     push('Проверка проекта', info => {
       let g = T(24, 13, 'Замечания по проекту', 3.5, 'font-weight="700"');
       ch.forEach((c, i) => { g += T(24, 22 + i * 6, `${{ ok: '✓', info: 'i', warn: '!', error: '✕' }[c.level]}  ${clip(c.text, 250, 2.8)}`, 2.8); });
