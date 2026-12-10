@@ -5,7 +5,20 @@ import { find, price, wallsFor, sockets, heights } from './model.js';
 import { cutList, nest, purchase, cost, checks, cutCSV, blocks } from './production.js';
 import { elevationSVG, planSVG, sheetSVG, wallKeys } from './drawings.js';
 import { buildSheets, buildFurnSheets } from './docs.js';
-import { furnPrice, furnPurchase, furnCost, furnChecks, furnCSV, furnText, furnLayout, FTOPS } from './furniture.js';
+import { furnPrice, furnPurchase, furnCost, furnChecks, furnCSV, furnText, furnLayout, FTOPS, kindOf } from './furniture.js';
+import { stairLayout } from './doorstair.js';
+// строки описания изделия: свои подписи для дверей и лестниц
+function fRows(t, kd) {
+  if (kd === 'door') return [['Двери', t.doors], ['Полотно', t.facade], ['Коробка', t.body], ['Фурнитура', t.top], ['Ручки', t.handle]];
+  if (kd === 'stair') return [['Конструкция', t.doors], ['Ступени', t.facade], ['Каркас', t.body], ['Ограждение', t.top], ['Высота', t.base], ['Свет', t.handle]];
+  return [['Двери', t.doors], ['Фасады', t.facade], ['Корпус', t.body], ['Крышка', t.top], ['Основание', t.base], ['Ручки', t.handle]];
+}
+function fCount(f) {
+  const kd = kindOf(f);
+  if (kd === 'door') return `${f.qty} шт.`;
+  if (kd === 'stair') return `${stairLayout(f).n} подъёмов`;
+  return `${furnLayout(f).cols.length} секц.`;
+}
 import { furnDrawingSVG } from './furndraw.js';
 
 let C = null;        // контекст из app.js
@@ -73,7 +86,7 @@ function render() {
         <div class="title"><p>Производство</p><h1>${e(s.name)}</h1></div>
       </div>
       <h2>Документы<br>для цеха</h2>
-      <p class="sub">${isF() ? `${e(furnText(s.furn).type)} ${s.furn.W} × ${s.furn.H} × ${s.furn.D} мм` : `${{ straight: 'Прямая', L: 'Угловая', U: 'П-образная' }[s.layout]} кухня ${wallsFor(s.layout).map(x => s.lengths[x]).join(' × ')} мм`} · ${new Date().toLocaleDateString('ru-RU')}</p>
+      <p class="sub">${isF() ? `${e(furnText(s.furn).type)} ${e(furnText(s.furn).size)}` : `${{ straight: 'Прямая', L: 'Угловая', U: 'П-образная' }[s.layout]} кухня ${wallsFor(s.layout).map(x => s.lengths[x]).join(' × ')} мм`} · ${new Date().toLocaleDateString('ru-RU')}</p>
       <div class="metrics">
         <div><b>${body ? r1(body.area) : 0}<small>м²</small></b><span>ЛДСП корпуса</span></div>
         <div><b>${sheets ? sheets.n.sheets.length : 0}<small>л.</small></b><span>листов 2800×2070</span></div>
@@ -290,7 +303,7 @@ async function makePoster() {
   g.fillText(isF() ? `${ft.type} · ${ft.size} · ${new Date().toLocaleDateString('ru-RU')}` : `${{ straight: 'Прямая', L: 'Угловая', U: 'П-образная' }[s.layout]} · ${wallsFor(s.layout).map(k => s.lengths[k]).join(' × ')} мм · ${new Date().toLocaleDateString('ru-RU')}`, 1664, y + 4);
   y += 50;
   const H = heights(s.dims, find(TOPS, s.finish.topMat).thickness);
-  const rows = isF() ? [['Двери', ft.doors], ['Фасады', ft.facade], ['Корпус', ft.body], ['Крышка', ft.top], ['Основание', ft.base], ['Ручки', ft.handle]] : [
+  const rows = isF() ? fRows(ft, kindOf(s.furn)) : [
     ['Высота', `${C.kmodeName()}, верх ${H.top} мм`],
     ['Фасады', C.facadeText()],
     ['Корпус', `${find(BODIES, s.finish.bodyMat).name}, ${DECORS.find(d => d.id === s.finish.bodyDecor)?.name}`],
@@ -308,8 +321,9 @@ async function makePoster() {
     if (y > 900) break;
   }
   // образцы материалов
-  const sw = [['Фасады', isF() ? s.furn.facadeDecor : s.finish.facadeDecor]];
-  if (isF()) {
+  const kdF = isF() ? kindOf(s.furn) : '';
+  const sw = [[kdF === 'stair' ? 'Ступени' : kdF === 'door' ? 'Полотно' : 'Фасады', isF() ? (kdF === 'stair' ? s.furn.sTread : s.furn.facadeDecor) : s.finish.facadeDecor]];
+  if (kdF && kdF !== 'cabinet') { /* у дверей и лестниц — один основной материал */ } else if (isF()) {
     sw.push(['Корпус', s.furn.bodyDecor]);
     const td = find(FTOPS, s.furn.top).decor;
     if (td && td !== 'facade') sw.push(['Крышка', td]);
@@ -337,7 +351,7 @@ async function makePoster() {
   g.fillStyle = 'rgba(255,255,255,.78)'; g.font = '600 22px Manrope, sans-serif';
   wrap(g, isF() ? 'Предварительный расчёт. Окончательная цена — после замера. Сборка и доставка указаны в смете.' : 'Предварительный расчёт. Окончательная цена — после замера. Техника и мойка в стоимость не входят.', 1664, 1350, 640, 32, 3);
   g.font = '800 34px Manrope, sans-serif'; g.fillStyle = '#fff';
-  if (isF()) { g.fillText(`${furnLayout(s.furn).cols.length} секц.`, 1664, 1500); g.fillText(`${cache.cl.parts.reduce((a, p) => a + p.qty, 0)} деталей`, 1964, 1500); }
+  if (isF()) { g.fillText(fCount(s.furn), 1664, 1500); g.fillText(`${cache.cl.parts.reduce((a, p) => a + p.qty, 0)} деталей`, 1964, 1500); }
   else { g.fillText(`${cache.blocks.length} модулей`, 1664, 1500); g.fillText(`${cache.sk.length} розеток`, 1964, 1500); }
   return { poster: cv.toDataURL('image/jpeg', 0.92), views: [main, front, top] };
 }
@@ -347,8 +361,8 @@ function specLines() {
   const s = C.state;
   if (isF()) {
     const t = furnText(s.furn);
-    return [`Изделие: ${t.type}, ${t.size}`, `Двери: ${t.doors}`, `Фасады: ${t.facade}`, `Корпус: ${t.body}`, `Крышка: ${t.top}`, `Основание: ${t.base}`, `Ручки: ${t.handle}`,
-      `Секций: ${furnLayout(s.furn).cols.length}, деталей: ${cache.cl.parts.reduce((a, p) => a + p.qty, 0)}`];
+    return [`Изделие: ${t.type}, ${t.size}`, ...fRows(t, kindOf(s.furn)).map(([a, b]) => `${a}: ${b}`),
+      `${fCount(s.furn)}, деталей: ${cache.cl.parts.reduce((a, p) => a + p.qty, 0)}`];
   }
   return [
     `Кухня: ${{ straight: 'прямая', L: 'угловая', U: 'П-образная' }[s.layout]}, ${wallsFor(s.layout).map(k => s.lengths[k]).join(' × ')} мм`,

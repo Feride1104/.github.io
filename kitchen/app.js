@@ -13,7 +13,9 @@ import { blocks } from './production.js';
 import {
   FTYPES, FGROUPS, CELLS, BASES, FTOPS, FSTYLES, SLIDES, FPRESETS, FPRICES, LIMITS,
   furnFromType, defaultFurn, normFurn, sanitizeFurn, furnLayout, furnPrice, furnText,
+  kindOf, limitsOf, INSERTS, HPOS, HPOS_G, FITS, cellFront, shelvesOf as fShelves,
 } from './furniture.js';
+import { DLEAFS, DGLASS, DFRAMES, DLOCKS, DHINGES, DHANDLES, SSHAPES, SFRAMES, STREADS, SRAILS, SMETALS, doorLayout, stairLayout } from './doorstair.js';
 
 // Скрипт Telegram подгружаем только внутри Telegram: обычный посетитель сайта
 // не обращается ни к каким сторонним серверам.
@@ -50,9 +52,22 @@ const FSTEPS = [
   { key: 'fstyle', title: 'Ручки, фурнитура, свет' },
   { key: 'total', title: 'Итог' },
 ];
+const DSTEPS = [
+  { key: 'ftype', title: 'Дверь и проём' },
+  { key: 'dbuild', title: 'Конструкция' },
+  { key: 'ddesign', title: 'Полотно и цвет' },
+  { key: 'dhw', title: 'Ручка и фурнитура' },
+  { key: 'total', title: 'Итог' },
+];
+const SSTEPS = [
+  { key: 'ftype', title: 'Лестница и высота' },
+  { key: 'sbuild', title: 'Конструкция' },
+  { key: 'sdesign', title: 'Ступени и ограждение' },
+  { key: 'total', title: 'Итог' },
+];
 let STEPS = KSTEPS;
 function syncSteps() {
-  STEPS = state.product === 'furniture' ? FSTEPS : KSTEPS;
+  STEPS = state.product === 'furniture' ? ({ door: DSTEPS, stair: SSTEPS }[kindOf(state.furn)] || FSTEPS) : KSTEPS;
   state.step = Math.max(0, Math.min(STEPS.length - 1, state.step));
 }
 
@@ -90,9 +105,11 @@ function toHash(s) {
   const src = s.product === 'furniture' ? { ...s, walls: undefined, upWalls: undefined, island: undefined } : { ...s, furn: undefined };
   return btoa(unescape(encodeURIComponent(JSON.stringify({ ...src, step: 0 })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
+let startedShared = false;
 function load() {
   const shared = fromHash();
   if (shared) {
+    startedShared = true;
     if (!launchedInTelegram) history.replaceState(null, '', location.pathname + location.search);
     return fullSanitize(shared);
   }
@@ -110,7 +127,7 @@ function save() {
 }
 
 let state = load();
-const ui = { wall: 'A', row: 'low', sel: null, fsel: { c: 0, j: 0 }, search: { facade: '', body: '', top: '', ffacade: '', fbody: '' }, doors: false, dims: false, sockets: false, consent: false, extra: { name: '', qty: 1, price: '' } };
+const ui = { home: !startedShared, cat: '', wall: 'A', row: 'low', sel: null, fsel: { c: 0, j: 0 }, search: { facade: '', body: '', top: '', ffacade: '', fbody: '' }, doors: false, dims: false, sockets: false, consent: false, extra: { name: '', qty: 1, price: '' } };
 
 // ── 3D ──────────────────────────────────────────────────────
 let scene = null, sceneQueued = false;
@@ -557,16 +574,93 @@ const RENDER = {
 // ── Корпусная мебель ────────────────────────────────────────
 const isFurn = () => state.product === 'furniture';
 const priceOf = s => (s.product === 'furniture' ? furnPrice(s) : price(s));
+// ── Каталог: сначала категория, потом модель ───────────────
+const CATS = [
+  { id: 'kitchen', name: 'Кухня', note: 'Прямая, угловая, П-образная, с островом',
+    ic: '<rect x="6" y="24" width="44" height="24" rx="2" class="sh"/><rect x="6" y="7" width="44" height="11" rx="2" class="sh"/><path d="M20 24v24M35 24v24M25 31h5M40 31h5" class="ln"/>' },
+  { id: 'Шкафы', name: 'Шкафы и купе', note: 'Распашные, купе, с зеркалом, сейф',
+    ic: '<rect x="10" y="5" width="36" height="44" rx="2" class="sh"/><path d="M28 5v44M10 38h36M24 22v6M32 22v6" class="ln"/><path d="M14 52h4M38 52h4" class="ln"/>' },
+  { id: 'Гардеробная', name: 'Гардеробная', note: 'Открытые системы, остров, стекло',
+    ic: '<rect x="6" y="6" width="44" height="44" rx="2" class="sh"/><path d="M10 13h36M18 13v3l-6 7h12l-6-7M36 13v3l-6 7h12l-6-7M10 36h36M10 43h36" class="ln"/>' },
+  { id: 'Прихожая', name: 'Прихожая', note: 'Шкаф, крючки, обувь, пылесос',
+    ic: '<rect x="8" y="34" width="40" height="14" rx="2" class="sh"/><path d="M10 12h36M16 12v6M28 12v6M40 12v6M8 41h40" class="ln"/><circle cx="16" cy="20" r="2" class="ln"/><circle cx="28" cy="20" r="2" class="ln"/><circle cx="40" cy="20" r="2" class="ln"/>' },
+  { id: 'Комоды и тумбы', name: 'Комоды и тумбы', note: 'Комоды, бельё и носки, тумбы',
+    ic: '<rect x="8" y="12" width="40" height="32" rx="2" class="sh"/><path d="M8 23h40M8 33h40M25 17h6M25 28h6M25 38h6M12 44v6M44 44v6" class="ln"/>' },
+  { id: 'Гостиная', name: 'Гостиная и сервант', note: 'Бокалы, вино, ТВ, стеллажи',
+    ic: '<rect x="6" y="20" width="44" height="26" rx="2" class="sh"/><path d="M28 20v26M6 33h22" class="ln"/><path d="M36 6c0 6 3 8 5 8s5-2 5-8zM41 14v4M38 18h6" class="ln"/>' },
+  { id: 'Ванная', name: 'Ванная', note: 'Тумбы, пеналы, корзина для белья',
+    ic: '<rect x="8" y="26" width="40" height="18" rx="2" class="sh"/><path d="M8 26h40M16 20h24a2 2 0 0 1 0 6H16a2 2 0 0 1 0-6zM28 10v10M28 10h5M8 35h40" class="ln"/>' },
+  { id: 'Прачечная', name: 'Прачечная и хоз. шкафы', note: 'Стирка, сушка, гладильная, пылесос',
+    ic: '<rect x="10" y="6" width="36" height="44" rx="3" class="sh"/><circle cx="28" cy="31" r="10" class="ln"/><circle cx="28" cy="31" r="6" class="ln"/><path d="M14 13h12M38 13h2" class="ln"/>' },
+  { id: 'Двери', name: 'Межкомнатные двери', note: 'Распашные, купе, скрытые, лофт',
+    ic: '<path d="M14 50V6h28v44" class="ln"/><rect x="17" y="9" width="22" height="41" class="sh"/><path d="M34 29h4M8 50h40" class="ln"/>' },
+  { id: 'Лестницы', name: 'Лестницы', note: 'Прямые, Г и П-образные, консольные',
+    ic: '<path d="M6 48h10v-8h9v-8h9v-8h9v-8h7" class="ln"/><path d="M8 48L46 14" class="ln" stroke-dasharray="2 3"/>' },
+];
+const catIcon = id => `<svg viewBox="0 0 56 56" aria-hidden="true">${(CATS.find(c => c.id === id) || CATS[1]).ic}</svg>`;
+const KMODELS = [
+  { id: 'straight', name: 'Прямая', note: 'Вдоль одной стены' },
+  { id: 'L', name: 'Угловая', note: 'Г-образная, две стены' },
+  { id: 'U', name: 'П-образная', note: 'Три стены' },
+  { id: 'island', name: 'С островом', note: 'Угловая + остров' },
+];
+function curCat() { return isFurn() ? (FTYPES.find(t => t.id === state.furn.type) || FTYPES[0]).group : 'kitchen'; }
 function productCard() {
-  const P = [
-    ['kitchen', 'Кухня', 'Гарнитур по стенам, остров, техника', '<svg viewBox="0 0 56 56"><rect x="6" y="22" width="44" height="26" rx="2" class="sh"/><rect x="6" y="6" width="44" height="11" rx="2" class="sh"/><path d="M20 22v26M35 22v26" class="ln"/></svg>'],
-    ['furniture', 'Корпусная мебель', 'Шкафы, купе, комоды, тумбы, стеллажи', '<svg viewBox="0 0 56 56"><rect x="10" y="5" width="36" height="44" rx="2" class="sh"/><path d="M28 5v44M10 36h36" class="ln"/><path d="M14 52h4M38 52h4" class="ln"/></svg>'],
-  ];
-  return card('Что считаем', `<div class="opts two">${P.map(([id, t, n, ic]) => `
-    <button class="opt col ${(state.product || 'kitchen') === id ? 'on' : ''}" data-act="product" data-v="${id}">${ic}<span><span class="t">${t}</span><span class="n">${n}</span></span></button>`).join('')}</div>`);
+  const cur = isFurn() ? FTYPES.find(t => t.id === state.furn.type) || FTYPES[0] : null;
+  return `<button class="catbar" data-act="home">${catIcon(curCat())}<span class="grow"><small>Изделие</small><b>${esc(cur ? cur.name : 'Кухня')}</b></span><span class="chg">Сменить</span></button>`;
+}
+const plModels = n => { const a = n % 10, b = n % 100; return `${n} ${a === 1 && b !== 11 ? 'модель' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'модели' : 'моделей'}`; };
+function homeHtml() {
+  const cat = CATS.find(c => c.id === ui.cat);
+  if (!cat) {
+    return `<section class="home">
+      <h2 class="step-title">Что будем считать?</h2>
+      <p class="step-lead">Выберите категорию — дальше покажем модели, а потом откроется конструктор с 3D.</p>
+      <button class="cont" data-act="home-continue"><span class="grow"><small>Продолжить расчёт</small><b>${esc(state.name)} · ${esc(isFurn() ? furnTypeName() : 'Кухня')}</b></span><b class="pr">${money(priceOf(state).total)}</b></button>
+      <div class="cats">${CATS.map(c => `<button class="cat" data-act="cat" data-v="${esc(c.id)}">${catIcon(c.id)}<b>${esc(c.name)}</b><span>${esc(c.note)}</span><i>${plModels(c.id === 'kitchen' ? KMODELS.length : FTYPES.filter(t => t.group === c.id).length)}</i></button>`).join('')}</div>
+    </section>`;
+  }
+  const models = cat.id === 'kitchen'
+    ? KMODELS.map(m => `<button class="ftype" data-act="kmodel" data-v="${m.id}">${kitchenThumb(m.id)}<b>${esc(m.name)}</b><span>${esc(m.note)}</span></button>`).join('')
+    : FTYPES.filter(t => t.group === cat.id).map(t => `<button class="ftype ${isFurn() && state.furn.type === t.id ? 'on' : ''}" data-act="model" data-v="${t.id}">${typeThumb(t.id)}<b>${esc(t.name)}</b><span>${esc(t.note)}</span></button>`).join('');
+  return `<section class="home">
+    <button class="backlink" data-act="cat" data-v="">← Все категории</button>
+    <div class="cat-h">${catIcon(cat.id)}<div><h2 class="step-title">${esc(cat.name)}</h2><p class="step-lead">Выберите модель — размеры, наполнение и дизайн настроите дальше.</p></div></div>
+    <div class="ftypes big">${models}</div>
+  </section>`;
+}
+function kitchenThumb(id) {
+  const P = { straight: '<rect x="8" y="14" width="62" height="16" class="fc"/>', L: '<rect x="8" y="14" width="62" height="16" class="fc"/><rect x="8" y="30" width="16" height="32" class="fc"/>',
+    U: '<rect x="8" y="14" width="62" height="16" class="fc"/><rect x="8" y="30" width="16" height="32" class="fc"/><rect x="54" y="30" width="16" height="32" class="fc"/>',
+    island: '<rect x="8" y="14" width="62" height="16" class="fc"/><rect x="8" y="30" width="16" height="32" class="fc"/><rect x="34" y="44" width="30" height="14" class="fi"/>' };
+  return `<svg class="fsvg" viewBox="0 0 78 70" width="78" height="70">${P[id]}</svg>`;
 }
 // мини-чертёж изделия (фасад) — для галереи типов и конструктора
+function dsSVG(f, w, h) {
+  let o = '';
+  if (kindOf(f) === 'door') {
+    const L = doorLayout(f), cas = L.casing || 40, tw = L.openW + 2 * cas, th = L.topY + cas;
+    const k = Math.min((w - 8) / tw, (h - 6) / th), ox = (w - tw * k) / 2 + cas * k, oy = h - 3;
+    const X = v => (ox + v * k).toFixed(1), Y = v => (oy - v * k).toFixed(1), S = v => (v * k).toFixed(1);
+    o += `<rect x="${X(-cas)}" y="${Y(L.H + cas)}" width="${S(L.openW + 2 * cas - 60)}" height="${S(L.H + cas)}" class="fb"/>`;
+    for (const l of L.leaves) {
+      o += `<rect x="${X(l.x0)}" y="${Y(L.H)}" width="${S(l.x1 - l.x0)}" height="${S(L.H)}" class="ff"/>`;
+      if (l.glass) o += `<rect x="${X(l.x0 + l.glass.x0)}" y="${Y(l.glass.y1)}" width="${S(l.glass.x1 - l.glass.x0)}" height="${S(l.glass.y1 - l.glass.y0)}" class="fg"/>`;
+      const hx = l.hinge === 'L' ? l.x1 - 90 : l.hinge === 'R' ? l.x0 + 60 : (l.x0 + l.x1) / 2;
+      o += `<line x1="${X(hx)}" y1="${Y(1000)}" x2="${X(hx + 60)}" y2="${Y(1000)}" class="fr"/>`;
+    }
+  } else {
+    const L = stairLayout(f);
+    const tw = (L.n - 1) * L.going + 600, k = Math.min((w - 6) / tw, (h - 6) / L.H), ox = (w - tw * k) / 2, oy = h - 3;
+    let d = `M${ox.toFixed(1)} ${oy}`;
+    for (let i = 0; i < L.n - 1; i++) d += ` v${(-L.rise * k).toFixed(1)} h${(L.going * k).toFixed(1)}`;
+    d += ` v${(-L.rise * k).toFixed(1)} h${(600 * k).toFixed(1)}`;
+    o += `<path d="${d} V${oy} Z" class="fc"/>`;
+  }
+  return `<svg class="fsvg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${o}</svg>`;
+}
 function furnSVG(f, { w = 84, h = 84, sel = null, pick = false } = {}) {
+  if (kindOf(f) !== 'cabinet') return dsSVG(f, w, h);
   const L = furnLayout(f);
   const totH = Math.max(L.topY, f.H, 400);
   const k = Math.min((w - 6) / f.W, (h - 6) / totH);
@@ -581,9 +675,9 @@ function furnSVG(f, { w = 84, h = 84, sel = null, pick = false } = {}) {
   L.cols.forEach((cl, i) => cl.cells.forEach((q, j) => {
     const def = CELLS[q.k];
     const on = sel && sel.c === i && sel.j === j;
-    const open = !def.front || L.sliding;
+    const open = !cellFront(q) || L.sliding;
     o += `<rect x="${X(q.x0)}" y="${Y(q.y1)}" width="${S(q.w)}" height="${S(q.h)}" class="${open ? 'fo' : 'fi'}${on ? ' on' : ''}"${pick ? ` data-act="fcell" data-c="${i}" data-j="${j}"` : ''}/>`;
-    const ns = def.n && q.k !== 'drawers' ? q.n || 0 : 0;
+    const ns = fShelves(q);
     for (let s2 = 1; s2 <= ns; s2++) { const yy = q.y0 + (q.h * s2) / (ns + 1); o += `<line x1="${X(q.x0)}" y1="${Y(yy)}" x2="${X(q.x1)}" y2="${Y(yy)}" class="fs"/>`; }
     if (def.rod) o += `<line x1="${X(q.x0 + 10)}" y1="${Y(q.y1 - 60)}" x2="${X(q.x1 - 10)}" y2="${Y(q.y1 - 60)}" class="fr"/>`;
     if (pick && q.h * k > 22 && q.w * k > 34) o += `<text x="${X((q.x0 + q.x1) / 2)}" y="${(Number(Y((q.y0 + q.y1) / 2)) + 4).toFixed(1)}" class="fx">${esc(def.short)}</text>`;
@@ -611,6 +705,16 @@ const COL_TPL = [
   ['Витрина', [['door', 700, 1], ['glass', 1200, 3]]],
   ['Двери + ниша', [['door', 700, 1], ['shelf', 300, 0], ['door', 700, 1]]],
   ['Откидная', [['flap', 400]]],
+  ['Бельё и носки', [['drawers', 600, 4, { ins: 'socks' }], ['door', 1300, 3], ['door', 400, 1]]],
+  ['Пылесос', [['vacuum', 1900], ['door', 400, 1]]],
+  ['Стирка + сушка', [['washer', 880], ['dryer', 880], ['door', 540, 1]]],
+  ['Бокалы', [['door', 700, 1], ['stemware', 1100, 1]]],
+  ['Вино', [['drawers', 700, 2], ['wine', 1300]]],
+  ['Сейф + полки', [['safe', 450], ['door', 1450, 4], ['door', 400, 1]]],
+  ['Брючница', [['shoerack', 500, 3], ['trousers', 1400], ['door', 400, 1]]],
+  ['Пантограф', [['drawers', 500, 3, { ins: 'socks' }], ['rod', 1300], ['panto', 600]]],
+  ['Хоз. корзины', [['baskets', 800, 3], ['iron', 160], ['door', 1000, 3]]],
+  ['Мусор + бельё', [['trash', 420], ['laundry', 420]]],
 ];
 function fcell() { const f = state.furn, s = ui.fsel; const cl = f.cols[s.c]; return cl ? { cl, q: cl.cells[s.j] } : {}; }
 function fixSel() {
@@ -631,16 +735,77 @@ function furnHandlesCard() {
       <label class="lbl" style="margin-top:16px">Цвет и покрытие</label>
       <div class="swatches small">${HANDLE_FINISHES.map(x => `<button class="sw ${x.id === fin.id ? 'on' : ''}" data-set="furn.handleFinish" data-value="${x.id}"><span class="metal" style="--c:${x.color}"></span>${x.name}</button>`).join('')}</div>
       ${orientable ? `<label class="lbl" style="margin-top:16px">На дверях</label>${chips('furn.handleOrient', [{ id: 'v', name: 'Вертикально' }, { id: 'h', name: 'Горизонтально' }])}` : ''}
+      <label class="lbl" style="margin-top:16px">Где ручка на фасадах</label>${chips('furn.handlePos', HPOS_G)}
+      <p class="hint">Для любой ячейки можно поставить ручку отдельно — сверху, по центру, снизу или убрать её совсем (открывание нажатием). Это на шаге «Секции и наполнение».</p>
       <p class="hint">Цена одной ручки: <b>${money(handleUnitPrice(f))}</b>. На высоких дверях ручка ставится на уровне руки — около 1 м от пола.</p>`}`, 'Видно на 3D-модели');
+}
+function roomCard() {
+  const g = state.design;
+  return card('Интерьер для визуализации', `
+    <label class="lbl">Цвет стен</label>
+    <div class="swatches small">${WALL_COLORS.map(w => `<button class="sw ${w.id === g.wall ? 'on' : ''}" data-set="design.wall" data-value="${w.id}"><span style="background:${w.hex}"></span>${w.name}</button>`).join('')}</div>
+    <label class="lbl" style="margin-top:16px">Пол</label>${chips('design.floor', FLOORS)}
+    <div style="margin-top:16px">${toggle('design.decorItems', 'Декор на 3D', 'Вазы, книги, одежда — для красивой картинки')}</div>`);
+}
+function ftextRows(tx, kd) {
+  if (kd === 'door') return [['Изделие', `${tx.type}, ${tx.size}`], ['Двери', tx.doors], ['Полотно', tx.facade], ['Коробка', tx.body], ['Фурнитура', tx.top], ['Ручки', tx.handle]];
+  if (kd === 'stair') return [['Изделие', `${tx.type}, ${tx.size}`], ['Конструкция', tx.doors], ['Ступени', tx.facade], ['Каркас', tx.body], ['Ограждение', tx.top], ['Высота', tx.base], ['Свет', tx.handle]];
+  return [['Изделие', `${tx.type}, ${tx.size}`], ['Двери', tx.doors], ['Фасады', tx.facade], ['Корпус', tx.body], ['Крышка', tx.top], ['Основание', tx.base], ['Ручки', tx.handle]];
+}
+function dsTotal(p, f, kd, tx) {
+  const ex = ui.extra;
+  const tiles = kd === 'door'
+    ? [[f.qty, 'шт.'], [p.stats.leaves, 'полотен'], [`${p.stats.m2.toFixed(1)}`, 'м²']]
+    : (() => { const L = stairLayout(f); return [[L.n, 'подъёмов'], [L.steps.length, 'ступеней'], [`${(L.runLen / 1000).toFixed(1)}`, 'м марша']]; })();
+  return `
+    <section class="hero">
+      <small>Цена для клиента</small>
+      <div class="big">${money(p.total)}</div>
+      <p>${esc(tx.type)} ${esc(tx.size)}. Предварительный расчёт до замера.</p>
+      <div class="tiles">${tiles.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>
+    </section>
+    <button class="cta" data-act="prod"><div><b>В производство</b><span>Чертёж, спецификация, закупка, себестоимость</span></div>
+      <i><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>
+    ${card('Из чего складывается цена', `<ul class="lines">
+      ${p.items.map(i => `<li><div>${esc(i.name)}<small>${esc(i.note)}</small></div><b>${money(i.sum)}</b>${i.extra ? `<button class="x" data-act="extra-del" data-i="${i.idx}" aria-label="Удалить">✕</button>` : ''}</li>`).join('')}
+      <li class="sum"><div>Изделие</div><b>${money(p.goods)}</b></li>
+      ${p.services.map(i => `<li><div>${i.name}</div><b>${money(i.sum)}</b></li>`).join('')}
+      <li class="sum"><div>Итого</div><b>${money(p.total)}</b></li>
+    </ul>`)}
+    ${card('Свои позиции', `
+      <p class="hint" style="margin-top:0">Добавьте то, чего нет в расчёте: демонтаж, вынос мусора, подъём на этаж…</p>
+      <div class="add-row">
+        <input class="field" data-extra="name" placeholder="Название" maxlength="60" value="${esc(ex.name)}">
+        <input class="field" data-extra="qty" type="number" inputmode="numeric" min="1" placeholder="Шт" value="${esc(ex.qty)}">
+        <input class="field" data-extra="price" type="number" inputmode="numeric" min="0" placeholder="Цена" value="${esc(ex.price)}">
+      </div>
+      <div class="row"><button class="btn ghost block" data-act="extra-add">+ Позиция</button></div>`)}
+    ${card('Услуги', toggle('services.assembly', 'Монтаж', 'Установка мастерами') + toggle('services.delivery', 'Доставка', 'До подъезда, подъём — по договорённости'))}
+    ${card('Проект', `<dl class="kv">${ftextRows(tx, kd).map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`)}
+    ${contactCard()}`;
 }
 function furnTypeName() { return (FTYPES.find(t => t.id === state.furn.type) || FTYPES[0]).name; }
 
 const FRENDER = {
   ftype() {
-    const f = state.furn, b = find(BASES, f.base);
-    return `${productCard()}
-      ${FGROUPS.map(gr => card(gr, `<div class="ftypes">${FTYPES.filter(t => t.group === gr).map(t => `
-        <button class="ftype ${f.type === t.id ? 'on' : ''}" data-act="ftype" data-v="${t.id}">${typeThumb(t.id)}<b>${esc(t.name)}</b><span>${esc(t.note)}</span></button>`).join('')}</div>`)).join('')}
+    const f = state.furn, b = find(BASES, f.base), kd = kindOf(f), LM = limitsOf(f), gr = curCat();
+    const same = card(`Модели: ${(CATS.find(c => c.id === gr) || {}).name || gr}`, `<div class="ftypes">${FTYPES.filter(t => t.group === gr).map(t => `
+        <button class="ftype ${f.type === t.id ? 'on' : ''}" data-act="ftype" data-v="${t.id}">${typeThumb(t.id)}<b>${esc(t.name)}</b><span>${esc(t.note)}</span></button>`).join('')}</div>`);
+    if (kd === 'door') {
+      const L = doorLayout(f);
+      return `${productCard()}${same}
+        ${card('Размеры', `${rangeField(f.dLeaf === 'double' ? 'Ширина двух полотен' : 'Ширина полотна', 'furn.W', LM.W[0], LM.W[1], 10)}${rangeField('Высота полотна', 'furn.H', LM.H[0], LM.H[1], 10)}${rangeField('Толщина стены', 'furn.D', LM.D[0], LM.D[1], 5)}
+          <div class="stepper"><span>Сколько таких дверей</span><button data-act="dqty" data-d="-1" aria-label="Меньше">−</button><b>${f.qty} шт.</b><button data-act="dqty" data-d="1" aria-label="Больше">+</button></div>
+          <p class="hint">Проём в стене под коробку: <b>${L.openW} × ${L.openH} мм</b>. Стандартные полотна — 600, 700, 800, 900 мм; высота 2000–2100, «под потолок» — до 3000 мм.</p>`, `${f.W} × ${f.H} мм`)}`;
+    }
+    if (kd === 'stair') {
+      const L = stairLayout(f);
+      return `${productCard()}${same}
+        ${card('Размеры', `${rangeField('Высота этажа (от пола до пола)', 'furn.H', LM.H[0], LM.H[1], 10)}${rangeField('Ширина марша', 'furn.W', LM.W[0], LM.W[1], 10)}
+          <dl class="kv" style="margin-top:12px"><dt>Подъёмов</dt><dd>${L.n} по ${Math.round(L.rise)} мм</dd><dt>Проступь</dt><dd>${L.going} мм</dd><dt>Уклон</dt><dd>${Math.round(L.angle)}°</dd><dt>Длина в плане</dt><dd>${Math.round(L.len)} мм</dd><dt>Глубина в плане</dt><dd>${Math.round(L.depth)} мм</dd></dl>
+          <p class="hint">Ступени считаются автоматически по формуле удобного шага 2h + b ≈ 630 мм.</p>`, `${f.H} мм`)}`;
+    }
+    return `${productCard()}${same}
       ${card('Габариты', `${rangeField('Ширина', 'furn.W', LIMITS.W[0], LIMITS.W[1], 10)}${rangeField(f.base === 'hung' ? 'Высота корпуса' : 'Высота', 'furn.H', LIMITS.H[0], LIMITS.H[1], 10)}${rangeField('Глубина', 'furn.D', LIMITS.D[0], LIMITS.D[1], 10)}
         <p class="hint">Секции и ячейки пересчитываются пропорционально — пропорции наполнения сохраняются.</p>`, `${f.W} × ${f.H} × ${f.D} мм`)}
       ${card('Основание', `${optionList('furn.base', BASES.map(x => ({ ...x, price: x.price })), true, '')}
@@ -657,7 +822,19 @@ const FRENDER = {
     const f = state.furn, L = furnLayout(f), { cl, q } = fcell();
     const lc = L.cols[ui.fsel.c], lq = lc.cells[ui.fsel.j];
     const def = CELLS[q.k];
-    const kinds = Object.entries(CELLS).filter(([k]) => !(L.sliding && ['flap', 'lift', 'shoe', 'glass', 'mirror'].includes(k)));
+    const kinds = Object.entries(CELLS).filter(([k]) => !(L.sliding && ['flap', 'lift', 'shoe', 'glass', 'mirror', 'stemware'].includes(k)));
+    const kbtn = list => `<div class="types">${list.map(([k, d]) => `<button class="${q.k === k ? 'on' : ''}" data-act="fcell-k" data-v="${k}">${d.name}</button>`).join('')}</div>`;
+    const ofront = def.front, fk = cellFront(q), doorish = ['door', 'glass', 'mirror'].includes(fk);
+    const opt = (o, list, cur) => `<div class="types">${list.map(x => `<button class="${String(cur) === String(x.id) ? 'on' : ''}" data-act="fcell-opt" data-o="${o}" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>`;
+    const opts = `
+      ${q.k === 'drawers' ? `<label class="lbl" style="margin-top:14px">Вставка в ящики (Blum / Hettich)</label>${opt('ins', INSERTS.map(x => ({ id: x.id, name: x.name + (x.price ? ` +${money(x.price)}` : '') })), q.ins || 'none')}` : ''}
+      ${['door', 'glass', 'mirror'].includes(ofront) && !L.sliding ? `<label class="lbl" style="margin-top:14px">Фасад ячейки</label>${opt('fv', [{ id: 'door', name: 'Глухая дверь' }, { id: 'glass', name: 'Стекло' }, { id: 'mirror', name: 'Зеркало' }, { id: 'none', name: 'Без двери' }], q.fv || ofront)}` : ''}
+      ${fk && !L.sliding ? `
+        ${fk !== 'glass' && fk !== 'mirror' ? `<label class="lbl" style="margin-top:14px">Отделка фасада этой ячейки</label>${opt('fs', [{ id: '', name: 'Как у всех' }, ...FSTYLES.map(x => ({ id: x.id, name: x.name }))], q.fs || '')}` : ''}
+        <label class="lbl" style="margin-top:14px">Ручка</label>${opt('hp', HPOS, q.hp || 'auto')}
+        ${q.hp !== 'none' ? `<label class="lbl" style="margin-top:14px">Положение ручки</label>${opt('ho', [{ id: '', name: 'Авто' }, { id: 'v', name: 'Вертикально' }, { id: 'h', name: 'Горизонтально' }], q.ho || '')}` : ''}
+        ${doorish ? `<label class="lbl" style="margin-top:14px">Открывание</label>${opt('hs', [{ id: '', name: 'Авто' }, { id: 'L', name: 'Петли слева' }, { id: 'R', name: 'Петли справа' }, { id: '2', name: 'Две створки' }], q.hs || '')}` : ''}
+        <label class="lbl" style="margin-top:14px">Замок</label>${opt('lock', [{ id: '0', name: 'Без замка' }, { id: '1', name: `С ключом +${money(FPRICES.lock)}` }], q.lock ? '1' : '0')}` : ''}`;
     return `
       <p class="step-lead">Нажмите на ячейку на схеме — и выберите, что в ней: дверь, ящики, ниша, штанга, стекло, зеркало. Всё сразу видно в 3D.</p>
       <section class="card fbuild"><div class="fbig">${furnSVG(f, { w: 320, h: 260, sel: ui.fsel, pick: true })}</div>
@@ -669,10 +846,26 @@ const FRENDER = {
         <div class="row"><button class="btn soft small" data-act="fcell-add">+ Ячейка сверху</button>${cl.cells.length > 1 ? '<button class="btn soft small" data-act="fcell-del">Удалить ячейку</button>' : ''}</div>`,
         `Внутри ${lc.w} мм, ${cl.cells.length} ${cl.cells.length === 1 ? 'ячейка' : cl.cells.length < 5 ? 'ячейки' : 'ячеек'}`)}
       ${card(`Ячейка ${ui.fsel.j + 1} · ${esc(def.name)}`, `
-        <div class="types">${kinds.map(([k, d]) => `<button class="${q.k === k ? 'on' : ''}" data-act="fcell-k" data-v="${k}">${d.name}</button>`).join('')}</div>
+        <label class="lbl">Основное</label>${kbtn(kinds.filter(([, d]) => !d.grp))}
+        <label class="lbl" style="margin-top:14px">Наполнение Blum и Hettich</label>${kbtn(kinds.filter(([, d]) => d.grp === 'fit'))}
+        <label class="lbl" style="margin-top:14px">Техника</label>${kbtn(kinds.filter(([, d]) => d.grp === 'tech'))}
         <div class="stepper" style="margin-top:14px"><span>Высота</span><button data-act="fcell-h" data-d="-50" aria-label="Ниже">−</button><b>${lq.h} мм</b><button data-act="fcell-h" data-d="50" aria-label="Выше">+</button></div>
-        ${def.n ? `<div class="stepper"><span>${q.k === 'drawers' ? 'Ящиков' : 'Полок'}</span><button data-act="fcell-n" data-d="-1">−</button><b>${q.n}</b><button data-act="fcell-n" data-d="1">+</button></div>` : ''}
-        <p class="hint">${{ rod: 'Штанга для одежды на плечиках: рубашки — от 900 мм, пальто и платья — от 1400 мм.', hang: 'Открытая штанга — для прихожей и гардеробной.', drawers: 'Ящики на направляющих полного выдвижения, ручки — горизонтально.', shoe: 'Откидная секция для обуви: 2 ряда, глубина от 250 мм.', seat: 'Мягкая подушка на крышке ниши — присесть и обуться.', hooks: 'Планка с крючками для верхней одежды и сумок.', flap: 'Створка откидывается вниз — для ТВ-тумб и секретеров.', lift: 'Створка поднимается вверх на газлифте.', glass: 'Алюминиевая рамка и стекло, внутри подсветка — если включить на шаге «Дизайн».', mirror: 'Зеркало на фасаде: удобно в прихожей и спальне.' }[q.k] || 'Соседние ячейки уменьшаются или растут — общая высота не меняется.'}</p>`)}`;
+        ${def.n ? `<div class="stepper"><span>${q.k === 'drawers' ? 'Ящиков' : q.k === 'baskets' ? 'Корзин' : 'Полок'}</span><button data-act="fcell-n" data-d="-1">−</button><b>${q.n}</b><button data-act="fcell-n" data-d="1">+</button></div>` : ''}
+        ${opts}
+        <p class="hint">${{ rod: 'Штанга для одежды на плечиках: рубашки — от 900 мм, пальто и платья — от 1400 мм.', hang: 'Открытая штанга — для прихожей и гардеробной.', drawers: 'Ящики на направляющих полного выдвижения, ручки — горизонтально.', shoe: 'Откидная секция для обуви: 2 ряда, глубина от 250 мм.', seat: 'Мягкая подушка на крышке ниши — присесть и обуться.', hooks: 'Планка с крючками для верхней одежды и сумок.', flap: 'Створка откидывается вниз — для ТВ-тумб и секретеров.', lift: 'Створка поднимается вверх на газлифте.', glass: 'Алюминиевая рамка и стекло, внутри подсветка — если включить на шаге «Дизайн».', mirror: 'Зеркало на фасаде: удобно в прихожей и спальне.',
+          trash: 'Выдвижная система Hettich Sorto: 2–3 ведра для сортировки, открывается фасадом. Ставят под мойку или в прачечную.',
+          laundry: 'Выдвижная корзина для грязного белья на направляющих — в ванной, прачечной, гардеробной.',
+          iron: 'Гладильная доска выезжает из узкого ящика и раскладывается. Ставят на высоте 850–900 мм.',
+          trousers: 'Брючница на выдвижных направляющих: брюки висят без заломов.',
+          panto: 'Пантограф: штанга опускается за ручку — удобно использовать верх шкафа до потолка.',
+          baskets: 'Сетчатые корзины на направляющих: бельё, полотенца, бытовая химия.',
+          shoerack: 'Наклонные полки для обуви выдвигаются — видно каждую пару.',
+          stemware: 'Витрина: бокалы висят вверх ножкой на держателях под полкой, на полках — стаканы. Включите подсветку.',
+          wine: 'Ячейки под бутылки: бутылка лежит, пробка не пересыхает.',
+          safe: 'Мебельный сейф с электронным замком прячется за обычной дверцей. Крепится анкерами.',
+          vacuum: 'Шкаф для пылесоса: розетка для зарядки внутри, держатели для швабры и насадок.',
+          washer: 'Ниша под стиральную машину: усиленная полка, вентиляция, розетка, доступ к шлангам.',
+          dryer: 'Ниша под сушильную машину — ставят колонной над стиральной.' }[q.k] || 'Соседние ячейки уменьшаются или растут — общая высота не меняется.'}</p>`)}`;
   },
   fdesign() {
     const f = state.furn, fac = find(FACADES, f.facadeMat);
@@ -713,8 +906,64 @@ const FRENDER = {
         <label class="lbl" style="margin-top:16px">Пол</label>${chips('design.floor', FLOORS)}
         <div style="margin-top:16px">${toggle('design.decorItems', 'Декор на 3D', 'Книги, вазы, одежда на штанге — для красивой картинки')}</div>`)}`;
   },
+  // ── Двери ──
+  dbuild() {
+    const f = state.furn, L = doorLayout(f);
+    return `
+      ${card('Тип двери', optionList('furn.dLeaf', DLEAFS, true, 'механизм'))}
+      ${card('Остекление', `${chips('furn.dGlass', DGLASS)}<p class="hint">Стекло закалённое: сатин (матовое) или прозрачное в лофт-переплёте.</p>`)}
+      ${f.dLeaf !== 'hidden' ? card('Коробка и наличники', optionList('furn.dFrame', DFRAMES, true, 'компл.')) : ''}
+      ${['swing', 'hidden', 'slide', 'pocket'].includes(f.dLeaf) ? card(f.dLeaf === 'slide' || f.dLeaf === 'pocket' ? 'Куда уезжает полотно' : 'Открывание', chips('furn.dSide', f.dLeaf === 'slide' || f.dLeaf === 'pocket' ? [{ id: 'L', name: 'Влево' }, { id: 'R', name: 'Вправо' }] : [{ id: 'L', name: 'Петли слева' }, { id: 'R', name: 'Петли справа' }])) : ''}
+      ${card('Размер проёма', `<dl class="kv"><dt>Полотно</dt><dd>${L.leaves.map(l => Math.round(l.x1 - l.x0)).join(' + ')} × ${L.H} мм</dd><dt>Проём в стене</dt><dd>${L.openW} × ${L.openH} мм</dd><dt>Стена</dt><dd>${f.D} мм${f.D > 100 && f.dFrame !== 'hidden' ? ' — нужны доборы' : ''}</dd></dl>`)}`;
+  },
+  ddesign() {
+    const f = state.furn, fac = find(FACADES, f.facadeMat);
+    const facExtra = `
+      <label class="lbl">Рисунок полотна</label>
+      ${chips('furn.style', FSTYLES.filter(x => ['flat', 'shaker', 'lines', 'slats', 'fluted', 'arch', 'cane'].includes(x.id)).map(x => ({ id: x.id, name: x.name + (x.add ? ` +${money(x.add)}/м²` : '') })))}
+      <label class="lbl">Покрытие</label>
+      ${chips('furn.finishF', fac.finishes.map(id => ({ id, name: FINISHES[id].name })))}`;
+    return `
+      <p class="step-lead">Полотно, коробка и наличники делаются в одном цвете. Скрытую дверь обычно красят в цвет стены.</p>
+      ${decorPicker('ffacade', 'Полотно', 'furn.facadeMat', 'furn.facadeDecor', FACADES, facExtra)}
+      ${card('Свой цвет', `<div class="color-row">
+          <input type="color" data-color="design.customHex" value="${esc(state.design.customHex)}" aria-label="Выбрать цвет">
+          <input type="text" class="search" data-hex="design.customHex" value="${esc(state.design.customHex.toUpperCase())}" maxlength="7" spellcheck="false" aria-label="Код цвета">
+        </div><div class="row"><button class="btn soft small" data-act="fcustom">Покрасить полотно</button></div>`, 'Любой цвет по коду RAL / NCS / HEX')}
+      ${roomCard()}`;
+  },
+  dhw() {
+    const f = state.furn, fin = find(HANDLE_FINISHES, f.handleFinish);
+    return `
+      ${card('Ручка', `${optionList('furn.dHandle', DHANDLES, true, 'компл.')}
+        <label class="lbl" style="margin-top:16px">Цвет и покрытие</label>
+        <div class="swatches small">${HANDLE_FINISHES.map(x => `<button class="sw ${x.id === fin.id ? 'on' : ''}" data-set="furn.handleFinish" data-value="${x.id}"><span class="metal" style="--c:${x.color}"></span>${x.name}</button>`).join('')}</div>`)}
+      ${!['slide', 'pocket'].includes(f.dLeaf) ? card('Петли', optionList('furn.dHinge', DHINGES, true, 'за шт.')) + card('Замок', optionList('furn.dLock', DLOCKS, true, 'за шт.')) : ''}`;
+  },
+  // ── Лестницы ──
+  sbuild() {
+    const f = state.furn, L = stairLayout(f);
+    return `
+      ${card('Форма', optionList('furn.sShape', SSHAPES, false))}
+      ${f.sShape !== 'straight' ? card('Поворот', chips('furn.sTurn', [{ id: 'R', name: 'Направо' }, { id: 'L', name: 'Налево' }])) : ''}
+      ${card('Каркас', `${optionList('furn.sFrame', SFRAMES, true, 'за подъём')}
+        <label class="lbl" style="margin-top:16px">Цвет металла</label>${chips('furn.sMetal', SMETALS)}`)}
+      ${card('Подступенки', chips('furn.sRiser', [{ id: 'open', name: 'Открытые (воздух)' }, { id: 'closed', name: 'Закрытые' }]))}
+      ${card('Расчёт ступеней', `<dl class="kv"><dt>Подъёмов</dt><dd>${L.n} по ${Math.round(L.rise)} мм</dd><dt>Ступеней</dt><dd>${L.steps.length}${L.landings.length ? ' + площадка' : ''}</dd><dt>Проступь</dt><dd>${L.going} мм</dd><dt>Уклон</dt><dd>${Math.round(L.angle)}°</dd><dt>В плане</dt><dd>${Math.round(L.len)} × ${Math.round(L.depth)} мм</dd></dl>`)}`;
+  },
+  sdesign() {
+    const f = state.furn;
+    return `
+      ${card('Ступени', `<div class="swatches">${STREADS.map(t => { const d = DECORS.find(x => x.id === t.id); return `<button class="sw ${f.sTread === t.id ? 'on' : ''}" data-set="furn.sTread" data-value="${t.id}"><span style="${swatchStyle(d)}"></span>${esc(d.name)}<small>${money(t.price)}/м²</small></button>`; }).join('')}</div>`, 'Массив 40 мм')}
+      ${card('Ограждение', `${optionList('furn.sRail', SRAILS, true, 'за м')}
+        ${f.sRail !== 'none' ? `<label class="lbl" style="margin-top:16px">С какой стороны</label>${chips('furn.sRailSide', [{ id: 'one', name: 'С открытой стороны' }, { id: 'both', name: 'С двух сторон' }])}` : ''}`)}
+      ${card('Подсветка', toggle('furn.sLed', 'Подсветка ступеней', 'Тёплый свет у стены, с датчиком движения'))}
+      ${roomCard()}`;
+  },
   total() {
-    const p = furnPrice(state), f = state.furn, L = furnLayout(f), st = p.stats, tx = furnText(f);
+    const p = furnPrice(state), f = state.furn, kd = kindOf(f), st = p.stats, tx = furnText(f);
+    if (kd !== 'cabinet') return dsTotal(p, f, kd, tx);
+    const L = furnLayout(f);
     const ex = ui.extra;
     return `
       <section class="hero">
@@ -779,7 +1028,43 @@ function furnAction(act, el) {
       render();
       return true;
     }
-    case 'ftype': state.furn = furnFromType(el.dataset.v, f); ui.fsel = { c: 0, j: 0 }; haptic(); changed(); renderChrome(); return true;
+    case 'ftype': state.furn = furnFromType(el.dataset.v, f); ui.fsel = { c: 0, j: 0 }; haptic(); changed({ panel: false }); render(); return true;
+    case 'home': ui.home = true; ui.cat = curCat(); haptic(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return true;
+    case 'cat': ui.cat = el.dataset.v || ''; haptic(); renderPanel(); window.scrollTo({ top: 0, behavior: 'smooth' }); return true;
+    case 'home-continue': ui.home = false; haptic(); render(); return true;
+    case 'model': {
+      state.furn = furnFromType(el.dataset.v, state.product === 'furniture' ? f : null);
+      state.product = 'furniture';
+      state.step = 0; ui.home = false; ui.fsel = { c: 0, j: 0 }; ui.sel = null;
+      haptic('medium');
+      changed({ panel: false });
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return true;
+    }
+    case 'kmodel': {
+      const v = el.dataset.v, lay = v === 'island' ? 'L' : v;
+      const refill = state.layout !== lay;
+      state.product = 'kitchen';
+      state.layout = lay;
+      state.island.on = v === 'island';
+      if (refill) { state.modulesTouched = false; ui.sel = null; }
+      state.step = 0; ui.home = false;
+      haptic('medium');
+      changed({ refill, panel: false });
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return true;
+    }
+    case 'dqty': f.qty = Math.max(1, Math.min(40, (f.qty || 1) + Number(el.dataset.d))); break;
+    case 'fcell-opt': {
+      const o = el.dataset.o, v = el.dataset.v;
+      if (!['ins', 'fv', 'fs', 'hp', 'ho', 'hs', 'lock'].includes(o)) return true;
+      if (o === 'lock') { if (v === '1') q.lock = 1; else delete q.lock; }
+      else if (v === '' || v === 'auto' || (o === 'ins' && v === 'none')) delete q[o];
+      else q[o] = v;
+      break;
+    }
     case 'fcell': ui.fsel = { c: Number(el.dataset.c), j: Number(el.dataset.j) }; haptic(); scene?.highlight(`fc${ui.fsel.c}`); return renderPanel();
     case 'fcol-add': {
       const src = f.cols[ui.fsel.c];
@@ -812,7 +1097,7 @@ function furnAction(act, el) {
     }
     case 'fcol-tpl': {
       const tpl = COL_TPL[Number(el.dataset.i)][1];
-      cl.cells = tpl.map(([k, h, n]) => (n === undefined ? { k, h } : { k, h, n }));
+      cl.cells = tpl.map(([k, h, n, x]) => ({ k, h, ...(n === undefined ? {} : { n }), ...(x || {}) }));
       ui.fsel.j = 0;
       break;
     }
@@ -855,6 +1140,18 @@ const ARROW = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h13
 function renderChrome() {
   const i = state.step;
   $('#projName').textContent = state.name;
+  document.body.classList.toggle('at-home', ui.home);
+  $('#chips').hidden = ui.home;
+  if (ui.home) {
+    $('#subtitle').textContent = 'Каталог изделий';
+    $('#nextText').textContent = 'Продолжить';
+    $('#prev').hidden = true;
+    $('#btnSock').hidden = true;
+    if (tg?.BackButton) tg.BackButton.hide();
+    updatePrice();
+    return;
+  }
+  $('#prev').hidden = false;
   $('#subtitle').textContent = `${isFurn() ? furnTypeName() : 'Кухня'} · шаг ${i + 1} из ${STEPS.length}`;
   $('#chips').innerHTML = `
     <div class="p-top"><span class="num">${i + 1}</span>
@@ -869,13 +1166,14 @@ function renderChrome() {
     : '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   $('#nextText').textContent = i === STEPS.length - 1 ? 'Производство' : 'Далее';
   $('#btnSock').hidden = isFurn();
-  if (tg?.BackButton) i > 0 ? tg.BackButton.show() : tg.BackButton.hide();
+  tg?.BackButton?.show(); // на первом шаге «назад» ведёт в каталог
   updatePrice();
 }
 function updatePrice() {
   $('#price').textContent = money(priceOf(state).total);
 }
 function renderPanel() {
+  if (ui.home) { $('#panel').innerHTML = homeHtml(); scene?.highlight(null); return; }
   const step = STEPS[state.step];
   $('#panel').innerHTML = `<h2 class="step-title">${step.title}</h2>${(isFurn() ? FRENDER : RENDER)[step.key]()}`;
   scene?.highlight(step.key === 'modules' ? ui.sel : step.key === 'fbuild' ? `fc${ui.fsel.c}` : null);
@@ -1160,8 +1458,7 @@ function shareLink() {
 function summary() {
   if (isFurn()) {
     const p = furnPrice(state), t = furnText(state.furn);
-    return [`${t.type} «${state.name}»`, `Размер: ${t.size}`, `Двери: ${t.doors}`, `Фасады: ${t.facade}`, `Корпус: ${t.body}`, `Крышка: ${t.top}`,
-      `Основание: ${t.base}`, `Ручки: ${t.handle}`, `Итого: ${money(p.total)}`].join('\n');
+    return [`${t.type} «${state.name}»`, ...ftextRows(t, kindOf(state.furn)).slice(1).map(([a, b]) => `${a}: ${b}`), `Размер: ${t.size}`, `Итого: ${money(p.total)}`].join('\n');
   }
   const p = price(state);
   const f = state.finish;
@@ -1186,7 +1483,7 @@ function payload() {
     const p = furnPrice(state), t = furnText(state.furn), f = state.furn;
     return {
       t: 'furniture', project: state.name.slice(0, 80), type: t.type, size: t.size, doors: t.doors,
-      sections: f.cols.map(c => c.cells.map(q => CELLS[q.k].short).join('+')).join(' | ').slice(0, 300),
+      sections: kindOf(f) === 'cabinet' ? f.cols.map(c => c.cells.map(q => CELLS[q.k].short).join('+')).join(' | ').slice(0, 300) : '—',
       facade: t.facade, body: t.body, top: t.top, base: t.base, hw: t.handle, total: Math.round(p.total), currency: CURRENCY,
     };
   }
@@ -1355,7 +1652,7 @@ async function openProd() {
 
 // ── события ─────────────────────────────────────────────────
 const panel = $('#panel');
-const FACTS = new Set(['product', 'ftype', 'fcell', 'fcol-add', 'fcol-del', 'fcol-even', 'fcol-w', 'fcol-tpl', 'fcell-add', 'fcell-del', 'fcell-k', 'fcell-h', 'fcell-n', 'fpreset', 'fcustom']);
+const FACTS = new Set(['home', 'cat', 'home-continue', 'model', 'kmodel', 'dqty', 'fcell-opt', 'product', 'ftype', 'fcell', 'fcol-add', 'fcol-del', 'fcol-even', 'fcol-w', 'fcol-tpl', 'fcell-add', 'fcell-del', 'fcell-k', 'fcell-h', 'fcell-n', 'fpreset', 'fcustom']);
 
 panel.addEventListener('click', e => {
   const el = e.target.closest('[data-set],[data-act]');
@@ -1509,6 +1806,7 @@ $('#stepsBg').addEventListener('click', e => {
 });
 $('#next').addEventListener('click', () => {
   haptic('medium');
+  if (ui.home) { ui.home = false; return render(); }
   if (state.step === STEPS.length - 1) openProd();
   else goto(state.step + 1);
 });
@@ -1520,10 +1818,12 @@ $('#prev').addEventListener('click', async () => {
   }
 });
 $('#btnBack').addEventListener('click', () => {
+  if (ui.home) { if (ui.cat) { ui.cat = ''; renderPanel(); } else { ui.home = false; render(); } return; }
   if (state.step > 0) goto(state.step - 1);
-  else if (inTelegram) tg.close();
+  else toHome();
 });
-tg?.BackButton?.onClick(() => (!$("#studio").hidden ? closeStudio() : prodMod?.isOpen() ? prodMod.closeProd() : goto(state.step - 1)));
+const toHome = () => { ui.home = true; ui.cat = curCat(); render(); };
+tg?.BackButton?.onClick(() => (!$("#studio").hidden ? closeStudio() : prodMod?.isOpen() ? prodMod.closeProd() : ui.home ? (ui.cat ? (ui.cat = '', renderPanel()) : tg.close()) : state.step > 0 ? goto(state.step - 1) : toHome()));
 
 $('#btnDoors').addEventListener('click', e => {
   ui.doors = !ui.doors;
@@ -1629,10 +1929,32 @@ const NEG_EN = 'empty room, sterile showroom, kitchen floating in void, black ba
 const FTYPE_EN = { wardrobe: 'built-in hinged wardrobe', coupe: 'sliding-door wardrobe', wardrobe3: 'three-door wardrobe with a mirrored door', pencil: 'tall narrow cabinet', buffet: 'sideboard with glass display cabinet on top',
   bookcase: 'open bookcase', library: 'library bookcase with lower cupboards', chest: 'chest of drawers', tallboy: 'tall chest of drawers', night: 'bedside table', sideboard: 'low sideboard credenza',
   tv: 'floating TV console', wallunit: 'wall-mounted cabinet', hall: 'entryway wardrobe with bench, coat hooks and shoe storage', shoes: 'shoe cabinet', vanity: 'floating bathroom vanity with vessel basin',
-  bathpen: 'tall bathroom cabinet', mirrorcab: 'mirrored bathroom cabinet' };
+  bathpen: 'tall bathroom cabinet', mirrorcab: 'mirrored bathroom cabinet',
+  'wardrobe-pro': 'floor-to-ceiling bedroom wardrobe with pull-down rail, trouser rack and hidden safe', walkin: 'open walk-in closet system with hanging rails, drawers and shoe shelves',
+  'walkin-glass': 'boutique-style walk-in wardrobe with glass doors and lit interior', wisland: 'walk-in closet island with jewellery drawers and stone top',
+  'hall-vac': 'entryway wardrobe with a vacuum cleaner cupboard, bench and coat hooks', 'hall-slim': 'slim entryway unit with shoe cabinets, mirror and coat hooks', linen: 'chest of drawers with sock and lingerie organisers',
+  bar: 'home bar cabinet with wine cubbies and stemware display', 'bath-laundry': 'tall bathroom cabinet with pull-out laundry basket',
+  'laundry-col': 'laundry room tall units with stacked washer and dryer, ironing board drawer and utility cupboard', 'laundry-sink': 'laundry room base unit with utility sink, recycling bins and laundry basket',
+  utility: 'utility cupboard with vacuum storage and wire baskets' };
+function dsEN(f) {
+  const hf = { black: 'matte black', inox: 'brushed steel', chrome: 'chrome', gold: 'brushed gold', brass: 'brushed brass', bronze: 'bronze', white: 'white' }[f.handleFinish] || '';
+  if (kindOf(f) === 'door') {
+    const leaf = { swing: 'hinged interior door', double: 'double interior doors', slide: 'barn-style sliding door on a concealed track', pocket: 'pocket sliding door disappearing into the wall', hidden: 'flush invisible door painted like the wall' }[f.dLeaf];
+    const gl = { none: '', strip: 'with a vertical frosted glass strip', half: 'with frosted glass upper panel', full: 'with full-height frosted glass', grid: 'with clear glass in a slim black steel grid' }[f.dGlass];
+    const st = { flat: 'flat', shaker: 'shaker-panel', lines: 'vertically grooved', slats: 'wood-slat', fluted: 'fluted', arch: 'arched-panel', cane: 'cane-panel' }[f.style] || 'flat';
+    return [`${st} ${decorEN(f.facadeDecor)} ${leaf} ${gl}`.replace(/\s+/g, ' ').trim(), `${f.W} mm wide, ${f.H} mm high`, f.dFrame === 'hidden' ? 'frameless flush jamb' : 'slim architraves', `${hf} ${{ lever: 'lever handle on a round rose', minimal: 'minimal lever on a square rose', pull: 'long bar pull', flush: 'flush recessed pull' }[f.dHandle]}`,
+      { tile: 'light stone tile floor', wood: 'oak plank floor', concrete: 'microcement floor', dark: 'dark stone tile floor', herring: 'oak herringbone parquet', checker: 'black-and-white checkerboard marble floor', terrazzo: 'terrazzo floor', oakLight: 'light oak plank floor' }[state.design.floor] || 'oak floor'].join(', ');
+  }
+  const L = stairLayout(f);
+  return [`${{ straight: 'straight', L: 'L-shaped quarter-landing', U: 'U-shaped half-landing' }[f.sShape]} staircase, ${L.n} risers, ${f.W} mm wide`, `${decorEN(f.sTread)} 40 mm solid treads`,
+    { stringer: `${f.sMetal} steel double stringers`, mono: `single ${f.sMetal} steel mono-stringer`, console: 'floating cantilevered treads anchored into the wall', wood: 'solid wood side stringers' }[f.sFrame],
+    f.sRiser === 'closed' ? 'closed white risers' : 'open risers', { glass: 'frameless glass balustrade with wooden handrail', bars: `${f.sMetal} vertical metal balusters`, wood: 'wooden balusters', cable: 'horizontal steel cable railing', none: 'no balustrade' }[f.sRail],
+    f.sLed ? 'warm LED step lights' : '', 'double-height hall with a mezzanine'].filter(Boolean).join(', ');
+}
 function furnEN() {
   const f = state.furn;
-  const style = { fluted: 'fluted (reeded)', shaker: 'shaker', flat: 'flat slab', slats: 'vertical wood-slat', cane: 'Vienna cane (rattan) panel', lines: 'vertically grooved', arch: 'arched-panel' }[f.style] || 'flat';
+  if (kindOf(f) !== 'cabinet') return dsEN(f);
+  const style = { fluted: 'fluted (reeded)', shaker: 'shaker', flat: 'flat slab', slats: 'vertical wood-slat', cane: 'Vienna cane (rattan) panel', lines: 'vertically grooved', arch: 'arched-panel', vent: 'open-slatted ventilated', louver: 'louvered' }[f.style] || 'flat';
   const fin = { matte: 'matte', soft: 'soft-touch matte', gloss: 'high-gloss' }[f.finishF] || 'matte';
   const parts = [`${FTYPE_EN[f.type] || 'cabinet'}, ${f.W} mm wide and ${f.H} mm high`, `${fin} ${decorEN(f.facadeDecor)} ${style} fronts`, `${decorEN(f.bodyDecor)} carcass`];
   if (f.doors === 'sliding') parts.push({ mirror: 'full-height mirrored sliding doors', combo: 'sliding doors alternating mirror and solid panels', glass: 'tinted glass sliding doors', grid: 'sliding doors with three-panel inserts' }[f.slide] || 'solid sliding doors with slim black aluminium frames');
@@ -1899,6 +2221,7 @@ menu.addEventListener('click', async e => {
   menu.hidden = true;
   const a = b?.dataset.menu;
   if (a === 'rename') rename();
+  if (a === 'home') { ui.home = true; ui.cat = ''; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   if (a === 'share') share();
   if (a === 'view') scene?.resetView();
   if (a === 'prod') openProd();

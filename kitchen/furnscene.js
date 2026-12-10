@@ -3,7 +3,8 @@
 import * as THREE from './vendor/three.module.min.js';
 import { FINISHES, HANDLES, RUNNERS, WALL_COLORS } from './config.js';
 import { find } from './model.js';
-import { furnLayout, CELLS } from './furniture.js';
+import { furnLayout, CELLS, cellFront, shelvesOf, kindOf } from './furniture.js';
+import { installDoorStair } from './dsscene.js';
 
 let caneTex = null;
 function caneTexture() {
@@ -36,6 +37,22 @@ const MAT = {
   cushion: new THREE.MeshStandardMaterial({ color: '#cfc4b2', roughness: 0.95 }),
   steel: new THREE.MeshStandardMaterial({ color: '#c9ccd0', roughness: 0.3, metalness: 0.8 }),
   porcelain: new THREE.MeshStandardMaterial({ color: '#f6f5f1', roughness: 0.18 }),
+  wire: new THREE.MeshStandardMaterial({ color: '#b9bdc2', roughness: 0.35, metalness: 0.8, wireframe: true }),
+  velvet: new THREE.MeshStandardMaterial({ color: '#2b3448', roughness: 1 }),
+  velvetRed: new THREE.MeshStandardMaterial({ color: '#5a2a2e', roughness: 1 }),
+  plastic: new THREE.MeshStandardMaterial({ color: '#a4a8ac', roughness: 0.55 }),
+  plasticDark: new THREE.MeshStandardMaterial({ color: '#3b3e42', roughness: 0.5 }),
+  glassClear: new THREE.MeshStandardMaterial({ color: '#eef4f4', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.35, depthWrite: false }),
+  bottle: new THREE.MeshStandardMaterial({ color: '#1f3326', roughness: 0.15, metalness: 0.2 }),
+  label: new THREE.MeshStandardMaterial({ color: '#efe6d2', roughness: 0.8 }),
+  appliance: new THREE.MeshStandardMaterial({ color: '#f4f4f2', roughness: 0.3 }),
+  darkGlass: new THREE.MeshStandardMaterial({ color: '#1d2326', roughness: 0.05, metalness: 0.4 }),
+  safe: new THREE.MeshStandardMaterial({ color: '#3b3d40', roughness: 0.4, metalness: 0.7 }),
+  leatherD: new THREE.MeshStandardMaterial({ color: '#2a211c', roughness: 0.55 }),
+  leatherL: new THREE.MeshStandardMaterial({ color: '#a77b55', roughness: 0.6 }),
+  canvas: new THREE.MeshStandardMaterial({ color: '#e9e4da', roughness: 0.95 }),
+  gold: new THREE.MeshStandardMaterial({ color: '#c9a55a', roughness: 0.3, metalness: 0.9 }),
+  socket: new THREE.MeshStandardMaterial({ color: '#f7f7f5', roughness: 0.5 }),
 };
 const CLOTH = ['#d9d2c5', '#2f3b50', '#8a7a68', '#efece6', '#55606a', '#b39a7a', '#6f4b3e'].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 }));
 const BOOK = ['#2f3b50', '#c9b79a', '#7b8360', '#efe9df', '#b8694a', '#55524e', '#d9ccba', '#3d4a3f'].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }));
@@ -73,6 +90,31 @@ export function installFurniture(K, H) {
         parent.add(front(w, h, FT * 0.6, rad, fm, x, y, z - FT * 0.2));
         const n = Math.max(3, Math.round(w / 0.034)), sw = (w - 0.004) / n;
         for (let i = 0; i < n; i++) parent.add(box(sw * 0.66, h - 0.004, 0.014, fm, x - w / 2 + sw * (i + 0.5) + 0.002, y, z + FT * 0.1 + 0.007));
+        return true;
+      }
+      case 'vent': { // рейки на просвет: между ними воздух, видно темноту шкафа
+        const rail = Math.min(0.04, h * 0.1);
+        parent.add(box(w, rail, FT, fm, x, y + h / 2 - rail / 2, z));
+        parent.add(box(w, rail, FT, fm, x, y - h / 2 + rail / 2, z));
+        const n = Math.max(3, Math.round(w / 0.04)), sw = w / n;
+        for (let i = 0; i < n; i++) parent.add(box(sw * 0.62, h - 2 * rail, FT, fm, x - w / 2 + sw * (i + 0.5), y, z));
+        return true;
+      }
+      case 'louver': { // жалюзи: рамка и наклонные ламели
+        const f = Math.min(0.06, w * 0.15, h * 0.15);
+        parent.add(box(w, f, FT, fm, x, y + h / 2 - f / 2, z));
+        parent.add(box(w, f, FT, fm, x, y - h / 2 + f / 2, z));
+        parent.add(box(f, h - 2 * f, FT, fm, x - w / 2 + f / 2, y, z));
+        parent.add(box(f, h - 2 * f, FT, fm, x + w / 2 - f / 2, y, z));
+        const n = Math.max(2, Math.min(60, Math.floor((h - 2 * f) / 0.032)));
+        const geo = new THREE.BoxGeometry(w - 2 * f, 0.004, 0.034);
+        for (let i = 0; i < n; i++) {
+          const m = new THREE.Mesh(geo, fm);
+          m.position.set(x, y - h / 2 + f + ((i + 0.5) * (h - 2 * f)) / n, z);
+          m.rotation.x = 0.75;
+          m.castShadow = true;
+          parent.add(m);
+        }
         return true;
       }
       case 'cane': {
@@ -118,6 +160,208 @@ export function installFurniture(K, H) {
     return false;
   };
 
+  // Сетчатая корзина без верха
+  const wireBasket = (w, h, d) => {
+    const g = new THREE.Group();
+    const pl = (pw, ph, x, y, z, rx, ry) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph, Math.max(1, Math.round(pw / 0.025)), Math.max(1, Math.round(ph / 0.025))), MAT.wire);
+      m.position.set(x, y, z); m.rotation.set(rx, ry, 0);
+      g.add(m);
+    };
+    pl(w, d, 0, 0, 0, -Math.PI / 2, 0);
+    pl(w, h, 0, h / 2, d / 2, 0, 0); pl(w, h, 0, h / 2, -d / 2, 0, 0);
+    pl(d, h, -w / 2, h / 2, 0, 0, Math.PI / 2); pl(d, h, w / 2, h / 2, 0, 0, Math.PI / 2);
+    g.add(box(w, 0.006, 0.006, MAT.steel, 0, h, d / 2)); g.add(box(w, 0.006, 0.006, MAT.steel, 0, h, -d / 2));
+    g.add(box(0.006, 0.006, d, MAT.steel, -w / 2, h, 0)); g.add(box(0.006, 0.006, d, MAT.steel, w / 2, h, 0));
+    return g;
+  };
+  const GLASS_UP = [[0, 0], [0.034, 0], [0.034, 0.004], [0.005, 0.01], [0.004, 0.085], [0.028, 0.105], [0.038, 0.15], [0.034, 0.2], [0.032, 0.2], [0, 0.12]];
+
+  // Наполнение ящика: вставки (носки, украшения, ремни, часы, приборы), мусорные вёдра, корзина для белья, гладильная доска
+  K.prototype._dFill = function (d, k, ins, r) {
+    if (!d) return;
+    const { grp, tw, th, td, tx, ty, tz } = d;
+    const y = ty + 0.006;
+    if (k === 'trash') {
+      const n = tw > 0.42 ? 3 : 2, bw = tw / n - 0.012, bh = Math.max(0.12, Math.min(0.34, th + 0.05)), bd = td - 0.04;
+      for (let i = 0; i < n; i++) {
+        const x = tx - tw / 2 + (i + 0.5) * (tw / n);
+        grp.add(box(bw, bh, bd, i === n - 1 ? MAT.plasticDark : MAT.plastic, x, y + bh / 2, tz));
+        grp.add(box(bw - 0.01, 0.012, bd - 0.01, MAT.plasticDark, x, y + bh + 0.006, tz));
+      }
+      return;
+    }
+    if (k === 'laundry') {
+      const bh = Math.max(0.15, Math.min(0.5, th + 0.12));
+      grp.add(box(tw - 0.02, bh, td - 0.03, MAT.canvas, tx, y + bh / 2, tz));
+      for (let i = 0; i < 3; i++) grp.add(box(tw * (0.5 + r() * 0.3), 0.05, td * 0.45, CLOTH[Math.floor(r() * CLOTH.length)], tx + (r() - 0.5) * 0.06, y + bh - 0.04 + i * 0.03, tz + (r() - 0.5) * 0.08));
+      return;
+    }
+    if (k === 'iron') {
+      grp.add(box(Math.min(0.34, tw - 0.04), 0.025, td - 0.04, MAT.canvas, tx, y + 0.03, tz));
+      grp.add(box(0.1, 0.06, 0.2, MAT.plasticDark, tx, y + 0.075, tz + td * 0.2));
+      return;
+    }
+    if (!ins) return;
+    const base = ins === 'jewelry' || ins === 'watch' ? (ins === 'jewelry' ? MAT.velvet : MAT.velvetRed) : ins === 'cutlery' ? decorMat('oak-light', { rough: 0.7 }) : MAT.canvas;
+    grp.add(box(tw - 0.006, 0.01, td - 0.006, base, tx, y + 0.005, tz));
+    const hh = Math.max(0.03, Math.min(th * 0.75, ins === 'socks' ? 0.11 : 0.05));
+    const cell = { socks: 0.1, jewelry: 0.07, belts: 0.12, watch: 0.11, cutlery: 0.09 }[ins] || 0.1;
+    const nx = Math.max(1, Math.round(tw / cell)), nz = ins === 'cutlery' || ins === 'belts' ? 1 : Math.max(1, Math.round(td / cell));
+    const divM = ins === 'jewelry' || ins === 'watch' ? base : decorMat('oak-light', { rough: 0.7 });
+    for (let i = 1; i < nx; i++) grp.add(box(0.005, hh, td - 0.01, divM, tx - tw / 2 + (i * tw) / nx, y + hh / 2, tz));
+    for (let j = 1; j < nz; j++) grp.add(box(tw - 0.01, hh, 0.005, divM, tx, y + hh / 2, tz - td / 2 + (j * td) / nz));
+    let left = 36;
+    for (let i = 0; i < nx && left > 0; i++) for (let j = 0; j < nz && left > 0; j++) {
+      if (r() < 0.3) continue;
+      left--;
+      const x = tx - tw / 2 + ((i + 0.5) * tw) / nx, z = tz - td / 2 + ((j + 0.5) * td) / nz;
+      if (ins === 'socks') { const m = cyl(0.026, 0.026, Math.min(0.06, tw / nx - 0.02), CLOTH[Math.floor(r() * CLOTH.length)], x, y + 0.035, z, 12); m.rotation.z = Math.PI / 2; grp.add(m); }
+      else if (ins === 'jewelry') { const m = new THREE.Mesh(new THREE.TorusGeometry(0.009, 0.0025, 6, 16), MAT.gold); m.position.set(x, y + 0.014, z); m.rotation.x = Math.PI / 2 - 0.4; grp.add(m); }
+      else if (ins === 'watch') { grp.add(box(0.05, 0.03, 0.035, MAT.velvetRed, x, y + 0.025, z)); const w2 = cyl(0.018, 0.018, 0.01, r() < 0.5 ? MAT.gold : MAT.steel, x, y + 0.045, z + 0.005, 18); w2.rotation.x = 1.1; grp.add(w2); }
+      else if (ins === 'belts') { const m = cyl(0.04, 0.04, 0.035, r() < 0.5 ? MAT.leatherD : MAT.leatherL, x, y + 0.045, z, 18); m.rotation.x = Math.PI / 2; grp.add(m); }
+      else if (ins === 'cutlery') for (let q = 0; q < 3; q++) grp.add(box(0.012, 0.006, Math.min(0.2, td - 0.04), MAT.steel, x - 0.02 + q * 0.02, y + 0.014, tz));
+    }
+  };
+
+  // Наполнение ячейки за дверью или в нише
+  K.prototype._cFill = function (cg, q, cx, cw, cy0, ch, Din, r, dg) {
+    const k = q.k, zf = Din - 0.03;
+    if (k === 'vacuum') {
+      cg.add(box(0.075, 0.075, 0.012, MAT.socket, cx + cw / 2 - 0.07, cy0 + Math.min(ch - 0.15, 1.0), 0.012));
+      cg.add(box(0.035, 0.035, 0.008, MAT.plasticDark, cx + cw / 2 - 0.07, cy0 + Math.min(ch - 0.15, 1.0), 0.02));
+      const H = Math.min(ch - 0.12, 1.15), vx = cx - cw * 0.18, vz = Din * 0.45;
+      cg.add(cyl(0.012, 0.012, H, MAT.plasticDark, vx, cy0 + H / 2 + 0.05, vz, 12));
+      cg.add(cyl(0.045, 0.04, 0.26, MAT.plastic, vx, cy0 + H * 0.62, vz + 0.04, 18));
+      cg.add(box(0.26, 0.05, 0.11, MAT.plasticDark, vx, cy0 + 0.025, vz + 0.02));
+      cg.add(box(0.08, 0.14, 0.04, MAT.plastic, vx, cy0 + H - 0.02, vz - 0.01));
+      if (cw > 0.38) { // швабра и щётки на держателе
+        const mx = cx + cw * 0.22;
+        cg.add(cyl(0.011, 0.011, H, decorMat('oak-light', { rough: 0.6 }), mx, cy0 + H / 2 + 0.04, Din * 0.35, 10));
+        cg.add(box(0.3, 0.03, 0.09, MAT.plastic, mx, cy0 + 0.02, Din * 0.35));
+        cg.add(box(cw * 0.5, 0.03, 0.03, MAT.steel, cx + cw * 0.1, cy0 + H - 0.1, 0.03));
+      }
+      return;
+    }
+    if (k === 'safe') {
+      const sw = Math.min(cw - 0.06, 0.45), sh = Math.min(ch - 0.06, 0.38), sd = Math.min(Din - 0.08, 0.4);
+      const z = Din - 0.04 - sd / 2;
+      cg.add(box(sw, sh, sd, MAT.safe, cx, cy0 + sh / 2, z));
+      cg.add(box(0.06, 0.08, 0.008, MAT.darkGlass, cx + sw / 2 - 0.07, cy0 + sh * 0.6, z + sd / 2 + 0.004));
+      const kn = cyl(0.02, 0.02, 0.025, MAT.steel, cx + sw / 2 - 0.07, cy0 + sh * 0.35, z + sd / 2 + 0.012, 18);
+      kn.rotation.x = Math.PI / 2;
+      cg.add(kn);
+      return;
+    }
+    if (k === 'stemware') {
+      const rails = Math.max(1, Math.round(cw / 0.28));
+      for (let i = 0; i < rails; i++) {
+        const x = cx - cw / 2 + ((i + 0.5) * cw) / rails;
+        cg.add(box(0.05, 0.008, Din - 0.05, MAT.steel, x, cy0 + ch - 0.006, (Din - 0.05) / 2));
+        const n = Math.max(1, Math.floor((Din - 0.08) / 0.095));
+        for (let j = 0; j < n && ch > 0.25; j++) {
+          const gl = lathe(GLASS_UP, MAT.glassClear, x, cy0 + ch - 0.012, 0.06 + j * 0.095);
+          gl.rotation.x = Math.PI;
+          gl.castShadow = false;
+          cg.add(gl);
+        }
+      }
+      const ns = shelvesOf(q), lv = [cy0];
+      for (let i = 1; i <= ns; i++) lv.push(cy0 + (ch * i) / (ns + 1) + 0.008);
+      const room = ns ? ch / (ns + 1) : ch;
+      for (const ly of lv) {
+        if (room < 0.22 || (ly === cy0 && ns === 0 && ch < 0.5)) continue;
+        const n = Math.max(2, Math.floor(cw / 0.09));
+        for (let i = 0; i < n; i++) {
+          const gl = lathe(i % 3 === 2 ? [[0, 0], [0.032, 0], [0.034, 0.1], [0, 0.1]] : GLASS_UP, MAT.glassClear, cx - cw / 2 + ((i + 0.5) * cw) / n, ly, Din * 0.55);
+          gl.castShadow = false;
+          cg.add(gl);
+        }
+      }
+      return;
+    }
+    if (k === 'wine') {
+      const g = 0.125, nx = Math.max(1, Math.floor(cw / g)), ny = Math.max(1, Math.floor(ch / g));
+      const gw = cw / nx, gh = ch / ny, bodyM = this._c.M.body;
+      for (let i = 1; i < nx; i++) cg.add(box(0.012, ch, Din - 0.02, bodyM, cx - cw / 2 + i * gw, cy0 + ch / 2, (Din - 0.02) / 2));
+      for (let j = 1; j < ny; j++) cg.add(box(cw, 0.012, Din - 0.02, bodyM, cx, cy0 + j * gh, (Din - 0.02) / 2));
+      let left = 30;
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+        if (left <= 0 || r() < 0.25) continue;
+        left--;
+        const x = cx - cw / 2 + (i + 0.5) * gw, y = cy0 + j * gh + 0.045, L = Math.min(Din - 0.06, 0.24);
+        const b = cyl(0.036, 0.036, L, MAT.bottle, x, y, Din - 0.03 - L / 2 - 0.08, 16); b.rotation.x = Math.PI / 2; cg.add(b);
+        const nk = cyl(0.014, 0.018, 0.09, MAT.bottle, x, y, Din - 0.03 - 0.045, 12); nk.rotation.x = Math.PI / 2; cg.add(nk);
+        const lb = cyl(0.0365, 0.0365, 0.08, MAT.label, x, y, Din - 0.03 - L / 2 - 0.12, 16); lb.rotation.x = Math.PI / 2; cg.add(lb);
+      }
+      return;
+    }
+    if (k === 'washer' || k === 'dryer') {
+      const mw = Math.min(cw - 0.02, 0.6), mh = Math.min(ch - 0.01, 0.85), md = Math.min(Din - 0.02, 0.58);
+      const z = Din - 0.01 - md / 2, y = cy0 + mh / 2;
+      cg.add(box(mw, mh, md, MAT.appliance, cx, y, z));
+      cg.add(box(mw, 0.1, 0.004, k === 'washer' ? MAT.plastic : MAT.darkGlass, cx, cy0 + mh - 0.06, z + md / 2 + 0.002));
+      const kn = cyl(0.025, 0.025, 0.02, MAT.steel, cx + mw * 0.3, cy0 + mh - 0.06, z + md / 2 + 0.01, 20); kn.rotation.x = Math.PI / 2; cg.add(kn);
+      const R = Math.min(mw, mh) * 0.3, dy = cy0 + mh * 0.45;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(R, 0.022, 12, 40), MAT.steel); ring.position.set(cx, dy, z + md / 2 + 0.012); cg.add(ring);
+      const gl = cyl(R - 0.01, R - 0.01, 0.012, k === 'washer' ? MAT.darkGlass : MAT.glassClear, cx, dy, z + md / 2 + 0.008, 32); gl.rotation.x = Math.PI / 2; cg.add(gl);
+      if (k === 'dryer') cg.add(box(mw * 0.5, 0.012, 0.004, MAT.plasticDark, cx, cy0 + 0.06, z + md / 2 + 0.002));
+      return;
+    }
+    if (k === 'trousers') {
+      const top = cy0 + ch - 0.05, n = Math.max(3, Math.floor((Din - 0.08) / 0.06));
+      cg.add(box(0.012, 0.03, Din - 0.04, MAT.steel, cx - cw / 2 + 0.03, top, (Din - 0.04) / 2));
+      cg.add(box(0.012, 0.03, Din - 0.04, MAT.steel, cx + cw / 2 - 0.03, top, (Din - 0.04) / 2));
+      for (let j = 0; j < n; j++) {
+        const z = 0.05 + j * 0.06;
+        const bar = cyl(0.005, 0.005, cw - 0.07, MAT.steel, cx, top - 0.02, z, 8); bar.rotation.z = Math.PI / 2; cg.add(bar);
+        if (dg.decorItems && r() < 0.8) cg.add(box(Math.min(0.34, cw - 0.12), Math.min(0.6, ch - 0.12), 0.012, CLOTH[Math.floor(r() * CLOTH.length)], cx, top - 0.02 - Math.min(0.6, ch - 0.12) / 2, z));
+      }
+      return;
+    }
+    if (k === 'panto') {
+      const ry = cy0 + ch - 0.07;
+      const aL = Math.min(0.22, ch * 0.4), ay = ry - 0.02, az = Din * 0.35;
+      for (const sx of [-1, 1]) {
+        const arm = box(0.012, aL, 0.02, MAT.steel, cx + sx * (cw / 2 - 0.02), ay, az);
+        arm.rotation.x = 0.6;
+        cg.add(arm);
+      }
+      // перекладина пантографа на концах рычагов
+      const bar = cyl(0.008, 0.008, cw - 0.04, MAT.steel, cx, ay - (aL / 2) * Math.cos(0.6), az + (aL / 2) * Math.sin(0.6), 10); bar.rotation.z = Math.PI / 2; cg.add(bar);
+      cg.add(cyl(0.006, 0.006, Math.min(0.35, ch * 0.5), MAT.steel, cx, ry - Math.min(0.35, ch * 0.5) / 2, Din / 2 + 0.06, 8));
+      return;
+    }
+    if (k === 'baskets') {
+      const n = q.n || 1, step = ch / n, bh = Math.min(0.2, step - 0.04);
+      for (let i = 0; i < n; i++) {
+        const bk = wireBasket(cw - 0.04, bh, Din - 0.07);
+        bk.position.set(cx, cy0 + i * step + 0.02, (Din - 0.07) / 2 + 0.02);
+        cg.add(bk);
+        if (dg.decorItems && r() < 0.7) cg.add(box(cw * 0.5, Math.min(bh - 0.02, 0.08), (Din - 0.1) * 0.6, CLOTH[Math.floor(r() * CLOTH.length)], cx, cy0 + i * step + 0.03 + Math.min(bh - 0.02, 0.08) / 2, Din / 2));
+      }
+      return;
+    }
+    if (k === 'shoerack') {
+      const n = q.n || 1, step = ch / n, bodyM = this._c.M.body;
+      for (let i = 0; i < n; i++) {
+        const y = cy0 + i * step + 0.06;
+        const sh = box(cw - 0.01, 0.012, Din - 0.06, bodyM, cx, y, (Din - 0.06) / 2);
+        sh.rotation.x = 0.22;
+        cg.add(sh);
+        cg.add(cyl(0.005, 0.005, cw - 0.04, MAT.steel, cx, y + 0.04, Din - 0.05, 8).rotateZ(Math.PI / 2));
+        if (!dg.decorItems) continue;
+        const pairs = Math.max(1, Math.floor(cw / 0.22));
+        for (let p = 0; p < pairs; p++) {
+          if (r() < 0.2) continue;
+          const m = r() < 0.5 ? MAT.leatherD : r() < 0.5 ? MAT.leatherL : CLOTH[3];
+          const px = cx - cw / 2 + ((p + 0.5) * cw) / pairs;
+          for (const dx of [-0.045, 0.045]) { const sm = box(0.08, 0.08, Math.min(0.26, Din - 0.1), m, px + dx, y + 0.05, Din / 2); sm.rotation.x = 0.22; cg.add(sm); }
+        }
+      }
+    }
+  };
+
   // Створка, открывающаяся вниз (kind down) или подъёмная (flap), обувница (shoe)
   K.prototype._fFlap = function (g, c, x0, w, y0, h, z, kind) {
     const pivot = new THREE.Group();
@@ -130,6 +374,9 @@ export function installFurniture(K, H) {
   };
 
   K.prototype._buildFurn = function (s) {
+    const kd = kindOf(s.furn);
+    if (kd === 'door') return this._buildDoor(s);
+    if (kd === 'stair') return this._buildStair(s);
     const f = s.furn, L = furnLayout(f), dg = s.design;
     const fin = FINISHES[f.finishF] || FINISHES.matte;
     FIXED.wall.color.set(find(WALL_COLORS, dg.wall).hex);
@@ -155,7 +402,7 @@ export function installFurniture(K, H) {
     // стена: изделие стоит по центру
     const Lw = Math.max(4000, f.W + 2600);
     const wall = { key: 'A', start: [-Lw / 2, 0], dir: [1, 0], n: [0, 1], offset0: (Lw - f.W) / 2, length: Lw, usable: Lw, used: f.W, mods: [], ups: null, upUsed: 0 };
-    this._walls = [wall]; this._c = c; this._islandBox = null; this._islandGroup = null; this._furn = true;
+    this._walls = [wall]; this._c = c; this._islandBox = null; this._islandGroup = null; this._furn = true; this._dsKind = null;
     {
       const plane = new THREE.Mesh(new THREE.PlaneGeometry(mm(Lw) + 0.002, ceiling), c.M.wall);
       plane.position.set(0, ceiling / 2, -0.001);
@@ -183,10 +430,10 @@ export function installFurniture(K, H) {
       const cg = colG[i], cx = (X(cl.x0) + X(cl.x1)) / 2, cw = mm(cl.w);
       if (i < L.cols.length - 1) g.add(box(t, Hc - 2 * t, Din - 0.004, bodyM, X(cl.x1) + t / 2, y0 + Hc / 2, (Din - 0.004) / 2));
       cl.cells.forEach((q, j) => {
-        const cy0 = mm(q.y0), ch = mm(q.h), def = CELLS[q.k], open = !def.front;
+        const cy0 = mm(q.y0), ch = mm(q.h), def = CELLS[q.k], open = !cellFront(q);
         if (j < cl.cells.length - 1) cg.add(box(cw, t, Din - 0.004, bodyM, cx, cy0 + ch + t / 2, (Din - 0.004) / 2));
         if (open && f.niche !== 'same') cg.add(box(cw, ch, 0.003, nicheM, cx, cy0 + ch / 2, 0.0055));
-        const ns = def.n && q.k !== 'drawers' ? q.n || 0 : 0;
+        const ns = shelvesOf(q);
         const levels = [cy0];
         for (let k = 1; k <= ns; k++) {
           const yy = cy0 + (ch * k) / (ns + 1);
@@ -220,11 +467,12 @@ export function installFurniture(K, H) {
             if (dg.decorItems && k % 2 === 0) cg.add(box(0.16, Math.min(0.9, ch - 0.35), 0.06, CLOTH[(k + 2) % CLOTH.length], hx, hy - 0.05 - Math.min(0.9, ch - 0.35) / 2, 0.09));
           }
         }
-        if (L.sliding && q.k === 'drawers') { // внутренние ящики за дверями-купе
-          const k = q.n || 1;
-          const ci = { ...c, handleType: 'none' }; // за дверями-купе ручки не нужны — фрезерованный захват
-          for (let d = 0; d < k; d++) this._drawer(cg, ci, cx - cw / 2, cw, cy0 + (ch * d) / k, ch / k, Din - FT);
+        if (L.sliding && def.front === 'drawer') { // внутренние ящики за дверями-купе
+          const k = def.n ? q.n || 1 : 1;
+          const ci = { ...c, handleType: 'none', style: 'flat' }; // за дверями-купе ручки не нужны — фрезерованный захват
+          for (let d = 0; d < k; d++) this._dFill(this._drawer(cg, ci, cx - cw / 2, cw, cy0 + (ch * d) / k, ch / k, Din - FT), q.k, q.ins, r);
         }
+        if (def.fit) this._cFill(cg, q, cx, cw, cy0, ch, Din, r, dg);
         if (q.k === 'seat') cg.add(box(cw - 0.01, 0.07, Dc - 0.02, MAT.cushion, cx, cy0 + 0.035, Dc / 2));
         if (open && f.led && lights > 0) {
           cg.add(box(cw - 0.04, 0.006, 0.016, glowMat('#ffd8a0'), cx, cy0 + ch - 0.004, Dc - 0.04));
@@ -235,7 +483,7 @@ export function installFurniture(K, H) {
           lights--;
         }
         // декор в открытых нишах
-        if (open && dg.decorItems && !def.rod && q.k !== 'hooks' && q.k !== 'seat') {
+        if (open && dg.decorItems && !def.rod && !def.fit && q.k !== 'hooks' && q.k !== 'seat') {
           for (const ly of levels) {
             const top2 = ns ? ch / (ns + 1) - t : ch;
             if (top2 < 0.12) continue;
@@ -263,11 +511,13 @@ export function installFurniture(K, H) {
     for (const fr of L.fronts) {
       const cg = colG[fr.col];
       const x0 = X(fr.x0), w = mm(fr.x1 - fr.x0), fy = mm(fr.y0), fh = mm(fr.y1 - fr.y0);
-      if (fr.kind === 'drawer') this._drawer(cg, c, x0, w, fy, fh, z);
+      // свои настройки фасада: стиль, место и направление ручки, замок
+      const cc = { ...c, style: fr.st || c.style, hPos: fr.hp, hOrientForce: fr.ho || '', lock: fr.lock };
+      if (fr.kind === 'drawer') this._dFill(this._drawer(cg, cc, x0, w, fy, fh, z), fr.k, fr.ins, r);
       else if (fr.kind === 'flap' || fr.kind === 'lift' || fr.kind === 'shoe') {
-        this._fFlap(cg, c, x0, w, fy, fh, z, fr.kind);
+        this._fFlap(cg, cc, x0, w, fy, fh, z, fr.kind);
         if (fr.kind === 'shoe') { const sh = box(w - 0.04, 0.012, Math.min(Dc - 0.06, 0.22), bodyM, x0 + w / 2, fy + fh * 0.35, Dc - 0.14); sh.rotation.x = -0.5; cg.add(sh); }
-      } else this._door(cg, c, x0, w, fy, fh, z, fr.hinge === 'L', fy > 1.3, fr.kind === 'glass' ? true : fr.kind === 'mirror' ? 'mirror' : false, false);
+      } else this._door(cg, cc, x0, w, fy, fh, z, fr.hinge === 'L', fy > 1.3, fr.kind === 'glass' ? true : fr.kind === 'mirror' ? 'mirror' : false, false);
     }
     // двери купе
     if (L.sliding) {
@@ -385,4 +635,5 @@ export function installFurniture(K, H) {
     if (key !== this.fitKey) { this.fitKey = key; this.layout = 'straight'; this.fit(); }
     this.dirty = true;
   };
+  installDoorStair(K, { ...H, MAT });
 }

@@ -1355,7 +1355,7 @@ export class KitchenScene {
   build(s) {
     this._clear();
     if (s.product === 'furniture') return this._buildFurn(s);
-    this._furn = false;
+    this._furn = false; this._dsKind = null;
     const d = s.dims, f = s.finish;
     const top = find(TOPS, f.topMat);
     const fin = FINISHES[f.facadeFinish] || FINISHES.matte;
@@ -1491,7 +1491,7 @@ export class KitchenScene {
     const ctr = sphere.center.clone();
     const vFov = THREE.MathUtils.degToRad(this.camera.fov);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * this.camera.aspect);
-    const dist = (sphere.radius / Math.sin(Math.min(vFov, hFov) / 2)) * k;
+    const dist = (sphere.radius / Math.sin(Math.min(vFov, hFov) / 2)) * k * (this._dsKind === 'door' ? 1.3 : 1);
     const dirs = {
       persp: { straight: [0.45, 0.42, 1], L: [0.62, 0.5, 1], U: [0.08, 0.8, 1] }[this.layout] || [0.6, 0.5, 1],
       front: [0, 0.16, 1],
@@ -2158,17 +2158,27 @@ export class KitchenScene {
     grp.add(box(tw, th, 0.012, M, tx, ty + th / 2, tz - td / 2));
     this._handleOn(grp, c, { x0, x1: x0 + w, y0, y1: y0 + h }, z, 'center', false);
     this.drawers.push({ group: grp, travel: td * 0.85 });
+    return { grp, tw, th, td, tx, ty, tz };
   }
 
   // Ручка на фасаде. r — прямоугольник фасада, side — у какого края ручка (right/left/center),
   // upper — верхний шкаф (ручка у нижнего края)
   _handleOn(parent, c, r, z, side, upper) {
-    const type = c.handleType;
-    if (type === 'none' || type === 'gola') return;
+    const type = c.hPos === 'none' ? 'none' : c.handleType;
     const W = r.x1 - r.x0, H = r.y1 - r.y0, M = c.M.handle;
     const zf = z + FT;
+    if (c.lock) { // мебельный замок: личинка у края, где открывается фасад
+      const lx = side === 'right' ? r.x1 - 0.045 : side === 'left' ? r.x0 + 0.045 : (r.x0 + r.x1) / 2;
+      const ly = side === 'center' ? r.y1 - Math.min(0.035, H * 0.2) : Math.min(r.y1 - 0.05, (r.y0 + r.y1) / 2 + Math.min(0.25, H * 0.2));
+      const lk = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.006, 16), M);
+      lk.rotation.x = Math.PI / 2;
+      lk.position.set(side === 'center' ? lx + (type === 'none' ? 0 : Math.min(0.12, W * 0.3)) : lx, ly, zf + 0.003);
+      parent.add(lk);
+    }
+    if (type === 'none' || type === 'gola') return;
     let orient = side === 'center' || type === 'edge' || type === 'knob' ? 'h' : c.hOrient;
     if (type === 'shell' && side === 'center') orient = 'h';
+    if (c.hOrientForce && type !== 'knob' && type !== 'edge') orient = c.hOrientForce;
     let len = orient === 'h' ? Math.min(c.hLen, W - 0.08) : Math.min(c.hLen, H - 0.12);
     if (len < 0.04) { orient = 'h'; len = Math.min(c.hLen, W - 0.06); }
     let cx, cy;
@@ -2182,7 +2192,13 @@ export class KitchenScene {
       cy = upper ? r.y0 + 0.06 + len / 2 : r.y1 - 0.06 - len / 2;
     }
     // высокие двери мебели: ручка на уровне руки
-    if (c.hAt && side !== 'center' && H > 0.9) cy = Math.min(r.y1 - 0.06 - len / 2, Math.max(r.y0 + 0.06 + len / 2, c.hAt));
+    if (c.hAt && side !== 'center' && H > 0.9 && (!c.hPos || c.hPos === 'auto')) cy = Math.min(r.y1 - 0.06 - len / 2, Math.max(r.y0 + 0.06 + len / 2, c.hAt));
+    // своё место ручки: сверху, по центру, снизу; у ящика в вертикальном положении — по центру
+    if (orient === 'v' && side === 'center') { cx = (r.x0 + r.x1) / 2; cy = (r.y0 + r.y1) / 2; len = Math.min(c.hLen, H - 0.04); }
+    const hv = orient === 'v' ? len / 2 + 0.06 : 0.05;
+    if (c.hPos === 'top') cy = r.y1 - hv;
+    else if (c.hPos === 'mid') cy = (r.y0 + r.y1) / 2;
+    else if (c.hPos === 'bottom') cy = r.y0 + hv;
     const bar = (l, t, d, zc) => parent.add(orient === 'v' ? box(t, l, d, M, cx, cy, zc) : box(l, t, d, M, cx, cy, zc));
     const legs = (t, d, zc) => {
       for (const k of [-1, 1]) {
