@@ -150,6 +150,8 @@ dialog::backdrop{background:rgba(42,28,21,.92)}
 .ld{position:fixed;inset:0;z-index:100;background:var(--esp);color:var(--cream);overflow:hidden;display:none}
 .js-intro .ld{display:block}
 .ld-deck{position:absolute;left:50%;top:50%;width:min(16vw,24svh);aspect-ratio:9/16;transform:translate(-50%,-50%)}
+.ld-word{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);padding:0 var(--gut);text-align:center;font-family:"Yeseva One",Georgia,serif;font-size:clamp(64px,11vw,200px);line-height:.95;color:transparent;-webkit-text-stroke:1.5px rgba(201,119,79,.6);pointer-events:none}
+.ld::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 50%,rgba(201,119,79,.22),transparent 70%)}
 .ld-card{position:absolute;inset:0;border-radius:18px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.45);border:4px solid #1e140f;background:#3a2a20}
 .ld-card img{width:100%;height:100%;object-fit:cover}
 .ld-name{position:absolute;left:var(--gut);top:calc(22px + env(safe-area-inset-top,0px));font-family:"Yeseva One",Georgia,serif;font-size:20px}
@@ -165,7 +167,7 @@ dialog::backdrop{background:rgba(42,28,21,.92)}
 .cur.big::after{content:attr(data-w)}
 @media(hover:hover) and (pointer:fine){.anim .cur{display:flex}}
 .grain{position:fixed;inset:-50%;z-index:70;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
-@media(max-width:900px){.ld-deck{width:min(46vw,34svh)}.ld-role{display:none}}
+@media(max-width:900px){.ld-deck{width:min(46vw,34svh)}.ld-role{display:none}.ld-skip{left:auto;right:var(--gutr);top:calc(22px + env(safe-area-inset-top,0px));bottom:auto;transform:none}.ld-word{top:18%;font-size:clamp(44px,13vw,90px)}}
 @media(max-width:900px){
  .bar nav a:not(.cta){display:none}
  .w1,.w2{font-size:clamp(48px,14.5vw,150px)}
@@ -191,10 +193,11 @@ dialog::backdrop{background:rgba(42,28,21,.92)}
 @media(max-width:560px){.logo small{display:none}.bar{gap:6px}.bar nav{gap:6px}.lang button{min-width:34px;padding:0 6px}.rgrid{gap:12px}.rcard .tx{padding:12px 12px 14px}.rcard b{font-size:19px}.rcard em{display:none}.kpi{gap:8px}.kpi b{font-size:24px}.kpi span{font-size:11.5px}.design-row{grid-template-columns:repeat(2,minmax(0,1fr))}.pill{padding:0 14px}}
 @media(prefers-reduced-motion:reduce){.tools-in{animation:none}}
 </style>
-<script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("js-intro");setTimeout(()=>{if(!window.gsap)document.documentElement.classList.remove("js-intro")},4000)</script>
+<script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("js-intro");setTimeout(()=>{if(!window.gsap)document.documentElement.classList.remove("js-intro")},5000)</script>
 
 <div class="ld" id="ld" aria-hidden="true">
   <span class="ld-name" data-t="ldName">Фериде</span><span class="ld-role" data-t="ldRole">креативный продюсер · портфолио 2026</span>
+  <div class="ld-word" id="ldw"></div>
   <div class="ld-deck" id="deck"></div>
   <span class="ld-cap" id="ldcap">Ищу идею</span><span class="ld-line"><i id="ldbar"></i></span>
   <span class="ld-count" id="ldn">00</span>
@@ -326,29 +329,41 @@ const setActive=i=>{if(i===cur)return;cur=i;vids.forEach((v,k)=>{if(k===i){v.pre
 
 
 const intro=()=>{
- const c0=chaps[0],ld=document.getElementById('ld'),deck=document.getElementById('deck'),n=document.getElementById('ldn'),bar=document.getElementById('ldbar'),cap=document.getElementById('ldcap');
- const posters=['partnerz-film','partnerz-cartoon','saule','partnerz-craft','omoikiri','auen','showreel'];
+ const c0=chaps[0],ld=document.getElementById('ld'),deck=document.getElementById('deck'),n=document.getElementById('ldn'),bar=document.getElementById('ldbar'),cap=document.getElementById('ldcap'),word=document.getElementById('ldw');
+ const posters=['partnerz-cartoon','saule','omoikiri','partnerz-craft','auen','showreel'];
  deck.innerHTML=posters.map(p=>`<div class="ld-card"><img src="media/poster-${p}.jpg" alt=""></div>`).join('');
- const cards=[...deck.children],caps=D.caps;
- const ctr={v:0};
+ const cards=[...deck.children],caps=D.caps,W=innerWidth,H=innerHeight,M=cards.length,MC=(M-1)/2;
+ cards.forEach((c,i)=>c.style.zIndex=M-i);
+ const ctr={v:0};let ci=-1;
+ const showCap=k=>{if(k===ci)return;ci=k;cap.textContent=caps[k];word.textContent=caps[k];gsap.fromTo(word,{yPercent:35,opacity:0},{yPercent:0,opacity:1,duration:.7,ease:'power3.out'})};
  gsap.set(c0.querySelectorAll('.ch'),{yPercent:120,opacity:0});
  gsap.set(c0.querySelectorAll('.intro-txt,.hint'),{y:30,opacity:0});
  gsap.set('.bar .pill',{y:-70,opacity:0});
- gsap.set(cards,{x:()=>gsap.utils.random(-innerWidth*.6,innerWidth*.6),y:()=>gsap.utils.random(-innerHeight*.7,innerHeight*.7),rotate:()=>gsap.utils.random(-40,40),scale:.6,opacity:0});
+ gsap.set(cards,{x:()=>gsap.utils.random(-W*.7,W*.7),y:()=>gsap.utils.random(-H*.8,H*.8),rotate:()=>gsap.utils.random(-70,70),scale:.45,opacity:0});
  const tl=gsap.timeline({defaults:{ease:'power3.out'}});
- tl.to(cards,{x:0,y:0,rotate:(i)=>(i-3)*7,scale:1,opacity:1,duration:1,stagger:.12},0)
-   .to(ctr,{v:100,duration:2.2,ease:'power1.inOut',onUpdate:()=>{const v=Math.round(ctr.v);n.textContent=String(v).padStart(2,'0');bar.style.width=v+'%';cap.textContent=caps[Math.min(caps.length-1,Math.floor(v/17))]}},0)
-   .to(cards,{rotate:0,duration:.5,stagger:.04,ease:'back.out(2)'},1.7)
-   .to(cards.slice(0,-1),{opacity:0,duration:.2},2.25)
-   .to(['.ld-name','.ld-role','.ld-count','.ld-line','.ld-cap','.ld-skip'],{opacity:0,duration:.3},2.2)
-   .add(()=>{const r=c0.querySelector('.phone').getBoundingClientRect(),d=deck.getBoundingClientRect();gsap.to(deck,{x:r.left+r.width/2-(d.left+d.width/2),y:r.top+r.height/2-(d.top+d.height/2),width:r.width,duration:.7,ease:'power3.inOut'})},2.3)
-   .fromTo(ld,{clipPath:'circle(150% at 50% 50%)'},{clipPath:'circle(0% at 50% 50%)',duration:.9,ease:'power3.inOut'},2.9)
-   .to(c0.querySelectorAll('.w1 .ch'),{yPercent:0,opacity:1,stagger:.035,duration:.9,ease:'power4.out'},3.1)
-   .to(c0.querySelectorAll('.w2 .ch'),{yPercent:0,opacity:1,stagger:.035,duration:.9,ease:'power4.out'},3.25)
-   .from(c0.querySelector('.phone'),{scale:.92,duration:.8,ease:'back.out(2)'},3.0)
-   .to('.bar .pill',{y:0,opacity:1,stagger:.06,duration:.7},3.4)
-   .to(c0.querySelectorAll('.intro-txt,.hint'),{y:0,opacity:1,duration:.8,stagger:.1},3.5)
-   .add(()=>{ld.style.display='none';document.documentElement.classList.remove('js-intro');gsap.set([...c0.querySelectorAll('.ch,.intro-txt,.hint,.phone'),...document.querySelectorAll('.bar .pill')],{clearProps:'opacity,transform,translate,rotate,scale'});if(window.__stl){window.__stl.invalidate()}ScrollTrigger.refresh()});
+ tl.add(()=>showCap(0),0)
+   .to(cards,{x:i=>(i-MC)*Math.min(W*.08,100),y:i=>Math.abs(i-MC)*12,rotate:i=>(i-MC)*8,scale:1,opacity:1,duration:1.6,stagger:.17,ease:'expo.out'},.2)
+   .to(ctr,{v:100,duration:4.9,ease:'power1.inOut',onUpdate:()=>{const v=Math.round(ctr.v);n.textContent=String(v).padStart(2,'0');bar.style.width=v+'%';showCap(Math.min(caps.length-1,Math.floor(v*(caps.length-1)/100)))}},.2)
+   .to(cards,{x:i=>(i-MC)*Math.min(W*.15,190),y:i=>Math.abs(i-MC)*26,rotate:i=>(i-MC)*9,duration:.9,ease:'power3.inOut'},2.1)
+   .to(cards,{x:()=>gsap.utils.random(-6,6),y:0,rotate:()=>gsap.utils.random(-4,4),duration:.7,ease:'power3.inOut',stagger:.04},3.0);
+ for(let k=0;k<M-1;k++){
+  const c=cards[k],at=3.75+k*.27,dir=k%2?-1:1;
+  tl.to(c,{x:dir*Math.min(W*.3,420),y:-H*.06,rotate:dir*18,duration:.24,ease:'power2.out'},at)
+    .set(c,{zIndex:-(k+1)},at+.24)
+    .to(c,{x:gsap.utils.random(-6,6),y:0,rotate:gsap.utils.random(-5,5),duration:.32,ease:'power2.in'},at+.24);
+ }
+ const end=3.75+(M-1)*.27+.45;
+ tl.to(cards,{rotate:0,x:0,duration:.3},end-.1)
+   .to(cards.slice(0,-1),{opacity:0,duration:.2},end+.1)
+   .to(['.ld-name','.ld-role','.ld-count','.ld-line','.ld-cap','.ld-skip','.ld-word'],{opacity:0,duration:.35},end)
+   .add(()=>{const r=c0.querySelector('.phone').getBoundingClientRect(),d=deck.getBoundingClientRect();gsap.to(deck,{x:r.left+r.width/2-(d.left+d.width/2),y:r.top+r.height/2-(d.top+d.height/2),width:r.width,duration:.8,ease:'power3.inOut'})},end+.1)
+   .fromTo(ld,{clipPath:'circle(150% at 50% 50%)'},{clipPath:'circle(0% at 50% 50%)',duration:1,ease:'power3.inOut'},end+.8)
+   .to(c0.querySelectorAll('.w1 .ch'),{yPercent:0,opacity:1,stagger:.04,duration:1,ease:'power4.out'},end+1.05)
+   .to(c0.querySelectorAll('.w2 .ch'),{yPercent:0,opacity:1,stagger:.04,duration:1,ease:'power4.out'},end+1.2)
+   .from(c0.querySelector('.phone'),{scale:.92,duration:.8,ease:'back.out(2)'},end+.95)
+   .to('.bar .pill',{y:0,opacity:1,stagger:.06,duration:.7},end+1.35)
+   .to(c0.querySelectorAll('.intro-txt,.hint'),{y:0,opacity:1,duration:.8,stagger:.1},end+1.45)
+   .add(()=>{ld.style.display='none';document.documentElement.classList.remove('js-intro');gsap.set([...c0.querySelectorAll('.ch,.intro-txt,.hint,.phone'),...document.querySelectorAll('.bar .pill')],{clearProps:'opacity,transform,translate,rotate,scale'});if(window.__stl)window.__stl.getChildren(true,true,false).forEach(t=>{if(t.targets().some(el=>el instanceof Node&&c0.contains(el)))t.invalidate()});ScrollTrigger.refresh()});
  document.getElementById('ldskip').addEventListener('click',()=>tl.progress(1));
  return tl;
 };
