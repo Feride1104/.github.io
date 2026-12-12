@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Фериде — креативный продюсер</title>
+<meta name="claude:search" content="Портфолио креативного продюсера: бренд-фильмы, AI-анимация, рекламные кампании и креативные стратегии. Тёплая кофейно-бежевая гамма, огромные ретро-слова за вертикальным экраном с роликом, сцены сменяются при прокрутке. Похоже на промо-сайт продакшн-студии или шоурил режиссёра.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Фериде Зейтулаева — креативный продюсер. Бренд-фильмы, AI-анимация, рекламные кампании и сезонные запуски: от идеи и сценария до готового ролика.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a producer's portfolio, warm and crafted like a specialty coffee brand site
+   IDEA a product stage: one vertical screen stands on a sunlit table while huge words of each film change behind it
+   PICTURE the pinned stage: phone with the film in the centre, two giant retro words behind, a soft table shadow and window light
+   COLOUR latte cream #efe3d6, terracotta #b85c38, espresso #2a1c15, sand tints per scene
+   TYPE Yeseva One for the giant words and titles, Onest for text
+   LAYOUT laptop: word left, phone centre, word right, info card bottom-left; phone: words above the phone, compact card at the bottom */
+:root{color-scheme:light;--cream:#efe3d6;--latte:#e4d2c0;--sand:#d8bea4;--terra:#b85c38;--terra2:#c9774f;--esp:#2a1c15;--ink:#2a1c15;--muted:#76604f;--line:rgba(42,28,21,.14);--gut:max(5vw,16px,env(safe-area-inset-left,0px));--gutr:max(5vw,16px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--cream)}
+body{margin:0;background:var(--cream);color:var(--ink);font:400 17px/1.55 Onest,Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img,video{display:block;max-width:100%}
+.y{font-family:"Yeseva One",Georgia,serif;font-weight:400;line-height:.88;letter-spacing:-.01em}
+.band{padding-left:var(--gut);padding-right:var(--gutr)}
+.bar{position:fixed;z-index:60;top:calc(14px + env(safe-area-inset-top,0px));left:var(--gut);right:var(--gutr);display:flex;align-items:center;gap:12px}
+.pill{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 18px;border-radius:999px;background:rgba(239,227,214,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 6px 20px rgba(42,28,21,.08);text-decoration:none;font-size:15px;font-weight:500;white-space:nowrap}
+.logo{font-family:"Yeseva One",Georgia,serif;font-size:19px}
+.logo small{font:600 11px Onest,sans-serif;letter-spacing:.12em;color:var(--muted)}
+.bar nav{margin-left:auto;display:flex;gap:8px}
+.bar .cta{background:var(--esp);color:var(--cream)}
+.stage{position:relative}
+.scene{position:relative;overflow:hidden}
+.chap{position:relative;min-height:100svh;display:grid;place-items:center;padding:110px var(--gutr) 40px var(--gut);background:var(--bg,var(--cream));overflow:hidden}
+.light{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.45) 0 14%,transparent 14% 22%,rgba(255,255,255,.3) 22% 30%,transparent 30% 100%),radial-gradient(120% 80% at 80% 0%,rgba(255,255,255,.35),transparent 60%),linear-gradient(0deg,rgba(42,28,21,.10),transparent 45%)}
+.w1,.w2{position:absolute;z-index:1;color:var(--terra);font-size:clamp(90px,16vw,290px);white-space:nowrap;pointer-events:none}
+.w1{left:var(--gut);top:15%}
+.w2{right:var(--gutr);bottom:22%}
+.ch{display:inline-block}
+.phone{position:relative;z-index:3;width:min(25vw,38svh);aspect-ratio:9/16;border-radius:26px;overflow:hidden;background:var(--esp);box-shadow:0 40px 70px rgba(42,28,21,.28),0 12px 24px rgba(42,28,21,.18);border:6px solid #1e140f}
+.phone video{width:100%;height:100%;object-fit:cover}
+.info{position:absolute;z-index:4;left:var(--gut);bottom:calc(30px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100% - 2*var(--gut)));padding:22px 24px;border-radius:22px;background:rgba(239,227,214,.84);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 18px 40px rgba(42,28,21,.12)}
+.info .no{font-size:13px;font-weight:600;letter-spacing:.08em;color:var(--terra)}
+.info h2{font-size:clamp(28px,2.4vw,38px);margin:6px 0 10px}
+.info p{margin:0 0 14px;font-size:15px;line-height:1.5;color:#4b392e}
+.info dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0 0 16px;font-size:14px}
+.info dt{color:var(--muted)}
+.info dd{margin:0}
+.btn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 22px;border:0;border-radius:999px;background:var(--esp);color:var(--cream);font:600 15px Onest,sans-serif;cursor:pointer;text-decoration:none;transition:transform .25s,background .25s}
+.btn:hover{transform:translateY(-2px);background:var(--terra)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.side{position:absolute;z-index:5;right:var(--gutr);top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:10px}
+.side i{width:8px;height:8px;border-radius:50%;background:rgba(42,28,21,.22);transition:background .3s,transform .3s}
+.side i.on{background:var(--terra);transform:scale(1.4)}
+.hint{position:absolute;z-index:4;right:var(--gutr);bottom:calc(34px + env(safe-area-inset-bottom,0px));font-size:14px;color:var(--muted)}
+.intro-txt{position:absolute;z-index:4;left:var(--gut);bottom:calc(34px + env(safe-area-inset-bottom,0px));max-width:420px}
+.intro-txt b{display:block;font-family:"Yeseva One",Georgia,serif;font-weight:400;font-size:clamp(30px,2.6vw,42px);line-height:1;margin-bottom:12px}
+.intro-txt p{margin:0;font-size:16px;color:#4b392e}
+.anim .scene{height:100svh}
+.anim .chap{position:absolute;inset:0;min-height:0}
+.anim .side{display:flex}
+.proc{padding-block:clamp(90px,11vw,160px);background:var(--latte);overflow:hidden}
+.h2{font-size:clamp(54px,8vw,130px);margin:0;color:var(--terra)}
+.proc-top{display:flex;justify-content:space-between;align-items:end;gap:30px;flex-wrap:wrap;margin-bottom:44px}
+.proc-top p{max-width:38ch;margin:0;color:#4b392e}
+.track{display:flex;gap:18px;width:max-content}
+.step{width:min(380px,80vw);min-height:330px;background:var(--cream);border-radius:26px;padding:28px;display:flex;flex-direction:column;box-shadow:0 18px 40px rgba(42,28,21,.08)}
+.step .n{font-size:64px;color:var(--terra)}
+.step h3{font-size:40px;margin:18px 0 12px}
+.step p{margin:0;color:#4b392e;font-size:16px}
+.step small{margin-top:auto;padding-top:20px;font-size:14px;color:var(--muted)}
+.svc{padding-block:clamp(90px,11vw,160px)}
+.svc-list{list-style:none;margin:40px 0 0;padding:0;border-top:1px solid var(--line)}
+.svc-list li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:30px;align-items:baseline;padding:20px 0;border-bottom:1px solid var(--line)}
+.svc-list b{font-family:"Yeseva One",Georgia,serif;font-weight:400;font-size:clamp(30px,3.6vw,56px);line-height:1;transition:color .25s}
+.svc-list li:hover b{color:var(--terra)}
+.svc-list span{color:#4b392e}
+.tools{overflow:hidden;margin-top:60px;padding-block:18px;border-block:1px solid var(--line)}
+.tools-in{display:flex;gap:40px;width:max-content;animation:run 40s linear infinite;font-family:"Yeseva One",Georgia,serif;font-size:clamp(28px,3vw,46px);color:var(--sand)}
+.tools-in i{font-style:normal;color:var(--terra)}
+@keyframes run{to{transform:translateX(-50%)}}
+.about{padding-block:clamp(90px,11vw,160px);background:var(--latte);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(30px,6vw,100px);align-items:start}
+.about .ph{border-radius:26px;overflow:hidden;position:sticky;top:90px;box-shadow:0 30px 60px rgba(42,28,21,.15)}
+.about .ph img{width:100%;aspect-ratio:4/5;object-fit:cover}
+.about h2{font-size:clamp(44px,6vw,100px);margin:0 0 30px;color:var(--terra)}
+.about p{font-size:clamp(17px,1.4vw,20px);max-width:46ch;margin:0 0 16px;color:#3b2a20}
+.design{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
+.design h3{margin:0 0 14px;font-size:15px;font-weight:600;color:var(--muted)}
+.design-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.design-row a{text-decoration:none}
+.design-row img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:14px;transition:transform .4s}
+.design-row a:hover img{transform:scale(1.03)}
+.design-row span{display:block;font-size:14px;margin-top:8px;font-weight:600}
+.contact{background:var(--esp);color:var(--cream);padding-top:clamp(90px,11vw,160px);padding-bottom:calc(36px + env(safe-area-inset-bottom,0px));overflow:hidden}
+.contact h2{font-size:clamp(60px,12vw,220px);margin:0;color:var(--terra2)}
+.contact-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:56px;border-top:1px solid rgba(239,227,214,.18);padding-top:22px}
+.contact-row small{display:block;font-size:13px;color:#b8a493;margin-bottom:4px}
+.contact-row a,.contact-row b{font-weight:600;text-decoration:none;font-size:clamp(19px,1.8vw,26px);white-space:nowrap}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:70px;font-size:14px;color:#b8a493}
+.contact .btn{background:var(--cream);color:var(--esp)}
+dialog{border:0;padding:0;background:transparent;max-width:none;max-height:none;width:100vw;height:100svh}
+dialog::backdrop{background:rgba(42,28,21,.92)}
+.pl{width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:70px 16px 30px}
+.pl video{max-height:100%;max-width:100%;border-radius:20px;background:#000}
+.pl-x{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:var(--gutr);width:48px;height:48px;border-radius:50%;border:0;background:var(--cream);color:var(--esp);font:600 26px Onest,sans-serif;cursor:pointer}
+.pl-t{position:fixed;top:calc(28px + env(safe-area-inset-top,0px));left:var(--gut);color:var(--cream);font-size:16px;font-weight:600}
+@media(max-width:900px){
+ .bar nav a:not(.cta){display:none}
+ .w1,.w2{font-size:clamp(48px,14.5vw,150px)}
+ .w1{top:max(84px,11svh)}
+ .w2{right:auto;left:var(--gut);bottom:auto;top:calc(max(84px,11svh) + .92em)}
+ .chap{place-items:start center;padding-top:calc(max(84px,11svh) + 30vw + 22px)}
+ .phone{width:min(48vw,36svh)}
+ .info{padding:16px 18px;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:16px;right:16px;width:auto}
+ .info p,.info dl{display:none}
+ .info h2{font-size:26px;margin:4px 0 12px}
+ .intro-txt{left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));max-width:none}
+ .intro-txt p{font-size:15px}
+ .hint,.anim .side{display:none}
+ .about{grid-template-columns:minmax(0,1fr)}
+ .about .ph{position:relative;top:0;max-width:400px}
+ .svc-list li{grid-template-columns:minmax(0,1fr);gap:6px}
+ .contact-row{grid-template-columns:minmax(0,1fr)}
+ .track{flex-direction:column;width:auto}
+ .step{width:auto;min-height:0}
+}
+@media(max-width:560px){.design-row{grid-template-columns:repeat(2,minmax(0,1fr))}.pill{padding:0 14px}}
+@media(prefers-reduced-motion:reduce){.tools-in{animation:none}}
+</style>
+</head>
+<body>
+
+
+<header class="bar">
+  <a class="pill logo" href="#top">Фериде <small>PRODUCER</small></a>
+  <nav><a class="pill" href="#works">Работы</a><a class="pill" href="#process">Процесс</a><a class="pill" href="#about">Обо мне</a><a class="pill cta" href="#contact">Связаться</a></nav>
+</header>
+
+<main id="top">
+  <section class="stage" id="works" aria-label="Избранные работы">
+    <div class="scene" id="scene"></div>
+  </section>
+
+  <section class="band proc" id="process">
+    <div class="proc-top"><h2 class="y h2">Как я<br>продюсирую</h2><p>Шесть этапов, на каждом понятный результат. Команда и клиент всегда знают, что происходит и что будет дальше.</p></div>
+    <div class="track" id="track"></div>
+  </section>
+
+  <section class="band svc">
+    <h2 class="y h2">Что я делаю</h2>
+    <ul class="svc-list" id="svc"></ul>
+    <div class="tools" aria-hidden="true"><div class="tools-in" id="tools"></div></div>
+  </section>
+
+  <section class="band about" id="about">
+    <div class="ph"><img src="img/portrait.jpg" alt="Фериде Зейтулаева" loading="lazy"></div>
+    <div>
+      <h2 class="y">Думаю как дизайнер. Работаю как продюсер.</h2>
+      <p>Семь лет я проектировала интерфейсы и визуальные системы: образовательные платформы, SuperApp, сложные сервисы. Это научило меня главному для продюсера — видеть весь путь зрителя и держать в голове сотни деталей.</p>
+      <p>Сейчас я собираю это в видео и кампании: пишу сценарии, строю визуальный мир, веду AI-продакшн и монтаж, считаю бюджет и довожу до публикации. Без хаоса, в срок и с понятным результатом для бизнеса.</p>
+      <div class="design">
+        <h3>Дизайн-портфолио: интерфейсы, бренды, полиграфия</h3>
+        <div class="design-row">
+          <a href="https://feridedesign.online/cases/saule-yard/"><img src="img/saule-2.jpg" alt="SÄULE YARD" loading="lazy"><span>SÄULE YARD ↗</span></a>
+          <a href="https://feridedesign.online/cases/dam-bistro/"><img src="img/dam.jpg" alt="DÁM — ресторанный бренд" loading="lazy"><span>DÁM ↗</span></a>
+          <a href="https://feridedesign.online/"><img src="img/omoikiri.jpg" alt="Все работы на feridedesign.online" loading="lazy"><span>Все работы ↗</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band contact" id="contact">
+    <h2 class="y">Давайте снимем?</h2>
+    <div class="contact-row">
+      <div><small>Телефон и WhatsApp</small><a href="tel:+77711200008">+7 771 120-00-08</a></div>
+      <div><small>Дизайн-портфолио</small><a href="https://feridedesign.online/">feridedesign.online ↗</a></div>
+      <div><small>Где</small><b>Астана · удалённо</b></div>
+    </div>
+    <div class="foot"><span>© 2026 Фериде Зейтулаева · креативный продюсер</span><a class="btn" href="#top">Наверх ↑</a></div>
+  </section>
+</main>
+
+<dialog id="pl" aria-label="Просмотр фильма"><div class="pl"><span class="pl-t" id="plt"></span><video id="plv" controls playsinline></video></div><button class="pl-x" id="plx" aria-label="Закрыть">×</button></dialog>
+
+<script>
+{
+const C=[
+ {w:['Креативный','продюсер'],bg:'#efe3d6',v:'showreel',intro:true},
+ {w:['Сюрприз','для мамы'],bg:'#ead8c5',t:'PartnerZ · «Сюрприз для мамы»',log:'Брендовый мультфильм для мебельной компании: мальчик с папой готовят маме завтрак, и кухня становится местом, где начинаются семейные истории.',f:'3D-мультфильм · 65 с',r:'Идея, сценарий, аниматик, AI-продакшн, монтаж',v:'partnerz-cartoon'},
+ {w:['Детали','ремесло'],bg:'#e4d2c0',t:'PartnerZ · «Внимание к деталям»',log:'Бренд-фильм о том, как рождается кухня: чертёж, макет, фрезеровка, сборка, готовый интерьер. Ремесло, снятое как кино.',f:'Бренд-фильм · 37 с',r:'Сценарий, раскадровка, генерация, монтаж',v:'partnerz-film'},
+ {w:['Фактура','и свет'],bg:'#dfcbb6',t:'PartnerZ · «Язык материалов»',log:'Тактильная история: фасады, петли, ящики и свет. Ролик, который пересматривают ради фактур.',f:'Визуальная история · 20 с',r:'Концепция, кадры, ритм монтажа',v:'partnerz-craft'},
+ {w:['Жизнь','в кадре'],bg:'#e6d8c6',t:'SÄULE YARD',log:'AI-кампания для вымышленного ЖК в Астане: одна семья в 10 сценах, 7 рекламных макетов и вертикальный ролик.',f:'AI-кампания · Reels 15 с',r:'Концепция, герои, генерация, макеты, ролик',v:'saule',link:'https://feridedesign.online/cases/saule-yard/'},
+ {w:['От','души'],bg:'#e9dccf',t:'OMOIKIRI',log:'Кампания на 90 дней для японской кухонной сантехники: большая идея, скетч-сериал «Ене и келін», 3D-ролик и путь до заявки.',f:'Кампания · 3D-ролик 17 с',r:'Стратегия, сценарии, 3D, лидогенерация',v:'omoikiri'},
+ {w:['Winter','tape'],bg:'#ecd9c2',t:'ÁUEN coffee',log:'Креативная платформа кофейного бренда: сезон как новый альбом, четыре напитка-трека и коллаборация с музыкальным лейблом.',f:'Стратегия · тизер 12 с',r:'Видение бренда, концепция, 3D, тизер',v:'auen'}
+];
+const sp=w=>[...w].map(c=>c===' '?' ':`<span class="ch">${c}</span>`).join('');
+const sc=document.getElementById('scene');
+sc.innerHTML=C.map((c,i)=>`<div class="chap" data-i="${i}" style="--bg:${c.bg}"><div class="light"></div>
+ <div class="w1 y" aria-hidden="true">${sp(c.w[0])}</div><div class="w2 y" aria-hidden="true">${sp(c.w[1])}</div>
+ <div class="phone"><video muted loop playsinline preload="${i<2?'metadata':'none'}" poster="media/poster-${c.v}.jpg" src="media/${c.v==='showreel'?'showreel':'loop-'+c.v}.mp4"></video></div>
+ ${c.intro?`<div class="intro-txt"><b>Фериде Зейтулаева</b><p>Веду идею от первой строчки сценария до ролика, который смотрят до конца. Бренд-фильмы, AI-анимация, кампании и сезонные запуски.</p></div><span class="hint">Листайте вниз ↓</span>`:
+ `<div class="info"><span class="no">0${i} / 0${C.length-1}</span><h2 class="y">${c.t}</h2><p>${c.log}</p><dl><dt>Формат</dt><dd>${c.f}</dd><dt>Роль</dt><dd>${c.r}</dd></dl><div class="btns"><button class="btn" data-play="${c.v}" data-title="${c.t}">▶ Смотреть</button>${c.link?`<a class="btn ghost" href="${c.link}">Кейс ↗</a>`:''}</div></div>`}
+</div>`).join('')+`<div class="side" id="side">${C.map(()=>'<i></i>').join('')}</div>`;
+
+const ST=[['Идея','Ищу инсайт и формулирую идею в одном предложении. Если её нельзя пересказать другу, её нет.','концепция и референсы'],['Сценарий','Хук за 3 секунды, история, финал с действием. Сценарий и раскадровка под формат.','сценарий и шот-лист'],['Мир','Герои, свет, палитра, локации. Библия проекта, чтобы кадры были узнаваемы.','библия и стиль-фреймы'],['Продакшн','AI-генерация, 3D или съёмка. Контроль качества каждого кадра и бюджета.','отобранные кадры'],['Пост','Монтаж в ритм, озвучка, музыка, титры. Версии под Reels, Stories и рекламу.','финальные ролики'],['Запуск','План публикаций, тексты, тесты креативов и разбор результата.','отчёт и выводы']];
+document.getElementById('track').innerHTML=ST.map((s,i)=>`<div class="step"><span class="n y">0${i+1}</span><h3 class="y">${s[0]}</h3><p>${s[1]}</p><small>Результат: ${s[2]}</small></div>`).join('');
+const SV=[['Бренд-фильмы','История компании, продукта или ремесла в 15–60 секундах'],['AI-анимация и сериалы','Персонажи, библия, серии с хуком и продолжением'],['Рекламные кампании','Большая идея, слоганы, адаптации под все каналы'],['Сезонные запуски','Коллаборации и новый повод говорить о бренде'],['Продакшн-менеджмент','Сроки, бюджет, команда, контроль качества']];
+document.getElementById('svc').innerHTML=SV.map(s=>`<li><b>${s[0]}</b><span>${s[1]}</span></li>`).join('');
+const TL=['Kling','Seedance','Google Flow','Nano Banana','FLUX','Higgsfield','ElevenLabs','Gemini','three.js','FFmpeg','Figma','CapCut'];
+document.getElementById('tools').innerHTML=[...TL,...TL].map(t=>`<span>${t}</span><i>✦</i>`).join('');
+
+const dlg=document.getElementById('pl'),plv=document.getElementById('plv');
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-play]');if(!b)return;document.getElementById('plt').textContent=b.dataset.title;plv.src='media/full-'+b.dataset.play+'.mp4';dlg.showModal();plv.play().catch(()=>{})});
+document.getElementById('plx').addEventListener('click',()=>dlg.close());
+dlg.addEventListener('close',()=>{plv.pause();plv.removeAttribute('src');plv.load()});
+
+const chaps=[...sc.querySelectorAll('.chap')],vids=chaps.map(c=>c.querySelector('video')),dots=[...document.querySelectorAll('#side i')];
+let cur=-1;
+const setActive=i=>{if(i===cur)return;cur=i;vids.forEach((v,k)=>{if(k===i){v.preload='auto';v.play().catch(()=>{})}else v.pause()});dots.forEach((d,k)=>d.classList.toggle('on',k===i))};
+
+const go=()=>{
+ const ok=window.gsap&&window.ScrollTrigger&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!ok){const io=new IntersectionObserver(es=>es.forEach(x=>{const v=x.target;x.isIntersecting?v.play().catch(()=>{}):v.pause()}),{threshold:.3});vids.forEach(v=>io.observe(v));return}
+ gsap.registerPlugin(ScrollTrigger);
+ document.documentElement.classList.add('anim');
+ if(window.Lenis){const l=new Lenis({lerp:.1});l.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>l.raf(t*1000));gsap.ticker.lagSmoothing(0);document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',ev=>{const t=document.querySelector(a.getAttribute('href'));if(t){ev.preventDefault();l.scrollTo(t)}}))}
+ const N=chaps.length;
+ chaps.forEach((c,i)=>{if(i)gsap.set(c,{autoAlpha:0})});
+ const tl=gsap.timeline({defaults:{ease:'power2.inOut'},scrollTrigger:{trigger:'#works',start:'top top',end:'+='+(N-1)*130+'%',scrub:.6,pin:'#scene',onUpdate:s=>setActive(Math.min(N-1,Math.round(s.progress*(N-1))))}});
+ for(let i=1;i<N;i++){
+  const a=chaps[i-1],b=chaps[i],at=i-1;
+  tl.to(a.querySelectorAll('.w1 .ch'),{yPercent:-110,opacity:0,stagger:.02,duration:.35},at)
+    .to(a.querySelectorAll('.w2 .ch'),{yPercent:110,opacity:0,stagger:.02,duration:.35},at)
+    .to(a.querySelector('.phone'),{y:-120,rotate:-6,scale:.85,opacity:0,duration:.45},at+.05)
+    .to(a.querySelectorAll('.info,.intro-txt,.hint'),{x:-60,opacity:0,duration:.3},at)
+    .set(b,{autoAlpha:1},at+.3)
+    .to(a,{autoAlpha:0,duration:.2},at+.45)
+    .from(b.querySelectorAll('.w1 .ch'),{yPercent:110,opacity:0,stagger:.025,duration:.4},at+.35)
+    .from(b.querySelectorAll('.w2 .ch'),{yPercent:-110,opacity:0,stagger:.025,duration:.4},at+.4)
+    .from(b.querySelector('.phone'),{y:220,rotate:8,scale:.8,opacity:0,duration:.5},at+.3)
+    .from(b.querySelectorAll('.info'),{x:-60,opacity:0,duration:.35},at+.55)
+    .to({},{duration:.25},at+.75);
+ }
+ gsap.from(chaps[0].querySelectorAll('.ch'),{yPercent:110,opacity:0,stagger:.03,duration:1,ease:'power4.out',delay:.1});
+ gsap.from(chaps[0].querySelector('.phone'),{y:160,rotate:6,opacity:0,duration:1.2,ease:'power3.out',delay:.2});
+ gsap.from(chaps[0].querySelectorAll('.intro-txt,.hint'),{y:30,opacity:0,duration:.9,delay:.6});
+ const mm=gsap.matchMedia();
+ mm.add('(min-width: 901px)',()=>{const tr=document.getElementById('track');gsap.to(tr,{x:()=>-(tr.scrollWidth-innerWidth+innerWidth*.1),ease:'none',scrollTrigger:{trigger:'#process',start:'top top',end:()=>'+='+tr.scrollWidth,scrub:true,pin:true,invalidateOnRefresh:true}})});
+ mm.add('(max-width: 900px)',()=>{gsap.from('.step',{y:60,opacity:0,stagger:.1,scrollTrigger:{trigger:'#track',start:'top 80%'}})});
+ gsap.from('.svc-list li',{y:40,opacity:0,stagger:.08,duration:.8,scrollTrigger:{trigger:'.svc-list',start:'top 80%'}});
+ gsap.from('.about .ph',{y:80,rotate:-3,opacity:0,duration:1.1,scrollTrigger:{trigger:'.about',start:'top 75%'}});
+ gsap.from('.contact h2',{yPercent:40,opacity:0,duration:1,scrollTrigger:{trigger:'.contact',start:'top 75%'}});
+ setActive(0);
+ addEventListener('load',()=>ScrollTrigger.refresh());
+};
+window.__go=go;
+}
+</script>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script>try{window.__go&&window.__go()}catch(err){console.error(err)}</script>
+
+</body>
+</html>
