@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>OMOIKIRI Kazakhstan — рекламная кампания</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+JP:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#121417;--ink2:#3B4048;--mut:#7A808A;--line:#E4E1DC;--bg:#FFFFFF;--paper:#F6F4F0;--red:#D7262E;--red2:#A8141B;--redSoft:#FBE9E9;--blue:#1E6FD9;--blueSoft:#E7F0FC;--gold:#B8913A;--ok:#1E8E5A}
+@page{size:A4;margin:16mm 14mm 16mm 14mm}
+@page:first{margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 9.8pt/1.45 Manrope,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1,h2,h3,h4{margin:0;line-height:1.15;letter-spacing:-.01em}
+p{margin:0 0 8px}
+.sec{break-before:page}
+.kicker{font-size:8pt;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.kicker:before{content:"";width:18px;height:2px;background:var(--red)}
+h2{font-size:22pt;font-weight:800;margin-bottom:6px}
+.lead{font-size:11pt;color:var(--ink2);max-width:150mm;margin-bottom:16px}
+h3{font-size:13pt;font-weight:800;margin:18px 0 8px;break-after:avoid}
+.tight td{padding:4px 8px}.tight th{padding:5px 8px}
+.newpage{break-before:page}
+h4{font-size:10.5pt;font-weight:800;margin:0 0 4px}
+.mut{color:var(--mut)}.small{font-size:8.6pt}.red{color:var(--red)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.card{background:var(--paper);border-radius:12px;padding:12px 14px;break-inside:avoid}
+.card.dark{background:var(--ink);color:#fff}.card.dark .mut{color:#A9AFB8}
+.card.red{background:var(--red);color:#fff}
+.card.line{background:#fff;border:1px solid var(--line)}
+.avoid{break-inside:avoid}
+table{width:100%;border-collapse:collapse;font-size:8.8pt;break-inside:auto}
+th{background:var(--ink);color:#fff;text-align:left;font-weight:700;padding:6px 8px;font-size:8.2pt}
+th:first-child{border-top-left-radius:8px}th:last-child{border-top-right-radius:8px}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr{break-inside:avoid}
+tr:nth-child(even) td{background:#FBFAF8}
+.tag{display:inline-block;font-size:7.6pt;font-weight:700;padding:2px 7px;border-radius:20px;background:var(--redSoft);color:var(--red2);margin:1px 2px 1px 0}
+.tag.b{background:var(--blueSoft);color:#14529F}.tag.g{background:#EEECE7;color:var(--ink2)}.tag.k{background:var(--ink);color:#fff}
+ul{margin:4px 0 8px;padding-left:16px}li{margin:2px 0}
+ul.check{list-style:none;padding-left:0}ul.check li{padding-left:20px;position:relative}ul.check li:before{content:"";position:absolute;left:0;top:3px;width:11px;height:11px;border:1.5px solid var(--red);border-radius:3px}
+.num{font-size:26pt;font-weight:800;line-height:1;color:var(--red)}
+.quote{border-left:3px solid var(--red);padding:6px 0 6px 12px;font-size:12pt;font-weight:700;margin:10px 0}
+.note{background:var(--blueSoft);border-radius:10px;padding:8px 12px;font-size:8.8pt;color:#14406F;break-inside:avoid;margin:8px 0}
+.note b{color:#0E3260}
+/* cover */
+.cover{height:297mm;width:210mm;background:#0E0F11;color:#fff;position:relative;overflow:hidden;padding:22mm 18mm}
+.cover .jp{position:absolute;right:-8mm;top:40mm;font-family:'Noto Serif JP',serif;font-size:120pt;color:rgba(255,255,255,.05);writing-mode:vertical-rl;line-height:1}
+.cover .logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3em;font-size:11pt}
+.cover h1{font-size:44pt;font-weight:800;margin-top:58mm;line-height:1.02}
+.cover h1 span{color:var(--red)}
+.cover .sub{font-size:13pt;color:#C9CDD3;margin-top:14px;max-width:130mm}
+.cover .meta{position:absolute;left:18mm;right:18mm;bottom:20mm;display:flex;justify-content:space-between;border-top:1px solid #2A2D33;padding-top:12px;font-size:9pt;color:#A9AFB8}
+.cover .ring{position:absolute;right:22mm;bottom:52mm;width:76mm;height:76mm;border-radius:50%;background:radial-gradient(circle at 40% 35%,#E8343C,#8E0F15 70%);box-shadow:0 0 120px rgba(215,38,46,.45)}
+/* toc */
+.toc{columns:2;column-gap:14mm;font-size:10pt}
+.toc div{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+.toc b{color:var(--red);width:22px}
+/* persona */
+.persona{display:grid;grid-template-columns:44px 1fr;gap:10px}
+.ava{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;font-size:13pt}
+.kv{display:grid;grid-template-columns:78px 1fr;gap:2px 8px;font-size:8.7pt;margin-top:6px}.kv span:nth-child(odd){color:var(--mut);font-weight:600}
+/* storyboard */
+.reel{break-before:page}
+.reelhead{display:grid;grid-template-columns:1fr 150px;gap:14px;align-items:start;margin-bottom:10px}
+.phone{width:150px;height:266px;border-radius:22px;background:#0E0F11;padding:7px;break-inside:avoid}
+.screen{width:100%;height:100%;border-radius:16px;position:relative;overflow:hidden;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:14px 10px}
+.screen .top{font-size:6.5pt;font-weight:800;letter-spacing:.2em;text-align:center;opacity:.85}
+.screen .hook{font-size:13pt;font-weight:800;line-height:1.05;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.screen .cta{font-size:7pt;font-weight:700;background:var(--red);border-radius:20px;padding:4px 8px;text-align:center}
+.meta3{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}
+.sb td:first-child{font-weight:800;color:var(--red);white-space:nowrap}
+.sb td:nth-child(2){white-space:nowrap;color:var(--mut);font-weight:600}
+/* angles */
+.angle{text-align:center;font-size:8.4pt}
+.angle svg{width:100%;height:72px;display:block;margin-bottom:4px}
+.angle b{display:block;font-size:9pt}
+/* calendar */
+.cal{display:grid;grid-template-columns:52px repeat(7,1fr);gap:3px;font-size:7.6pt}
+.cal .h{font-weight:800;text-align:center;color:var(--mut);padding:3px 0}
+.cal .w{font-weight:800;display:flex;align-items:center;color:var(--ink2)}
+.cal .c{border-radius:6px;padding:5px 5px;min-height:46px;line-height:1.25;font-weight:600}
+.r1{background:#FBE1E2;color:#8E1016}.r2{background:#E1ECFB;color:#123E78}.r3{background:#EFE6D2;color:#6B5214}.r4{background:#E3E8E5;color:#2F4A3C}.r5{background:#ECE7F5;color:#3E2D6B}.r6{background:#121417;color:#fff}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:8pt;margin:8px 0}
+.legend span{display:flex;align-items:center;gap:5px}.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+/* bars */
+.bar{display:grid;grid-template-columns:140px 1fr 44px;gap:8px;align-items:center;font-size:8.8pt;margin:5px 0}
+.bar .t{height:14px;background:#F0EEEA;border-radius:4px;overflow:hidden}
+.bar .f{height:100%;background:var(--red);border-radius:0 4px 4px 0}
+.bar .v{font-weight:800;text-align:right}
+/* gantt */
+.gantt{display:grid;grid-template-columns:150px repeat(12,1fr);gap:2px;font-size:7.8pt;align-items:center}
+.gantt .h{text-align:center;color:var(--mut);font-weight:700}
+.gantt .l{font-weight:600;padding:1px 0}
+.gantt .g{height:9px;border-radius:3px}
+/* mockups */
+.post{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;break-inside:avoid;font-size:8pt}
+.post .ph{padding:6px 8px;display:flex;align-items:center;gap:6px;font-weight:700}
+.post .ph i{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--red);display:inline-block}
+.post .img{aspect-ratio:4/3;display:flex;flex-direction:column;justify-content:center;padding:14px;color:#fff;position:relative}
+.post .img h5{margin:0;font-size:13pt;line-height:1.05;font-weight:800}
+.post .img small{opacity:.85;font-size:7.5pt;margin-top:6px;display:block}
+.post .txt{padding:7px 9px}
+.post .btn{margin:0 9px 9px;background:var(--blue);color:#fff;border-radius:6px;text-align:center;padding:5px;font-weight:700}
+.slides{display:flex;gap:6px}
+.slide{flex:1;aspect-ratio:4/5;border-radius:8px;padding:8px;color:#fff;font-size:7pt;display:flex;flex-direction:column;justify-content:space-between;font-weight:600}
+.slide b{font-size:9pt;line-height:1.1}
+/* crm */
+.pipe{display:flex;gap:4px}
+.pipe div{flex:1;background:var(--ink);color:#fff;padding:8px 6px 8px 12px;font-size:7.8pt;font-weight:700;clip-path:polygon(0 0,88% 0,100% 50%,88% 100%,0 100%,10% 50%);min-height:52px;display:flex;flex-direction:column;justify-content:center}
+.pipe div:first-child{clip-path:polygon(0 0,88% 0,100% 50%,88% 100%,0 100%)}
+.pipe small{font-weight:500;opacity:.7;font-size:6.8pt}
+.foot{margin-top:14px;font-size:8pt;color:var(--mut);border-top:1px solid var(--line);padding-top:8px}
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="cover">
+  <div class="jp">思い切り</div>
+  <div class="logo"><svg width="34" height="26" viewBox="0 0 34 26"><rect x="1" y="1" width="32" height="24" rx="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 6c3 4 4.5 6.5 4.5 9a4.5 4.5 0 0 1-9 0C7.5 12.5 9 10 12 6z" fill="#1E6FD9"/><path d="M22 6c3 4 4.5 6.5 4.5 9a4.5 4.5 0 0 1-9 0c0-2.5 1.5-5 4.5-9z" fill="#D7262E"/></svg>OMOIKIRI · KAZAKHSTAN</div>
+  <h1>Кухня,<br>где всё работает<br><span>от души.</span></h1>
+  <div class="sub">Комплексная рекламная кампания на 3 месяца: стратегия, креативы, раскадровки роликов, ТЗ для SMM, контент-план, таргет, CRM и бюджет.</div>
+  <div class="ring"></div>
+  <div class="meta"><span>Тестовое задание · позиция «Помощник маркетолога»</span><span>Декабрь 2026</span></div>
+</section>
+
+<!-- ============ TOC + SUMMARY ============ -->
+<section>
+  <div class="kicker">Содержание</div>
+  <h2>Что внутри</h2>
+  <div class="toc" style="margin:12px 0 22px">
+    <div><b>01</b>Кампания на одной странице</div>
+    <div><b>02</b>Аудит бренда и аккаунта</div>
+    <div><b>03</b>Конкуренты и позиционирование</div>
+    <div><b>04</b>Целевая аудитория: 4 портрета</div>
+    <div><b>05</b>Большая идея и слоганы</div>
+    <div><b>06</b>Воронка продаж</div>
+    <div><b>07</b>Рубрики и контент-микс</div>
+    <div><b>08</b>Раскадровки 6 роликов</div>
+    <div><b>09</b>Гид по съёмке для SMM</div>
+    <div><b>10</b>Карусели и Stories</div>
+    <div><b>11</b>Контент-план на месяц</div>
+    <div><b>12</b>Таргетированная реклама</div>
+    <div><b>13</b>Блогеры и партнёрка для дизайнеров</div>
+    <div><b>14</b>CRM-система</div>
+    <div><b>15</b>Задачи и контроль SMM</div>
+    <div><b>16</b>Бюджет, KPI и план на 90 дней</div>
+  </div>
+
+  <div class="kicker">01 · Кампания на одной странице</div>
+  <h2>Коротко о главном</h2>
+  <div class="grid2" style="margin-top:10px">
+    <div class="card dark"><h4>Задача</h4><p class="mut" style="margin:0">Увеличить количество заявок в WhatsApp, сделать измельчитель Nagare хитом продаж и запустить поток клиентов через дизайнеров интерьера.</p></div>
+    <div class="card red"><h4>Большая идея</h4><p style="margin:0">«OMOIKIRI — от души». Японская философия: красиво, тихо, чисто и надолго. Показываем не железо, а <b>ощущение идеального порядка на кухне</b>.</p></div>
+  </div>
+  <div class="grid4" style="margin-top:10px">
+    <div class="card"><div class="num">4</div><div class="small mut">сегмента аудитории с отдельными сообщениями</div></div>
+    <div class="card"><div class="num">6</div><div class="small mut">готовых раскадровок Reels с ракурсами и таймингом</div></div>
+    <div class="card"><div class="num">5</div><div class="small mut">каналов: Instagram, TikTok, Kaspi, 2ГИС, поиск</div></div>
+    <div class="card"><div class="num">90</div><div class="small mut">дней — план от теста до масштабирования</div></div>
+  </div>
+  <h3>Три кита кампании</h3>
+  <div class="grid3">
+    <div class="card line"><span class="tag">Продукт-герой</span><h4 style="margin-top:6px">Измельчитель как «вау»</h4><p class="small mut" style="margin:0">Мало кто знает, зачем он нужен. Обучающие и «вау»-ролики дают охват и продажи с высоким чеком.</p></div>
+    <div class="card line"><span class="tag b">Живые люди</span><h4 style="margin-top:6px">Реальные кухни и эмоции</h4><p class="small mut" style="margin:0">Сейчас в профиле в основном предметка. Добавляем людей, руки, воду, отзывы клиентов — это доверие.</p></div>
+    <div class="card line"><span class="tag g">Система</span><h4 style="margin-top:6px">CRM и контроль</h4><p class="small mut" style="margin:0">Каждая заявка с источником. Бюджет идёт только в то, что реально приносит продажи.</p></div>
+  </div>
+</section>
+
+<!-- ============ AUDIT ============ -->
+<section class="sec">
+  <div class="kicker">02 · Аудит</div>
+  <h2>Бренд и аккаунт сегодня</h2>
+  <p class="lead">Профиль @omoikiri.kz: ~29,7 тыс. подписчиков, ~447 публикаций. Официальный представитель OMOIKIRI в Казахстане, доставка по всей стране, скидки до −30%, связь через WhatsApp.</p>
+  <h3>SWOT-анализ</h3>
+  <div class="grid2">
+    <div class="card" style="border-top:4px solid var(--ok)"><h4>S · Сильные стороны</h4><ul class="small"><li>Японская философия дизайна, премиальный образ</li><li>Официальный представитель: оригинал и гарантия</li><li>Дизайн отмечен наградой Red Dot (по материалам бренда)</li><li>Бренду 15 лет — опыт и надёжность</li><li>Широкая линейка: мойки, смесители, измельчители, цветные покрытия</li></ul></div>
+    <div class="card" style="border-top:4px solid var(--red)"><h4>W · Слабые стороны</h4><ul class="small"><li>В ленте мало людей и эмоций — в основном предметные фото</li><li>Мало реальных кухонь клиентов и отзывов в видео</li><li>Нет контента на казахском языке</li><li>Измельчитель не объяснён «простым языком»</li></ul></div>
+    <div class="card" style="border-top:4px solid var(--blue)"><h4>O · Возможности</h4><ul class="small"><li>Бум ремонтов в новостройках Алматы и Астаны</li><li>Тренд на цветную сантехнику и минимализм</li><li>Kaspi.kz как главная площадка покупок в Казахстане</li><li>Дизайнеры интерьера как канал продаж с высоким чеком</li><li>Казахоязычная аудитория — слабая конкуренция в нише</li></ul></div>
+    <div class="card" style="border-top:4px solid var(--gold)"><h4>T · Угрозы</h4><ul class="small"><li>Дешёвые аналоги и подделки на маркетплейсах</li><li>Европейские бренды с большим рекламным бюджетом</li><li>Сезонность ремонтов и рост цен</li><li>«Измельчитель — это сложно и засоряет трубы» — миф</li></ul></div>
+  </div>
+  <h3>Что делаем с профилем в первую неделю</h3>
+  <table>
+    <tr><th style="width:26%">Элемент</th><th style="width:37%">Сейчас</th><th>Предлагаю</th></tr>
+    <tr><td><b>Шапка профиля</b></td><td>Список фактов</td><td>Оффер + выгода + действие: «Японская сантехника для кухни · Официально в KZ · Подбор за 5 минут в WhatsApp 👇»</td></tr>
+    <tr><td><b>Актуальные</b></td><td>Измельчи…, Адрес, Каталог, Клиенты, Про нас</td><td>Добавить: «Как выбрать», «Отзывы видео», «Доставка и гарантия», «Цвета», «Қазақша»</td></tr>
+    <tr><td><b>Закреплённые посты</b></td><td>Отзывы, тренд, новинка</td><td>1) Видео «измельчитель за 15 секунд» 2) Отзыв клиента 3) Акция месяца</td></tr>
+    <tr><td><b>Сетка</b></td><td>Тёмная, премиальная, предметка</td><td>Сохраняем стиль, чередуем: продукт → человек → кухня клиента</td></tr>
+    <tr><td><b>Ответ в WhatsApp</b></td><td>—</td><td>Шаблон приветствия + 3 вопроса для подбора + ответ ≤ 5 минут в рабочее время</td></tr>
+  </table>
+</section>
+
+<!-- ============ COMPETITORS ============ -->
+<section class="sec">
+  <div class="kicker">03 · Конкуренты</div>
+  <h2>Где мы на рынке</h2>
+  <p class="lead">Позиционирование: <b>«Японский дизайн и качество — без переплаты за европейский бренд»</b>. Выше бюджетных аналогов по дизайну и гарантии, доступнее европейского премиума.</p>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr;align-items:start">
+    <div class="card line avoid">
+      <h4>Карта позиционирования <span class="mut small">(экспертная оценка)</span></h4>
+      <svg viewBox="0 0 320 250" width="100%" style="display:block;margin-top:6px">
+        <line x1="40" y1="215" x2="305" y2="215" stroke="#C9C5BE"/><line x1="40" y1="15" x2="40" y2="215" stroke="#C9C5BE"/>
+        <line x1="172" y1="15" x2="172" y2="215" stroke="#EEEBE6" stroke-dasharray="3 3"/><line x1="40" y1="115" x2="305" y2="115" stroke="#EEEBE6" stroke-dasharray="3 3"/>
+        <text x="172" y="238" font-size="9" text-anchor="middle" fill="#7A808A" font-weight="700">ЦЕНА →</text>
+        <text x="14" y="115" font-size="9" fill="#7A808A" font-weight="700" transform="rotate(-90 14 115)" text-anchor="middle">ДИЗАЙН И ВЫБОР ЦВЕТОВ →</text>
+        <g font-size="9" font-weight="700" fill="#3B4048">
+          <circle cx="80" cy="185" r="8" fill="#B9BDC4" stroke="#fff" stroke-width="2"/><text x="92" y="188">Безымянные аналоги</text>
+          <circle cx="250" cy="70" r="8" fill="#3B4048" stroke="#fff" stroke-width="2"/><text x="186" y="52">Европейский премиум</text>
+          <circle cx="232" cy="125" r="8" fill="#7A808A" stroke="#fff" stroke-width="2"/><text x="244" y="128">Масс-бренды</text>
+          <circle cx="160" cy="48" r="11" fill="#D7262E" stroke="#fff" stroke-width="2"/><text x="104" y="30" fill="#D7262E" font-size="10" font-weight="800">OMOIKIRI</text>
+        </g>
+        <text x="50" y="30" font-size="8" fill="#B0ACA5">Зона «лучшее соотношение»</text>
+      </svg>
+      <p class="small mut" style="margin:4px 0 0">Точное положение уточняется после мониторинга цен у конкурентов в Казахстане.</p>
+    </div>
+    <div>
+      <table>
+        <tr><th>Критерий</th><th>OMOIKIRI</th><th>Европ. премиум</th><th>Аналоги</th></tr>
+        <tr><td>Дизайн и цвета</td><td>●●●</td><td>●●●</td><td>●</td></tr>
+        <tr><td>Цена</td><td>●●</td><td>●</td><td>●●●</td></tr>
+        <tr><td>Гарантия / оригинал</td><td>●●●</td><td>●●●</td><td>●</td></tr>
+        <tr><td>Измельчители</td><td>●●●</td><td>●●</td><td>●</td></tr>
+        <tr><td>Видео-контент</td><td>●●</td><td>●●●</td><td>●</td></tr>
+        <tr><td>Контент на казахском</td><td class="red"><b>шанс</b></td><td>●</td><td>●</td></tr>
+      </table>
+      <div class="note" style="margin-top:10px"><b>Вывод:</b> нам не нужно бороться ценой. Выигрываем дизайном, официальной гарантией и понятным объяснением продукта — особенно измельчителя.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AUDIENCE ============ -->
+<section class="sec">
+  <div class="kicker">04 · Целевая аудитория</div>
+  <h2>4 портрета клиента</h2>
+  <p class="lead">Для каждого сегмента — свой триггер, свой формат и свой оффер. Одна реклама «для всех» работает хуже.</p>
+  <div class="grid2">
+    <div class="card"><div class="persona"><div class="ava" style="background:var(--red)">А</div><div><h4>Айгерим, 32 — «Ремонт в новостройке»</h4><span class="tag">ядро продаж</span></div></div>
+      <div class="kv"><span>Кто</span><span>Семья с ребёнком, Алматы/Астана, ремонт под ключ</span><span>Боль</span><span>Боится купить подделку, хочет красиво и на годы</span><span>Триггер</span><span>Отзывы, гарантия, «как у нас на кухне»</span><span>Формат</span><span>Отзывы-видео, «до/после», карусели «как выбрать»</span><span>Оффер</span><span>Комплект «мойка + смеситель» со скидкой</span></div></div>
+    <div class="card"><div class="persona"><div class="ava" style="background:var(--ink)">Д</div><div><h4>Дана, 40 — «Эстет»</h4><span class="tag k">высокий чек</span></div></div>
+      <div class="kv"><span>Кто</span><span>Доход выше среднего, следит за трендами интерьера</span><span>Боль</span><span>Стандартная сантехника «портит» дизайн кухни</span><span>Триггер</span><span>Цвет, фактура, награды, «как в журнале»</span><span>Формат</span><span>ASMR, макросъёмка, подборки цветов</span><span>Оффер</span><span>Подбор цвета под фасады, доставка бесплатно</span></div></div>
+    <div class="card"><div class="persona"><div class="ava" style="background:var(--blue)">Г</div><div><h4>Гульнара, 48 — «Хозяйка-практик»</h4><span class="tag b">измельчитель</span></div></div>
+      <div class="kv"><span>Кто</span><span>Много готовит, большая семья, часто гости</span><span>Боль</span><span>Запах мусора, мухи, засоры, вынос пакетов</span><span>Триггер</span><span>«Посмотрите, как это просто», демонстрация</span><span>Формат</span><span>Демо-ролики, ответы на вопросы, на казахском</span><span>Оффер</span><span>Установка измельчителя под ключ</span></div></div>
+    <div class="card"><div class="persona"><div class="ava" style="background:var(--gold)">Е</div><div><h4>Ерлан, 35 — «Дизайнер интерьера»</h4><span class="tag g">B2B</span></div></div>
+      <div class="kv"><span>Кто</span><span>Дизайнер или кухонный салон, 5–15 проектов в год</span><span>Боль</span><span>Нужен надёжный поставщик, сроки, 3D-модели</span><span>Триггер</span><span>Выгода, сервис, статус «партнёр бренда»</span><span>Формат</span><span>Личная рассылка, встречи в шоуруме, кейсы</span><span>Оффер</span><span>Партнёрский % + образцы + 3D-модели</span></div></div>
+  </div>
+  <h3>Карта болей → ответ бренда</h3>
+  <table>
+    <tr><th style="width:34%">Что думает клиент</th><th>Что показываем в контенте</th><th style="width:20%">Формат</th></tr>
+    <tr><td>«Вдруг подделка?»</td><td>Сертификаты, статус официального представителя, «как отличить оригинал»</td><td>Карусель, Stories</td></tr>
+    <tr><td>«Измельчитель засорит трубы»</td><td>Демонстрация + эксперт объясняет, что можно и нельзя</td><td>Reels, Q&amp;A</td></tr>
+    <tr><td>«Это дорого»</td><td>Расчёт «на сколько лет хватит», рассрочка (если есть), комплект выгоднее</td><td>Карусель, таргет</td></tr>
+    <tr><td>«Не подойдёт к моей кухне»</td><td>Цвета на реальных фасадах, бесплатный подбор по фото кухни</td><td>Reels, WhatsApp</td></tr>
+    <tr><td>«Долго ждать доставку»</td><td>Отгрузки со склада, карта доставки по Казахстану</td><td>Stories</td></tr>
+  </table>
+</section>
+
+<!-- ============ BIG IDEA ============ -->
+<section class="sec">
+  <div class="kicker">05 · Большая идея</div>
+  <h2>«OMOIKIRI — от души»</h2>
+  <p class="lead">思い切り (омоикири) по-японски — «от души, в полную силу». Бренд делает вещи так, чтобы кухня работала идеально: красиво, тихо, чисто. Мы продаём не «мойку», а <b>чувство порядка и удовольствия от своей кухни</b>.</p>
+  <div class="quote">Кухня, где всё работает от души.</div>
+  <h3>Слоганы под сегменты</h3>
+  <div class="grid2">
+    <div class="card line"><span class="tag">Ремонт</span><h4 style="margin-top:6px">«Один раз и на годы. Оригинал с гарантией»</h4></div>
+    <div class="card line"><span class="tag k">Эстеты</span><h4 style="margin-top:6px">«Смеситель, который хочется трогать»</h4></div>
+    <div class="card line"><span class="tag b">Измельчитель</span><h4 style="margin-top:6px">«Мусорное ведро? Не слышали»</h4></div>
+    <div class="card line"><span class="tag g">Дизайнеры</span><h4 style="margin-top:6px">«Сантехника, которую не стыдно поставить в проект»</h4></div>
+    <div class="card line"><span class="tag">Қазақша</span><h4 style="margin-top:6px">«Ас үйіңізге жапондық тәртіп»</h4><span class="small mut">«Японский порядок на вашей кухне» — текст согласовать с носителем языка</span></div>
+    <div class="card line"><span class="tag">Акции</span><h4 style="margin-top:6px">«Обнови кухню от души — до −30%»</h4></div>
+  </div>
+  <h3>Визуальный код кампании</h3>
+  <div class="grid4">
+    <div class="card" style="background:#0E0F11;color:#fff;min-height:70px"><b>#0E0F11</b><div class="small" style="opacity:.7">Фон, премиум</div></div>
+    <div class="card" style="background:#D7262E;color:#fff"><b>#D7262E</b><div class="small" style="opacity:.8">Акцент, CTA</div></div>
+    <div class="card" style="background:#1E6FD9;color:#fff"><b>#1E6FD9</b><div class="small" style="opacity:.8">Вода, свежесть</div></div>
+    <div class="card" style="background:#F6F4F0"><b>#F6F4F0</b><div class="small mut">Светлые кухни</div></div>
+  </div>
+  <div class="grid3" style="margin-top:10px">
+    <div class="card"><h4>Настроение</h4><p class="small mut" style="margin:0">Японский минимализм, тишина, вода, пар, мягкий утренний свет, медленные движения.</p></div>
+    <div class="card"><h4>Люди в кадре</h4><p class="small mut" style="margin:0">Реальные хозяйки, семьи, руки крупным планом. Естественные эмоции, не стоковые позы.</p></div>
+    <div class="card"><h4>Текст на видео</h4><p class="small mut" style="margin:0">1 мысль — 1 экран. Крупный шрифт, белый с тенью, ключевое слово красным.</p></div>
+  </div>
+</section>
+
+<!-- ============ FUNNEL ============ -->
+<section class="sec">
+  <div class="kicker">06 · Воронка</div>
+  <h2>Путь клиента: от «увидел» до «рекомендует»</h2>
+  <p class="lead">Каждый этап — своя задача, свой контент и своя метрика. Так видно, где теряем людей.</p>
+  <div class="avoid">
+  <svg viewBox="0 0 600 300" width="100%" style="display:block">
+    <g font-family="Manrope" font-weight="800" fill="#fff" text-anchor="middle">
+      <path d="M20 10 H580 L540 65 H60 Z" fill="#121417"/><text x="300" y="36" font-size="15">ОХВАТ</text><text x="300" y="54" font-size="9" font-weight="600" fill="#C9CDD3">узнали о бренде</text>
+      <path d="M62 70 H538 L498 125 H102 Z" fill="#3B2427"/><text x="300" y="96" font-size="15">ИНТЕРЕС</text><text x="300" y="114" font-size="9" font-weight="600" fill="#E5C9CA">смотрят, сохраняют, подписываются</text>
+      <path d="M104 130 H496 L456 185 H144 Z" fill="#8E1016"/><text x="300" y="156" font-size="15">ЗАЯВКА</text><text x="300" y="174" font-size="9" font-weight="600" fill="#F3C9CB">пишут в WhatsApp / Direct</text>
+      <path d="M146 190 H454 L414 245 H186 Z" fill="#D7262E"/><text x="300" y="216" font-size="15">ПОКУПКА</text><text x="300" y="234" font-size="9" font-weight="600" fill="#FFE1E2">оплата и доставка</text>
+      <path d="M188 250 H412 L392 292 H208 Z" fill="#1E6FD9"/><text x="300" y="276" font-size="13">ЛОЯЛЬНОСТЬ</text>
+    </g>
+  </svg>
+  </div>
+  <table style="margin-top:10px">
+    <tr><th style="width:15%">Этап</th><th>Контент и инструменты</th><th style="width:22%">Метрика</th></tr>
+    <tr><td><b>Охват</b></td><td>Вирусные Reels (измельчитель, ASMR, тренды), TikTok, блогеры, таргет на холодную аудиторию</td><td>Охват, CPM, досмотры 3 сек</td></tr>
+    <tr><td><b>Интерес</b></td><td>Карусели «как выбрать», обзоры, Stories с опросами, актуальные</td><td>Сохранения, переходы в профиль, подписки</td></tr>
+    <tr><td><b>Заявка</b></td><td>Ретаргетинг на посмотревших 50%+ видео, оффер с дедлайном, кнопка WhatsApp, Kaspi</td><td>Заявки, цена заявки (CPL)</td></tr>
+    <tr><td><b>Покупка</b></td><td>Быстрый ответ ≤ 5 мин, подбор по фото кухни, комплект со скидкой, напоминания из CRM</td><td>Конверсия заявка → продажа, средний чек</td></tr>
+    <tr><td><b>Лояльность</b></td><td>Просьба об отзыве и фото кухни, бонус за друга, поздравления, уход за мойкой</td><td>Отзывы, повторные продажи, рекомендации</td></tr>
+  </table>
+</section>
+
+<!-- ============ RUBRICS ============ -->
+<section class="sec">
+  <div class="kicker">07 · Рубрики</div>
+  <h2>Контент-микс: что и сколько публикуем</h2>
+  <p class="lead">Баланс между продажей и пользой: продающие посты — не больше трети, остальное — польза, эмоции и доверие.</p>
+  <div class="card line avoid">
+    <h4 style="margin-bottom:8px">Доля рубрик в ленте, % публикаций в месяц</h4>
+    <div class="bar"><span>🎬 Вау-демо продукта</span><div class="t"><div class="f" style="width:100%"></div></div><span class="v">25%</span></div>
+    <div class="bar"><span>📚 Польза: как выбрать</span><div class="t"><div class="f" style="width:80%"></div></div><span class="v">20%</span></div>
+    <div class="bar"><span>💬 Отзывы и кухни клиентов</span><div class="t"><div class="f" style="width:80%"></div></div><span class="v">20%</span></div>
+    <div class="bar"><span>✨ Эстетика и ASMR</span><div class="t"><div class="f" style="width:60%"></div></div><span class="v">15%</span></div>
+    <div class="bar"><span>🏷 Акции и офферы</span><div class="t"><div class="f" style="width:40%"></div></div><span class="v">10%</span></div>
+    <div class="bar"><span>🎌 Бренд и Япония</span><div class="t"><div class="f" style="width:40%"></div></div><span class="v">10%</span></div>
+  </div>
+  <h3>Рубрикатор</h3>
+  <table>
+    <tr><th style="width:24%">Рубрика</th><th>Идеи публикаций</th><th style="width:18%">Формат</th></tr>
+    <tr><td><span class="tag">Вау-демо</span></td><td>Измельчитель «съедает» арбузные корки; смеситель с выдвижной лейкой моет огромную кастрюлю; тест мойки на царапины ключами</td><td>Reels, TikTok</td></tr>
+    <tr><td><span class="tag b">Польза</span></td><td>Гранит или сталь; как подобрать смеситель по высоте; 5 ошибок при выборе мойки; как ухаживать за цветной мойкой</td><td>Карусели, Reels</td></tr>
+    <tr><td><span class="tag g">Клиенты</span></td><td>«Кухня недели»; видео-отзывы; «зачем я купила измельчитель»; кухни дизайнеров-партнёров</td><td>Reels, Stories</td></tr>
+    <tr><td><span class="tag k">Эстетика</span></td><td>ASMR воды; макро фактуры гранита; «утро на японской кухне»; подбор цвета к фасадам</td><td>Reels, фото</td></tr>
+    <tr><td><span class="tag">Акции</span></td><td>Комплект месяца; «угадай цену»; розыгрыш среди отметивших кухню; сезонные (Новый год, Наурыз)</td><td>Посты, Stories, таргет</td></tr>
+    <tr><td><span class="tag b">Бренд</span></td><td>Что значит «омоикири»; японские правила порядка на кухне; 15 лет бренда; Red Dot</td><td>Карусели, Reels</td></tr>
+  </table>
+</section>
+
+<!-- ============ REELS ============ -->
+<section class="reel">
+  <div class="kicker">08 · Раскадровки</div>
+  <h2>Reels №1 · «Мусорное ведро? Не слышали»</h2>
+  <div class="reelhead">
+    <div>
+      <div class="meta3"><span class="tag">Цель: охват + заявки</span><span class="tag b">Сегмент: хозяйки, ремонт</span><span class="tag g">15 сек · 9:16</span><span class="tag k">Продукт: измельчитель Nagare</span></div>
+      <p><b>Почему сработает:</b> узнаваемая бытовая боль в первую секунду + «магия» исчезновения отходов. Такие ролики досматривают и пересылают («смотри, тебе надо»).</p>
+      <p class="small mut"><b>Музыка:</b> трендовый бит с резким «дропом» на 3-й секунде. <b>Звук:</b> реальный звук измельчителя оставить — он вызывает интерес.</p>
+    </div>
+    <div class="phone"><div class="screen" style="background:linear-gradient(180deg,#3a2a1e,#0e0f11)"><div class="top">OMOIKIRI</div><div class="hook">Сколько раз в неделю вы выносите <span style="color:#ff5a60">мусор?</span></div><div class="cta">Пишите «ХОЧУ» 👇</div></div></div>
+  </div>
+  <table class="sb">
+    <tr><th>Кадр</th><th>Время</th><th>Что в кадре</th><th>План и ракурс</th><th>Камера</th><th>Текст на экране</th></tr>
+    <tr><td>1</td><td>0–1,5 с</td><td>Переполненный пакет с очистками, хозяйка морщится и отворачивается</td><td>Средний, уровень глаз</td><td>Статика</td><td>«Знакомо? 🤢»</td></tr>
+    <tr><td>2</td><td>1,5–3 с</td><td>Хозяйка выносит пакет, капает на пол</td><td>Низкий ракурс от пола</td><td>Ручная, лёгкая тряска</td><td>«Каждый. Божий. День.»</td></tr>
+    <tr><td>3</td><td>3–4 с</td><td>Щелчок пальцами — переход</td><td>Крупный, рука</td><td>Быстрый зум-переход</td><td>—</td></tr>
+    <tr><td>4</td><td>4–8 с</td><td>Корки, очистки, косточки летят в мойку</td><td>Сверху 90° над мойкой</td><td>Статика, slow-mo 120 fps</td><td>«А можно так 👇»</td></tr>
+    <tr><td>5</td><td>8–11 с</td><td>Включение, вода, 3 секунды — мойка чистая</td><td>45° сверху, крупный</td><td>Медленный наезд</td><td>«3 секунды. Ни запаха. Ни пакетов.»</td></tr>
+    <tr><td>6</td><td>11–13 с</td><td>Хозяйка улыбается, вытирает руки, пьёт чай</td><td>Средний, уровень глаз</td><td>Плавный проезд (гимбал)</td><td>—</td></tr>
+    <tr><td>7</td><td>13–15 с</td><td>Измельчитель Nagare под мойкой, логотип</td><td>Низкий ракурс «герой»</td><td>Статика + свет сбоку</td><td>«Nagare от OMOIKIRI · Подбор в WhatsApp»</td></tr>
+  </table>
+  <div class="note"><b>Подпись:</b> «Сколько раз в неделю вы выносите мусор? 😅 С измельчителем Nagare — забудете, где стоит ведро. Напишите «ХОЧУ» в директ — подберём модель под вашу мойку и расскажем про установку 👇»</div>
+
+  <h2 class="newpage">Reels №2 · «Не покупайте измельчитель, пока не посмотрите»</h2>
+  <div class="meta3"><span class="tag">Цель: доверие, сохранения</span><span class="tag b">Сегмент: сомневающиеся</span><span class="tag g">25–30 сек · говорящая голова</span></div>
+  <p><b>Почему сработает:</b> запретный хук вызывает любопытство, а честный разбор «что нельзя» снимает главный страх — засоры. Ролики-«инструкции» сохраняют, а сохранения поднимают охват.</p>
+  <table class="sb">
+    <tr><th>Кадр</th><th>Время</th><th>Что в кадре</th><th>План и ракурс</th><th>Текст на экране</th></tr>
+    <tr><td>1</td><td>0–2 с</td><td>Эксперт резко поворачивается к камере, поднимает ладонь «стоп»</td><td>Крупный, уровень глаз</td><td>«СТОП ✋ Не покупайте измельчитель, пока не посмотрите это»</td></tr>
+    <tr><td>2</td><td>2–8 с</td><td>«Он не засоряет трубы, если знать 4 правила»</td><td>Средний</td><td>«4 правила»</td></tr>
+    <tr><td>3–6</td><td>8–24 с</td><td>Каждое правило: вставка-демонстрация (жир, крупные кости, волокна, холодная вода)</td><td>Сверху 90° вставки, перебивки на эксперта</td><td>«❌ Жир» «❌ Крупные кости» «✅ Холодная вода»</td></tr>
+    <tr><td>7</td><td>24–30 с</td><td>Эксперт с измельчителем в руках</td><td>Средний, лёгкий наезд</td><td>«Сохрани 📌 · Остались вопросы — в директ»</td></tr>
+  </table>
+  <div class="note"><b>Важно:</b> список правил согласовать с инструкцией производителя — в ролике только проверенная информация.</div>
+  <h2 style="margin-top:22px">Reels №5 · Отзыв «Я год думала, брать или нет»</h2>
+  <div class="meta3"><span class="tag">Цель: доверие, заявки</span><span class="tag b">Сегмент: ремонт, хозяйки</span><span class="tag g">20–30 сек · снято на телефон</span></div>
+  <p><b>Механика:</b> настоящая клиентка у своей кухни, живое видео без студийного света. Вопросы для интервью: 1) Почему сомневались? 2) Что изменилось за месяц? 3) Что скажете тем, кто думает? Монтаж: лучшие 3 фразы + вставки её кухни. За съёмку — подарок (средство для ухода за мойкой или скидка на следующую покупку).</p>
+
+</section>
+
+<section class="reel">
+  <h2>Reels №3 · ASMR «Японская тишина»</h2>
+  <div class="reelhead">
+    <div>
+      <div class="meta3"><span class="tag">Цель: имидж, охват</span><span class="tag k">Сегмент: эстеты</span><span class="tag g">12 сек · без слов</span></div>
+      <p><b>Почему сработает:</b> ASMR-видео смотрят по кругу — растёт время просмотра, алгоритм показывает ролик шире. Продаёт «ощущение» премиума без единого слова.</p>
+      <p class="small mut"><b>Звук:</b> только живые звуки — капля, струя, щелчок рычага, стук по граниту. Тихая японская мелодия (кото) на фоне. Записывать звук отдельно на петличку рядом с мойкой.</p>
+    </div>
+    <div class="phone"><div class="screen" style="background:radial-gradient(circle at 50% 40%,#2c3440,#0e0f11 75%)"><div class="top">OMOIKIRI</div><div class="hook" style="font-size:11pt;font-weight:600">Звук, который<br>хочется слушать 🎧</div><div class="cta" style="background:transparent;border:1px solid #fff">Со звуком</div></div></div>
+  </div>
+  <table class="sb">
+    <tr><th>Кадр</th><th>Время</th><th>Что в кадре</th><th>План и ракурс</th><th>Свет / камера</th></tr>
+    <tr><td>1</td><td>0–2 с</td><td>Капля стекает по матовому смесителю</td><td>Макро, сбоку</td><td>Контровой свет сзади — капля «горит»</td></tr>
+    <tr><td>2</td><td>2–4 с</td><td>Рука плавно поднимает рычаг</td><td>Крупный, 45°</td><td>Slow-mo 120 fps</td></tr>
+    <tr><td>3</td><td>4–7 с</td><td>Струя воды падает в гранитную мойку</td><td>Сбоку на уровне мойки</td><td>Тёмный фон, свет сверху, 240 fps</td></tr>
+    <tr><td>4</td><td>7–9 с</td><td>Пальцы проводят по фактуре гранита</td><td>Макро сверху</td><td>Боковой свет подчёркивает фактуру</td></tr>
+    <tr><td>5</td><td>9–12 с</td><td>Общий план кухни, пар от чашки</td><td>Широкий, уровень глаз</td><td>Мягкий утренний свет из окна</td></tr>
+  </table>
+  <div class="note"><b>Текст в конце:</b> «OMOIKIRI. Красота, которая работает каждый день» · <b>Подпись:</b> «Включите звук 🎧 Какой кадр — ваш любимый: 1, 2, 3, 4 или 5? Пишите цифру в комментариях»</div>
+
+  <h2 style="margin-top:22px">Reels №4 · «Какой цвет — ваш?»</h2>
+  <div class="meta3"><span class="tag">Цель: вовлечение, комментарии</span><span class="tag k">Сегмент: эстеты, ремонт</span><span class="tag g">10 сек · трендовый переход</span></div>
+  <p><b>Механика:</b> одна и та же кухня, смеситель и мойка меняют цвет на каждый бит музыки: красный → золото → чёрный → белый → графит. В конце вопрос «Какой ваш? Пишите эмодзи 🔴🟡⚫⚪». Комментарии = охват. Всем, кто ответил, отправляем в директ подборку цветов — это переводит людей в переписку.</p>
+  <table class="sb">
+    <tr><th>Кадр</th><th>Время</th><th>Что в кадре</th><th>План и ракурс</th><th>Камера</th></tr>
+    <tr><td>1–5</td><td>по 1,5 с</td><td>Смеситель + мойка в разных цветах на одной кухне</td><td>Одинаковый средний план 45°</td><td>Штатив! Камера не двигается — иначе переход не сработает</td></tr>
+    <tr><td>6</td><td>8–10 с</td><td>Все 5 смесителей рядом на столешнице</td><td>Фронтально</td><td>Статика</td></tr>
+  </table>
+
+</section>
+
+<section class="reel">
+  <h2>Reels №6 · «Дизайнер выбирает» (B2B + престиж)</h2>
+  <div class="reelhead">
+    <div>
+      <div class="meta3"><span class="tag">Цель: статус, B2B</span><span class="tag g">Сегмент: дизайнеры, эстеты</span><span class="tag k">30 сек · коллаборация</span></div>
+      <p><b>Механика:</b> дизайнер интерьера из Алматы показывает свой реализованный проект: «Почему я ставлю клиентам OMOIKIRI». Публикуем совместным постом (коллаборация в Instagram) — ролик видят обе аудитории.</p>
+      <p><b>Структура:</b> хук «3 вещи, на которых я никогда не экономлю в кухне» → мойка, смеситель, измельчитель → общий план проекта → отметка дизайнера.</p>
+      <p class="small mut">Подходящих дизайнеров ищем среди тех, кто уже подписан на аккаунт и ставит продукцию в проекты.</p>
+    </div>
+    <div class="phone"><div class="screen" style="background:linear-gradient(160deg,#6b5214,#0e0f11 70%)"><div class="top">OMOIKIRI × DESIGNER</div><div class="hook" style="font-size:11.5pt">3 вещи, на которых я <span style="color:#ff5a60">не экономлю</span> в кухне</div><div class="cta">Смотреть проект</div></div></div>
+  </div>
+
+  <h3>Сводная таблица роликов</h3>
+  <table>
+    <tr><th>№</th><th>Ролик</th><th>Цель</th><th>Длина</th><th>Сложность съёмки</th><th>Пойдёт в рекламу</th></tr>
+    <tr><td>1</td><td>Мусорное ведро? Не слышали</td><td>Охват + заявки</td><td>15 с</td><td>Средняя</td><td>✅ основной</td></tr>
+    <tr><td>2</td><td>Не покупайте, пока не посмотрите</td><td>Доверие</td><td>30 с</td><td>Лёгкая</td><td>✅ ретаргетинг</td></tr>
+    <tr><td>3</td><td>ASMR «Японская тишина»</td><td>Имидж</td><td>12 с</td><td>Высокая (свет)</td><td>✅ холодная аудитория</td></tr>
+    <tr><td>4</td><td>Какой цвет — ваш?</td><td>Вовлечение</td><td>10 с</td><td>Средняя (штатив)</td><td>По результатам</td></tr>
+    <tr><td>5</td><td>Отзыв клиентки</td><td>Доверие</td><td>25 с</td><td>Лёгкая</td><td>✅ ретаргетинг</td></tr>
+    <tr><td>6</td><td>Дизайнер выбирает</td><td>Статус, B2B</td><td>30 с</td><td>Средняя</td><td>По результатам</td></tr>
+  </table>
+  <h3>Ещё 8 идей в запас</h3>
+  <div class="grid2 small">
+    <div class="card">🍉 <b>«Арбузный челлендж»</b> — измельчитель против целой арбузной корки</div>
+    <div class="card">🔑 <b>«Тест на прочность»</b> — царапаем гранитную мойку ключами, роняем сковороду</div>
+    <div class="card">🎌 <b>«Как японцы моют посуду»</b> — 3 привычки японской кухни</div>
+    <div class="card">💸 <b>«Угадай цену комплекта»</b> — ответ в директ первым 10</div>
+    <div class="card">📦 <b>«Собираем заказ в Шымкент»</b> — закулисье склада и доставки</div>
+    <div class="card">👵 <b>«Реакция бабушки на измельчитель»</b> — эмоции поколений</div>
+    <div class="card">🎄 <b>«Новогодний стол без горы мусора»</b> — сезонный ролик</div>
+    <div class="card">🇰🇿 <b>Любой хит — на казахском</b> с субтитрами</div>
+  </div>
+</section>
+
+<!-- ============ SHOOTING GUIDE ============ -->
+<section class="sec">
+  <div class="kicker">09 · Гид по съёмке</div>
+  <h2>ТЗ для SMM: как снимать продукт</h2>
+  <p class="lead">Единые правила, чтобы любой специалист снимал в стиле бренда. Эту страницу можно распечатать и взять на съёмку.</p>
+  <h3>6 главных ракурсов</h3>
+  <div class="grid3">
+    <div class="card angle"><svg viewBox="0 0 120 70"><rect x="30" y="40" width="60" height="22" rx="4" fill="#D9D5CE"/><rect x="40" y="44" width="40" height="14" rx="3" fill="#8A8F98"/><path d="M60 6 v24" stroke="#D7262E" stroke-width="2" stroke-dasharray="3 2"/><rect x="50" y="0" width="20" height="10" rx="2" fill="#121417"/></svg><b>Сверху 90° (flat lay)</b>Мойка целиком, процесс измельчения, раскладка продуктов</div>
+    <div class="card angle"><svg viewBox="0 0 120 70"><rect x="30" y="40" width="60" height="22" rx="4" fill="#D9D5CE"/><path d="M20 10 L52 42" stroke="#D7262E" stroke-width="2" stroke-dasharray="3 2"/><rect x="8" y="2" width="20" height="10" rx="2" fill="#121417" transform="rotate(45 18 7)"/></svg><b>45° сверху</b>Основной «продающий» ракурс: видно и мойку, и смеситель</div>
+    <div class="card angle"><svg viewBox="0 0 120 70"><rect x="30" y="40" width="60" height="22" rx="4" fill="#D9D5CE"/><path d="M76 40 v-26 h-14" stroke="#121417" stroke-width="4" fill="none"/><path d="M10 38 H30" stroke="#D7262E" stroke-width="2" stroke-dasharray="3 2"/><rect x="0" y="33" width="12" height="10" rx="2" fill="#121417"/></svg><b>Уровень столешницы</b>Струя воды, силуэт смесителя, «чистая линия»</div>
+    <div class="card angle"><svg viewBox="0 0 120 70"><path d="M60 58 v-40 h-18" stroke="#121417" stroke-width="5" fill="none"/><path d="M20 66 L50 40" stroke="#D7262E" stroke-width="2" stroke-dasharray="3 2"/><rect x="6" y="60" width="18" height="10" rx="2" fill="#121417"/></svg><b>Снизу «герой»</b>Смеситель и измельчитель выглядят мощно и дорого</div>
+    <div class="card angle"><svg viewBox="0 0 120 70"><circle cx="60" cy="35" r="26" fill="none" stroke="#D7262E" stroke-width="2"/><circle cx="60" cy="35" r="8" fill="#1E6FD9"/><path d="M60 22 c4 6 6 9 6 12 a6 6 0 0 1-12 0c0-3 2-6 6-12z" fill="#1E6FD9"/></svg><b>Макро</b>Капли, фактура гранита, покрытие, логотип, детали рычага</div>
+    <div class="card angle"><svg viewBox="0 0 120 70"><circle cx="40" cy="26" r="10" fill="#B9BDC4"/><rect x="28" y="38" width="24" height="26" rx="8" fill="#B9BDC4"/><rect x="62" y="40" width="44" height="22" rx="4" fill="#D9D5CE"/><path d="M110 30 H92" stroke="#D7262E" stroke-width="2" stroke-dasharray="3 2"/></svg><b>Уровень глаз, человек</b>Эмоции, отзывы, говорящая голова, общий план кухни</div>
+  </div>
+  <h3>Свет, техника и настройки</h3>
+  <table>
+    <tr><th style="width:24%">Параметр</th><th>Правило</th></tr>
+    <tr><td><b>Формат</b></td><td>Вертикально 9:16, 4K, 30 fps для обычных кадров; 120–240 fps для воды и измельчения (slow-mo)</td></tr>
+    <tr><td><b>Свет</b></td><td>Дневной свет из окна сбоку + 1 светодиодная панель 5600K. Для воды и капель — контровой свет сзади. Без верхнего жёлтого света кухни</td></tr>
+    <tr><td><b>Телефон</b></td><td>Зафиксировать экспозицию и фокус (долгое нажатие), протереть объектив, режим «Кино» для говорящей головы</td></tr>
+    <tr><td><b>Стабилизация</b></td><td>Штатив для переходов и предметки, гимбал для проездов. Ручная съёмка — только для «живых» отзывов</td></tr>
+    <tr><td><b>Звук</b></td><td>Петличный микрофон для речи; живые звуки воды записывать отдельно, близко к мойке</td></tr>
+    <tr><td><b>Подготовка кадра</b></td><td>Мойка и смеситель чистые, без разводов (протереть микрофиброй), лишние предметы убрать, 1–2 акцента: лимон, зелень, керамика</td></tr>
+  </table>
+  <h3>Чек-лист кадров на каждый продукт (шот-лист)</h3>
+  <div class="grid2">
+    <div class="card"><h4>Смеситель</h4><ul class="check small"><li>Общий план на кухне, 45°</li><li>Снизу «герой» на тёмном фоне</li><li>Рука поворачивает рычаг (slow-mo)</li><li>Выдвижная лейка моет кастрюлю</li><li>Струя на уровне столешницы</li><li>Макро: покрытие, логотип, капля</li></ul></div>
+    <div class="card"><h4>Мойка</h4><ul class="check small"><li>Сверху 90° — форма и чаши</li><li>45° с посудой «в работе»</li><li>Макро фактуры гранита</li><li>Тест: ключи, сковорода, свёкла</li><li>Мойка в интерьере у клиента</li><li>Рядом с фасадами — подбор цвета</li></ul></div>
+    <div class="card"><h4>Измельчитель</h4><ul class="check small"><li>Отходы летят в мойку (90°, slow-mo)</li><li>Нажатие кнопки / пневмокнопки крупно</li><li>Чистая мойка «после»</li><li>Устройство под мойкой, низкий ракурс</li><li>Распаковка и комплектация</li><li>Эмоция хозяйки</li></ul></div>
+    <div class="card"><h4>Люди и бренд</h4><ul class="check small"><li>Говорящая голова эксперта</li><li>Отзывы клиентов (3 вопроса)</li><li>Склад и упаковка заказов</li><li>Шоурум — общий план</li><li>Руки крупно для обложек</li><li>Казахоязычная версия ключевых фраз</li></ul></div>
+  </div>
+  <h3>Правила монтажа</h3>
+  <div class="grid2">
+    <div class="card line avoid">
+      <ul class="small" style="margin:0">
+        <li><b>Хук за 1,5 сек:</b> движение или текст в первом кадре, без логотипа в начале</li>
+        <li><b>Субтитры всегда:</b> 85% смотрят без звука</li>
+        <li><b>Смена кадра</b> каждые 1–2 сек (кроме ASMR)</li>
+        <li><b>Безопасные зоны:</b> текст не ниже 20% и не выше 14% экрана (там интерфейс)</li>
+        <li><b>Призыв к действию</b> в конце и в подписи</li>
+        <li><b>Обложка:</b> крупный заголовок 3–5 слов, в стиле сетки</li>
+        <li><b>Музыка:</b> трендовая для Reels, но без вокала поверх речи</li>
+      </ul>
+    </div>
+    <div class="card line avoid" style="display:flex;gap:12px;align-items:center">
+      <svg viewBox="0 0 90 160" width="90" height="160"><rect x="1" y="1" width="88" height="158" rx="10" fill="#F6F4F0" stroke="#121417" stroke-width="2"/><rect x="1" y="1" width="88" height="22" rx="10" fill="#FBE1E2"/><rect x="1" y="128" width="88" height="31" rx="10" fill="#FBE1E2"/><rect x="70" y="60" width="18" height="60" fill="#FBE1E2"/><rect x="10" y="40" width="54" height="16" rx="3" fill="#121417"/><rect x="10" y="100" width="54" height="10" rx="3" fill="#D7262E"/></svg>
+      <div class="small"><b>Безопасная зона 9:16</b><br><span class="mut">Розовые зоны перекрывает интерфейс Instagram (ник, подпись, кнопки). Текст и важные детали — только в светлой области.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CAROUSELS + STORIES ============ -->
+<section class="sec">
+  <div class="kicker">10 · Карусели и Stories</div>
+  <h2>Карусели, которые сохраняют</h2>
+  <p class="lead">Карусель = мини-гайд. Первый слайд продаёт клик «листать», последний — действие.</p>
+  <h4>Карусель «Гранит или сталь: какую мойку выбрать?»</h4>
+  <div class="slides" style="margin:6px 0 14px">
+    <div class="slide" style="background:#121417"><span>OMOIKIRI</span><b>Гранит или сталь?<br><span style="color:#ff5a60">Не ошибитесь</span> с мойкой</b><span>листайте →</span></div>
+    <div class="slide" style="background:#3B4048"><span>01</span><b>Гранит: цвет под фасады, тихий, тёплый на ощупь</b><span></span></div>
+    <div class="slide" style="background:#5c6168"><span>02</span><b>Сталь: классика, лёгкий уход, профессиональный вид</b><span></span></div>
+    <div class="slide" style="background:#8E1016"><span>03</span><b>Таблица: шум, уход, цвет, цена</b><span></span></div>
+    <div class="slide" style="background:#D7262E"><span>04</span><b>Не можете решить? Пришлите фото кухни — подберём бесплатно</b><span>WhatsApp 👇</span></div>
+  </div>
+  <table>
+    <tr><th>Тема карусели</th><th>Слайд 1 (обложка)</th><th>Финальный CTA</th></tr>
+    <tr><td>5 проблем, о которых вы забудете</td><td>«5 проблем кухни, которые решает 1 устройство»</td><td>«Хотите так же? Пишите "ИЗМЕЛЬЧИТЕЛЬ"»</td></tr>
+    <tr><td>Как отличить оригинал</td><td>«Подделка или оригинал? 4 признака»</td><td>«Покупайте у официального представителя»</td></tr>
+    <tr><td>Подбор цвета к фасадам</td><td>«Какой смеситель к вашей кухне? Шпаргалка»</td><td>«Сохраните, чтобы не потерять 📌»</td></tr>
+    <tr><td>Японские правила кухни</td><td>«Почему на японских кухнях всегда порядок»</td><td>«Начните с мойки 😉»</td></tr>
+    <tr><td>Кухни наших клиентов</td><td>«Кухня недели: Астана, 12 м²»</td><td>«Отметьте нас — покажем вашу кухню»</td></tr>
+  </table>
+  <h3>Stories: сетка на неделю</h3>
+  <table>
+    <tr><th>День</th><th>Тема</th><th>Интерактив</th></tr>
+    <tr><td><b>Пн</b></td><td>Битва цветов: два смесителя</td><td>Опрос «Какой выберете?»</td></tr>
+    <tr><td><b>Вт</b></td><td>Закулисье: упаковка и отправка заказов по KZ</td><td>Стикер «Откуда вы?»</td></tr>
+    <tr><td><b>Ср</b></td><td>Вопрос-ответ про измельчитель</td><td>Стикер «Задайте вопрос»</td></tr>
+    <tr><td><b>Чт</b></td><td>Кухня клиента + его отзыв</td><td>Реакции-эмодзи</td></tr>
+    <tr><td><b>Пт</b></td><td>Предложение недели с таймером</td><td>Кнопка-ссылка WhatsApp</td></tr>
+    <tr><td><b>Сб</b></td><td>Тест «Какая мойка подходит вашему характеру»</td><td>Викторина</td></tr>
+    <tr><td><b>Вс</b></td><td>Лёгкий контент: уютная кухня, японская мудрость</td><td>Шкала-слайдер</td></tr>
+  </table>
+</section>
+
+<!-- ============ CALENDAR ============ -->
+<section class="sec">
+  <div class="kicker">11 · Контент-план</div>
+  <h2>Лента на первый месяц</h2>
+  <p class="lead">5 публикаций в ленту в неделю + Stories ежедневно. Цвет = рубрика.</p>
+  <div class="legend"><span><i class="r1"></i>Вау-демо</span><span><i class="r2"></i>Польза</span><span><i class="r3"></i>Клиенты</span><span><i class="r4"></i>Эстетика</span><span><i class="r5"></i>Бренд</span><span><i class="r6"></i>Акция</span></div>
+  <div class="cal avoid">
+    <div></div><div class="h">ПН</div><div class="h">ВТ</div><div class="h">СР</div><div class="h">ЧТ</div><div class="h">ПТ</div><div class="h">СБ</div><div class="h">ВС</div>
+    <div class="w">Неделя 1</div><div class="c r1">Reels №1 Мусорное ведро</div><div class="c r2">Карусель Гранит или сталь</div><div class="c r4">Reels №3 ASMR</div><div class="c r5">Что значит «омоикири»</div><div class="c r6">Комплект месяца</div><div class="c" style="background:#F6F4F0"></div><div class="c" style="background:#F6F4F0"></div>
+    <div class="w">Неделя 2</div><div class="c r1">Тест на прочность</div><div class="c r3">Reels №5 Отзыв</div><div class="c r2">Reels №2 4 правила</div><div class="c r4">Reels №4 Какой цвет</div><div class="c r3">Кухня недели</div><div class="c" style="background:#F6F4F0"></div><div class="c" style="background:#F6F4F0"></div>
+    <div class="w">Неделя 3</div><div class="c r1">Арбузный челлендж</div><div class="c r2">Карусель 5 проблем</div><div class="c r5">Reels №6 Дизайнер</div><div class="c r1">Измельчитель на казахском</div><div class="c r6">Угадай цену</div><div class="c" style="background:#F6F4F0"></div><div class="c" style="background:#F6F4F0"></div>
+    <div class="w">Неделя 4</div><div class="c r4">Утро на японской кухне</div><div class="c r2">Как отличить оригинал</div><div class="c r3">Реакция бабушки</div><div class="c r5">Японские правила кухни</div><div class="c r6">Итоги месяца + розыгрыш</div><div class="c" style="background:#F6F4F0"></div><div class="c" style="background:#F6F4F0"></div>
+  </div>
+  <p class="small mut" style="margin-top:6px">Выходные — только Stories и ответы на комментарии. Лучшие по охвату ролики недели повторно используем в TikTok и в рекламе.</p>
+  <h3>Оптимальное время публикаций</h3>
+  <div class="grid3">
+    <div class="card"><h4>08:00–09:30</h4><p class="small mut" style="margin:0">Дорога на работу — Stories, польза</p></div>
+    <div class="card"><h4>12:30–14:00</h4><p class="small mut" style="margin:0">Обед — карусели, лёгкий контент</p></div>
+    <div class="card"><h4>19:30–22:00</h4><p class="small mut" style="margin:0">Главное окно — Reels и акции</p></div>
+  </div>
+  <p class="small mut" style="margin-top:6px">Ориентир для старта; точное время уточняем по статистике аккаунта через 2 недели.</p>
+</section>
+
+<!-- ============ TARGET ============ -->
+<section class="sec">
+  <div class="kicker">12 · Таргет</div>
+  <h2>Реклама: аудитории, креативы, тесты</h2>
+  <div class="grid3" style="margin-top:10px">
+    <div class="post"><div class="ph"><i></i>omoikiri.kz <span class="mut" style="font-weight:500">· Реклама</span></div><div class="img" style="background:linear-gradient(170deg,#2b2016,#0e0f11)"><h5>Мусорное ведро?<br><span style="color:#ff5a60">Не слышали.</span></h5><small>Измельчитель Nagare · 3 секунды</small></div><div class="txt">Устали выносить мусор каждый день? 🗑 Без запаха, без засоров, с официальной гарантией.</div><div class="btn">Написать в WhatsApp</div></div>
+    <div class="post"><div class="ph"><i></i>omoikiri.kz <span class="mut" style="font-weight:500">· Реклама</span></div><div class="img" style="background:radial-gradient(circle at 50% 30%,#3a414c,#0e0f11 75%)"><h5>Смеситель,<br>который хочется<br><span style="color:#ff5a60">трогать</span></h5><small>Японский дизайн · Red Dot</small></div><div class="txt">Японский минимализм для вашей кухни. Скидки до −30%, доставка по Казахстану.</div><div class="btn">Подобрать цвет</div></div>
+    <div class="post"><div class="ph"><i></i>omoikiri.kz <span class="mut" style="font-weight:500">· Реклама</span></div><div class="img" style="background:linear-gradient(170deg,#D7262E,#8E1016)"><h5>Комплект<br>выгоднее</h5><small>Мойка + смеситель + измельчитель</small></div><div class="txt">Соберите кухню мечты одним комплектом 💰 Узнайте цену за 5 минут.</div><div class="btn">Узнать цену</div></div>
+  </div>
+  <h3>Структура рекламного кабинета</h3>
+  <table>
+    <tr><th>Кампания</th><th>Аудитория</th><th>Креатив</th><th>Цель</th><th>Доля бюджета</th></tr>
+    <tr><td><b>1. Холодная</b></td><td>Алматы/Астана, 25–55, интересы: ремонт, интерьер, новостройки, кухни</td><td>Reels №1, №3</td><td>Охват / видео</td><td>40%</td></tr>
+    <tr><td><b>2. Lookalike</b></td><td>Похожие на клиентов из CRM (выгрузка телефонов)</td><td>Reels №1, пост «комплект»</td><td>Сообщения WhatsApp</td><td>25%</td></tr>
+    <tr><td><b>3. Ретаргетинг</b></td><td>Смотрели 50%+ видео, заходили в профиль, писали, но не купили</td><td>Отзыв №5, «4 правила», оффер</td><td>Сообщения WhatsApp</td><td>25%</td></tr>
+    <tr><td><b>4. Регионы</b></td><td>Шымкент, Караганда, Актобе и др. — упор на доставку</td><td>«Доставим в ваш город»</td><td>Сообщения</td><td>10%</td></tr>
+  </table>
+  <h3>План A/B-тестов (первые 2 недели)</h3>
+  <table>
+    <tr><th>Что тестируем</th><th>Вариант A</th><th>Вариант B</th><th>Как выбираем победителя</th></tr>
+    <tr><td>Хук</td><td>Боль: «Устали выносить мусор?»</td><td>Вау: «Смотрите, куда исчезают очистки»</td><td>Досмотры 3 сек, CTR</td></tr>
+    <tr><td>Формат</td><td>Reels 15 сек</td><td>Карусель 5 слайдов</td><td>Цена заявки</td></tr>
+    <tr><td>Оффер</td><td>Скидка на комплект</td><td>Бесплатная доставка</td><td>Заявки и продажи в CRM</td></tr>
+    <tr><td>Язык</td><td>Русский</td><td>Казахский</td><td>CTR и цена заявки</td></tr>
+  </table>
+</section>
+
+<!-- ============ BLOGGERS + B2B ============ -->
+<section class="sec">
+  <div class="kicker">13 · Партнёрства</div>
+  <h2>Блогеры и дизайнеры интерьера</h2>
+  <h3>Блогеры: как выбираем и что делаем</h3>
+  <table>
+    <tr><th>Тип блогера</th><th>Подписчики</th><th>Формат интеграции</th><th>Как оцениваем</th></tr>
+    <tr><td><b>Ремонт и дом</b></td><td>10–100 тыс.</td><td>Блогер делает ремонт кухни, ставит OMOIKIRI, показывает измельчитель в деле</td><td>Промокод, заявки с упоминанием</td></tr>
+    <tr><td><b>Мамы-блогеры</b></td><td>20–150 тыс.</td><td>«Мой день на кухне»: готовка без горы мусора</td><td>Промокод, охват Stories</td></tr>
+    <tr><td><b>Кулинарные</b></td><td>30–200 тыс.</td><td>Рецепт + мойка и смеситель в кадре, измельчитель в конце</td><td>Переходы, сохранения</td></tr>
+    <tr><td><b>Казахоязычные</b></td><td>10–100 тыс.</td><td>Любой формат на казахском языке</td><td>Промокод, новая аудитория</td></tr>
+  </table>
+  <div class="note"><b>Как проверяем блогера перед оплатой:</b> аудитория из Казахстана &gt; 70%, живые комментарии (не боты), охват Stories ≥ 5–10% от подписчиков, прошлые рекламы не «каждый день». Микроблогеры дают более тёплый отклик и дешевле.</div>
+  <h3>Партнёрская программа «OMOIKIRI Design Club»</h3>
+  <div class="grid3">
+    <div class="card dark"><span class="tag">Что получает дизайнер</span><ul class="small" style="margin-top:6px"><li>Партнёрский % с каждой продажи</li><li>3D-модели продукции для визуализаций</li><li>Образцы цветов и фактур</li><li>Приоритетная доставка для проектов</li><li>Публикация проекта в аккаунте бренда</li></ul></div>
+    <div class="card"><span class="tag b">Как привлекаем</span><ul class="small" style="margin-top:6px"><li>Личная рассылка 50–100 дизайнерам Алматы и Астаны</li><li>Список: Instagram, 2ГИС, кухонные салоны</li><li>Предложение коротко: выгода + образцы</li><li>Встреча в шоуруме с кофе</li></ul></div>
+    <div class="card"><span class="tag g">Как удерживаем</span><ul class="small" style="margin-top:6px"><li>Закрытая встреча раз в квартал: новинки, нетворкинг</li><li>Отдельный чат партнёров в WhatsApp</li><li>Рейтинг партнёров и бонус лучшим</li><li>Учёт партнёра в CRM у каждой сделки</li></ul></div>
+  </div>
+  <h3>Другие каналы</h3>
+  <div class="grid4">
+    <div class="card"><h4>Kaspi.kz</h4><p class="small mut" style="margin:0">Карточки с хорошими фото, видео и отзывами — многие покупки в KZ начинаются здесь</p></div>
+    <div class="card"><h4>2ГИС</h4><p class="small mut" style="margin:0">Карточка шоурума: фото, часы работы, отзывы, ответы на них</p></div>
+    <div class="card"><h4>Google / Яндекс</h4><p class="small mut" style="margin:0">Поиск: «измельчитель купить Алматы», «гранитная мойка»</p></div>
+    <div class="card"><h4>TikTok</h4><p class="small mut" style="margin:0">Те же Reels — дешевле охват, молодая аудитория новостроек</p></div>
+  </div>
+</section>
+
+<!-- ============ CRM ============ -->
+<section class="sec">
+  <div class="kicker">14 · CRM</div>
+  <h2>CRM: ни одна заявка не теряется</h2>
+  <p class="lead">Цель CRM — видеть путь каждой заявки и понимать, какой канал приносит деньги, а не только лайки.</p>
+  <h3>Этапы воронки в CRM</h3>
+  <div class="pipe avoid">
+    <div>Новая заявка<small>авто из WhatsApp/Direct</small></div>
+    <div>Консультация<small>≤ 5 минут</small></div>
+    <div>Подбор и расчёт<small>фото кухни, КП</small></div>
+    <div>Счёт<small>или ссылка Kaspi</small></div>
+    <div style="background:var(--red2)">Оплата<small>✓</small></div>
+    <div style="background:var(--red)">Доставка<small>и установка</small></div>
+    <div style="background:var(--blue)">Отзыв<small>через 30 дней</small></div>
+  </div>
+  <h3>Какие поля заполняем в каждой сделке</h3>
+  <table>
+    <tr><th style="width:24%">Поле</th><th>Варианты</th><th style="width:30%">Зачем</th></tr>
+    <tr><td><b>Источник</b></td><td>Instagram органика / таргет / TikTok / блогер (промокод) / Kaspi / 2ГИС / дизайнер / сарафан</td><td>Считать окупаемость каждого канала</td></tr>
+    <tr><td><b>Креатив</b></td><td>Название ролика или объявления (UTM / метка)</td><td>Знать, какой ролик продаёт</td></tr>
+    <tr><td><b>Продукт</b></td><td>Мойка / смеситель / измельчитель / комплект</td><td>Планировать контент и закупки</td></tr>
+    <tr><td><b>Город</b></td><td>Алматы, Астана, регионы</td><td>Настраивать гео рекламы</td></tr>
+    <tr><td><b>Сумма сделки</b></td><td>₸</td><td>Средний чек, выручка с канала</td></tr>
+    <tr><td><b>Причина отказа</b></td><td>Дорого / думает / купил у конкурента / не подошло / нет в наличии</td><td>Понять, что исправить в оффере и рекламе</td></tr>
+    <tr><td><b>Партнёр</b></td><td>Имя дизайнера / салона</td><td>Начислить партнёрский %</td></tr>
+  </table>
+  <h3>Автоматические задачи и напоминания</h3>
+  <div class="grid2">
+    <div class="card"><ul class="check small" style="margin:0"><li>Заявка без ответа 5 минут → уведомление менеджеру</li><li>«Думает» → напомнить через 3 дня с полезным видео</li><li>Счёт не оплачен 2 дня → мягкое напоминание</li></ul></div>
+    <div class="card"><ul class="check small" style="margin:0"><li>30 дней после доставки → попросить отзыв и фото кухни</li><li>День рождения клиента → поздравление и бонус</li><li>Каждый понедельник → отчёт по каналам маркетологу</li></ul></div>
+  </div>
+</section>
+
+<!-- ============ SMM CONTROL ============ -->
+<section class="sec">
+  <div class="kicker">15 · Задачи и контроль SMM</div>
+  <h2>Как ставлю задачи и проверяю SMM</h2>
+  <p class="lead">Чёткое ТЗ → проверка по чек-листу → разбор цифр. Так качество не зависит от настроения исполнителя.</p>
+  <h3>Еженедельный цикл</h3>
+  <table class="tight">
+    <tr><th style="width:14%">День</th><th>Задача SMM-специалиста</th><th style="width:30%">Мой контроль</th></tr>
+    <tr><td><b>Пн</b></td><td>Отчёт за прошлую неделю; план публикаций на неделю; сценарии 2–3 роликов</td><td>Утверждаю план и сценарии, даю правки</td></tr>
+    <tr><td><b>Вт</b></td><td>Съёмка по шот-листу (раз в 2 недели — большой съёмочный день)</td><td>Присутствую или проверяю исходники вечером</td></tr>
+    <tr><td><b>Ср</b></td><td>Монтаж роликов, дизайн каруселей, тексты</td><td>Проверка черновиков по чек-листу</td></tr>
+    <tr><td><b>Чт</b></td><td>Правки, обложки, подготовка Stories</td><td>Финальное согласование</td></tr>
+    <tr><td><b>Пт</b></td><td>Публикации по плану, ответы на комментарии и директ</td><td>Скорость ответов, тон общения</td></tr>
+    <tr><td><b>Ежедневно</b></td><td>Stories, ответы ≤ 1 часа, передача заявок в CRM</td><td>Выборочная проверка переписок</td></tr>
+  </table>
+  <h3>Шаблон ТЗ на один ролик</h3>
+  <div class="card line avoid">
+    <div class="kv" style="grid-template-columns:130px 1fr;font-size:9pt;margin:0">
+      <span>Название</span><span>Reels №1 «Мусорное ведро? Не слышали»</span>
+      <span>Цель</span><span>Охват + заявки на измельчитель</span>
+      <span>Хук (0–1,5 с)</span><span>Переполненный пакет + текст «Знакомо? 🤢»</span>
+      <span>Раскадровка</span><span>См. страницу 08 (7 кадров, ракурсы, тайминг)</span>
+      <span>Реквизит</span><span>Очистки, арбузные корки, пакет, чашка чая, полотенце</span>
+      <span>Текст на экране</span><span>По раскадровке, шрифт бренда, ключевое слово красным</span>
+      <span>Музыка / звук</span><span>Тренд с «дропом» на 3 с + живой звук измельчителя</span>
+      <span>CTA</span><span>«Пишите ХОЧУ в директ»</span>
+      <span>Дедлайн</span><span>Черновик — среда, публикация — понедельник 20:00</span>
+    </div>
+  </div>
+  <h3>Чек-лист проверки перед публикацией</h3>
+  <div class="grid2">
+    <div class="card"><ul class="check small" style="margin:0"><li>Хук в первые 1,5 секунды</li><li>Субтитры есть, без ошибок</li><li>Текст в безопасной зоне</li><li>Свет ровный, продукт чистый, без разводов</li><li>Звук без шума, музыка не перекрывает речь</li></ul></div>
+    <div class="card"><ul class="check small" style="margin:0"><li>Фирменные цвета, шрифт, логотип в конце</li><li>Призыв к действию в ролике и подписи</li><li>Обложка в стиле сетки</li><li>Хэштеги и геолокация</li><li>Публикация в согласованное время</li></ul></div>
+  </div>
+  <h3>Еженедельный отчёт SMM (шаблон)</h3>
+  <table class="tight">
+    <tr><th>Метрика</th><th>Эта неделя</th><th>Прошлая</th><th>Динамика</th><th>Комментарий</th></tr>
+    <tr><td>Охват аккаунта</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Лучший ролик (охват, досмотры)</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Сохранения + репосты</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Заявки из Instagram (по CRM)</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Среднее время ответа</td><td></td><td></td><td></td><td></td></tr>
+  </table>
+</section>
+
+<!-- ============ BUDGET + KPI + GANTT ============ -->
+<section class="sec">
+  <div class="kicker">16 · Бюджет и результаты</div>
+  <h2>Бюджет, KPI и план на 90 дней</h2>
+  <div class="grid2" style="align-items:start;margin-top:10px">
+    <div class="card line avoid">
+      <h4 style="margin-bottom:8px">Распределение бюджета, %</h4>
+      <div class="bar" style="grid-template-columns:120px 1fr 36px"><span>Таргет (IG, FB, TikTok)</span><div class="t"><div class="f" style="width:100%"></div></div><span class="v">50%</span></div>
+      <div class="bar" style="grid-template-columns:120px 1fr 36px"><span>Блогеры</span><div class="t"><div class="f" style="width:40%"></div></div><span class="v">20%</span></div>
+      <div class="bar" style="grid-template-columns:120px 1fr 36px"><span>Поиск + Kaspi</span><div class="t"><div class="f" style="width:30%"></div></div><span class="v">15%</span></div>
+      <div class="bar" style="grid-template-columns:120px 1fr 36px"><span>Съёмки и контент</span><div class="t"><div class="f" style="width:30%"></div></div><span class="v">15%</span></div>
+      <p class="small mut" style="margin:6px 0 0">Сумму в тенге согласуем с маркетологом; пропорции меняем по результатам теста.</p>
+    </div>
+    <div class="card dark avoid">
+      <h4>Правило бюджета</h4>
+      <p class="small" style="margin:6px 0">Первые 2 недели — тест: несколько креативов на разные аудитории небольшими суммами.</p>
+      <p class="small" style="margin:0 0 6px">Дальше — <b style="color:#ff6b70">70% бюджета</b> в 2–3 лучшие связки «креатив + аудитория», 30% — на новые тесты.</p>
+      <p class="small mut" style="margin:0">Креатив, который не даёт заявок по целевой цене за 3–4 дня, отключаем.</p>
+    </div>
+  </div>
+  <h3>KPI: что считаем</h3>
+  <table class="tight">
+    <tr><th>Показатель</th><th>Как считаем</th><th>Ориентир</th></tr>
+    <tr><td><b>Цена заявки (CPL)</b></td><td>Расход на рекламу ÷ количество заявок</td><td>Фиксируем после теста, затем снижаем на 15–20%</td></tr>
+    <tr><td><b>Конверсия в продажу</b></td><td>Продажи ÷ заявки (из CRM)</td><td>Рост за счёт скорости ответа и подбора</td></tr>
+    <tr><td><b>ROMI</b></td><td>(Выручка с рекламы − расход) ÷ расход</td><td>Положительный к концу 2-го месяца</td></tr>
+    <tr><td><b>Доля измельчителей</b></td><td>Продажи измельчителей ÷ все продажи</td><td>Рост месяц к месяцу</td></tr>
+    <tr><td><b>Вовлечённость</b></td><td>(Сохранения + репосты + комментарии) ÷ охват</td><td>Рост за счёт полезных рубрик</td></tr>
+    <tr><td><b>Партнёры B2B</b></td><td>Активные дизайнеры с продажами</td><td>20–30 за 3 месяца</td></tr>
+    <tr><td><b>Видео-отзывы</b></td><td>Количество снятых отзывов</td><td>8–10 за 3 месяца</td></tr>
+  </table>
+  <h3>План на 90 дней</h3>
+  <div class="gantt avoid">
+    <div></div><div class="h">Н1</div><div class="h">Н2</div><div class="h">Н3</div><div class="h">Н4</div><div class="h">Н5</div><div class="h">Н6</div><div class="h">Н7</div><div class="h">Н8</div><div class="h">Н9</div><div class="h">Н10</div><div class="h">Н11</div><div class="h">Н12</div>
+    <div class="l">Аудит, шапка, актуальные</div><div class="g" style="grid-column:span 1;background:var(--ink)"></div><div style="grid-column:span 11"></div>
+    <div class="l">Настройка CRM и меток</div><div class="g" style="grid-column:span 2;background:var(--ink)"></div><div style="grid-column:span 10"></div>
+    <div class="l">Съёмочные дни</div><div class="g" style="background:var(--red)"></div><div></div><div class="g" style="background:var(--red)"></div><div></div><div class="g" style="background:var(--red)"></div><div></div><div class="g" style="background:var(--red)"></div><div></div><div class="g" style="background:var(--red)"></div><div></div><div class="g" style="background:var(--red)"></div><div></div>
+    <div class="l">Тест таргета</div><div></div><div class="g" style="grid-column:span 2;background:var(--blue)"></div><div style="grid-column:span 9"></div>
+    <div class="l">Масштабирование рекламы</div><div style="grid-column:span 3"></div><div class="g" style="grid-column:span 9;background:var(--blue)"></div>
+    <div class="l">Блогеры</div><div style="grid-column:span 4"></div><div class="g" style="grid-column:span 6;background:var(--gold)"></div><div style="grid-column:span 2"></div>
+    <div class="l">Design Club (дизайнеры)</div><div style="grid-column:span 3"></div><div class="g" style="grid-column:span 9;background:#6b5214"></div>
+    <div class="l">Сбор отзывов</div><div style="grid-column:span 2"></div><div class="g" style="grid-column:span 10;background:var(--ok)"></div>
+    <div class="l">Сезонная акция</div><div style="grid-column:span 9"></div><div class="g" style="grid-column:span 3;background:var(--red2)"></div>
+    <div class="l">Итоговый отчёт</div><div style="grid-column:span 11"></div><div class="g" style="background:var(--ink)"></div>
+  </div>
+
+  <div class="card red avoid" style="margin-top:12px">
+    <h4 style="font-size:13pt">Итог</h4>
+    <p style="margin:6px 0 0">Кампания соединяет сильный премиальный визуал бренда с живыми людьми, понятным объяснением продукта и системой учёта заявок. Измельчитель становится «вау-продуктом», дизайнеры — стабильным каналом продаж, а CRM показывает, куда вкладывать бюджет, чтобы каждый тенге работал.</p>
+    <p style="margin:6px 0 0;font-size:7.6pt;opacity:.8">Данные о бренде взяты из открытого профиля @omoikiri.kz. Цифры охватов, цен и бюджетов — ориентиры, уточняются с маркетологом после первых двух недель теста.</p>
+  </div>
+
+</section>
+
+</body>
+</html>
