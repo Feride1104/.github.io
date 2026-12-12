@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>OMOIKIRI — реклама на заявки</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#111316;--ink2:#3A3F47;--mut:#80868F;--line:#E7E3DD;--paper:#F5F2ED;--red:#D7262E;--red2:#9E1218;--blue:#1E6FD9;--gold:#C29A45;--green:#1E8E5A}
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font:500 9.2pt/1.38 Manrope,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;position:relative;overflow:hidden;break-after:page;padding:0 13mm 14mm}
+.page:last-child{break-after:auto}
+h1,h2,h3,h4,p{margin:0}
+.hero{margin:0 -13mm;padding:10mm 13mm 7mm;background:#0D0E10;color:#fff;position:relative;overflow:hidden}
+.hero .jp{position:absolute;right:6mm;top:-4mm;font:700 92pt 'Noto Serif JP';color:rgba(255,255,255,.045);letter-spacing:-.05em}
+.hero .glow{position:absolute;right:-30mm;top:-30mm;width:110mm;height:110mm;border-radius:50%;background:radial-gradient(circle,rgba(215,38,46,.55),rgba(215,38,46,0) 65%)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.28em;font-size:8pt;color:#cfd3d8;position:relative}
+.hero h1{font-size:26pt;font-weight:800;line-height:1.02;margin-top:6mm;position:relative;letter-spacing:-.02em}
+.hero h1 span{color:#ff4f57}
+.hero .sub{color:#B9BEC5;font-size:9.4pt;margin-top:3mm;max-width:120mm;position:relative}
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:6mm;position:relative}
+.flow .st{position:relative;padding-right:8px}
+.flow .dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:10pt;background:#24272c;color:#fff;border:1.5px solid #3a3e45;position:relative;z-index:2}
+.flow .st:after{content:"";position:absolute;left:30px;right:0;top:15px;height:1.5px;background:linear-gradient(90deg,#3a3e45,#3a3e45)}
+.flow .st:last-child:after{display:none}
+.flow b{display:block;margin-top:7px;font-size:9.5pt}
+.flow small{color:#9AA0A8;font-size:7.8pt;line-height:1.3;display:block}
+.flow .hot .dot{background:var(--red);border-color:var(--red)}
+.flow .fin .dot{background:var(--blue);border-color:var(--blue)}
+.sec{margin-top:5mm}
+.sh{display:flex;align-items:baseline;gap:10px;margin-bottom:2.5mm}
+.sh .n{font-size:8pt;font-weight:800;color:var(--red);letter-spacing:.12em}
+.sh h2{font-size:13pt;font-weight:800;letter-spacing:-.01em}
+.sh .hint{margin-left:auto;font-size:8pt;color:var(--mut);font-weight:600}
+.grid{display:grid;gap:3mm}
+.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:repeat(3,1fr)}.c4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--paper);border-radius:14px;padding:3.2mm 3.6mm}
+.card.dark{background:var(--ink);color:#fff}.card.red{background:var(--red);color:#fff}
+.card.out{background:#fff;border:1px solid var(--line)}
+.mut{color:var(--mut)}.dark .mut{color:#9AA0A8}.red .mut{color:#FFD2D4}
+.tag{display:inline-block;font-size:7pt;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:20px;background:#fff;color:var(--red2)}
+.dark .tag{background:#25282d;color:#ff6b72}.red .tag{background:rgba(255,255,255,.2);color:#fff}
+/* channels */
+.ch{display:grid;grid-template-columns:30px 1fr 42px;gap:10px;align-items:center;padding:1.7mm 0;border-bottom:1px solid var(--line)}
+.ch:last-child{border-bottom:0}
+.ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--ink)}
+.ic svg{width:16px;height:16px}
+.ch h4{font-size:9.6pt;font-weight:800}.ch p{font-size:8.2pt;color:var(--mut)}
+.ch .pct{font-size:15pt;font-weight:800;text-align:right;color:var(--ink)}
+.trk{height:5px;border-radius:5px;background:#ECE8E2;margin-top:4px;overflow:hidden}.trk i{display:block;height:100%;background:var(--red);border-radius:5px}
+/* magnets */
+.mag .big{font-size:26pt;font-weight:800;line-height:1;opacity:.18;position:absolute;right:4mm;top:3mm}
+.mag{position:relative}
+.mag h4{font-size:9.8pt;font-weight:800;line-height:1.25;margin:2mm 0 1mm}
+.mag p{font-size:8.2pt}
+/* ads */
+.ad{background:#fff;border:1px solid var(--line);border-radius:14px;padding:2.6mm 3.2mm;display:flex;flex-direction:column;gap:1.5mm}
+.ad .q{font-size:8.8pt;font-weight:700;line-height:1.3}
+.ad .cta{font-size:8pt;font-weight:800;color:var(--blue);display:flex;align-items:center;gap:5px;margin-top:auto}
+.ad .cta:before{content:"";width:16px;height:16px;border-radius:50%;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 4l4 4-4 4' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E") center/12px no-repeat}
+.foot{position:absolute;left:13mm;right:13mm;bottom:6mm;display:flex;justify-content:space-between;font-size:7.4pt;color:var(--mut);border-top:1px solid var(--line);padding-top:2.5mm}
+/* page 2 */
+.top2{display:flex;justify-content:space-between;align-items:center;padding-top:9mm}
+.top2 .brand{color:var(--ink)}
+.tl{display:grid;grid-template-columns:repeat(4,1fr);position:relative;margin-top:2mm}
+.tl:before{content:"";position:absolute;left:10px;right:10px;top:10px;height:2px;background:linear-gradient(90deg,var(--red),var(--gold),var(--blue))}
+.tl .p{position:relative;padding-right:10px}
+.tl .d{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--red);position:relative;z-index:1}
+.tl .p:nth-child(2) .d{border-color:#d4502c}.tl .p:nth-child(3) .d{border-color:var(--gold)}.tl .p:nth-child(4) .d{border-color:var(--blue)}
+.tl b{display:block;font-size:11.5pt;font-weight:800;margin-top:2mm}
+.tl span{font-size:8.4pt;color:var(--ink2);display:block;line-height:1.35}
+.temp{display:flex;gap:3mm;margin-top:3mm}
+.temp div{flex:1;border-radius:12px;padding:2.2mm 3mm;font-size:8.3pt;line-height:1.35}
+.temp b{display:block;font-size:9.6pt;margin-bottom:1px}
+.chat{background:#E9F6EC;border-radius:14px;padding:2.8mm;position:relative}
+.bub{background:#fff;border-radius:12px 12px 12px 3px;padding:2.4mm 3mm;font-size:8.6pt;box-shadow:0 1px 0 rgba(0,0,0,.06);max-width:92%}
+.bub.me{background:#D7F5C9;margin-left:auto;border-radius:12px 12px 3px 12px;margin-top:2mm}
+.code{display:inline-block;background:var(--ink);color:#fff;border-radius:5px;padding:0 5px;font-weight:800;font-size:8pt}
+/* calc chain */
+.chain{display:flex;align-items:stretch;gap:0;margin-top:1mm}
+.chain .v{flex:1;background:var(--paper);border-radius:12px;padding:2.4mm 2mm;text-align:center}
+.chain .v b{display:block;font-size:12.5pt;font-weight:800;letter-spacing:-.01em}
+.chain .v small{font-size:7.4pt;color:var(--mut);line-height:1.2;display:block;margin-top:1px}
+.chain .op{display:grid;place-items:center;width:40px;white-space:nowrap;font-size:8pt;font-weight:800;color:var(--red)}
+.chain .v.res{background:var(--red);color:#fff}.chain .v.res small{color:#FFD2D4}
+.kpi .num{font-size:17pt;font-weight:800;line-height:1;letter-spacing:-.02em}
+.kpi p{font-size:7.8pt;margin-top:1.5mm}
+/* rules */
+.rule{display:grid;grid-template-columns:1fr 18px 1fr;align-items:center;gap:6px;padding:1.5mm 0;border-bottom:1px solid var(--line);font-size:8.3pt}
+.rule:last-child{border-bottom:0}
+.rule .if{color:var(--ink2)}.rule .then{font-weight:800}
+.rule svg{width:16px;height:16px}
+.wk{border-left:3px solid var(--red);padding:0 0 0 3mm}
+.wk:nth-child(2){border-color:#d4502c}.wk:nth-child(3){border-color:var(--gold)}.wk:nth-child(4){border-color:var(--blue)}
+.wk b{font-size:9.6pt;display:block}.wk span{font-size:8.2pt;color:var(--ink2);line-height:1.35;display:block;margin-top:1px}
+</style>
+</head>
+<body>
+
+<!-- ================= PAGE 1 ================= -->
+<div class="page">
+  <div class="hero">
+    <div class="glow"></div><div class="jp">集客</div>
+    <div class="brand"><svg width="26" height="20" viewBox="0 0 34 26"><rect x="1" y="1" width="32" height="24" rx="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 6c3 4 4.5 6.5 4.5 9a4.5 4.5 0 0 1-9 0C7.5 12.5 9 10 12 6z" fill="#1E6FD9"/><path d="M22 6c3 4 4.5 6.5 4.5 9a4.5 4.5 0 0 1-9 0c0-2.5 1.5-5 4.5-9z" fill="#D7262E"/></svg>OMOIKIRI · KAZAKHSTAN</div>
+    <h1>Реклама,<br>которая приводит <span>заявки</span></h1>
+    <p class="sub">Стабильный поток обращений в WhatsApp по понятной цене — и каждая заявка видна до продажи.</p>
+    <div class="flow">
+      <div class="st"><div class="dot">1</div><b>Реклама</b><small>Instagram, поиск, Kaspi, 2ГИС</small></div>
+      <div class="st"><div class="dot">2</div><b>Лид-магнит</b><small>подбор по фото, квиз</small></div>
+      <div class="st hot"><div class="dot">3</div><b>Заявка</b><small>одно нажатие — WhatsApp</small></div>
+      <div class="st hot"><div class="dot">4</div><b>Менеджер</b><small>ответ за 5 минут</small></div>
+      <div class="st fin"><div class="dot">✓</div><b>Продажа</b><small>учёт в CRM, отчёт</small></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sh"><span class="n">01</span><h2>Каналы и бюджет</h2><span class="hint">доля рекламного бюджета</span></div>
+    <div class="grid c2" style="grid-template-columns:1.25fr 1fr;align-items:start">
+      <div>
+        <div class="ch"><div class="ic"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="4" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="8" cy="8" r="2.6" fill="none" stroke="#fff" stroke-width="1.6"/></svg></div><div><h4>Instagram + Facebook</h4><p>Увидел ролик — захотел. Цель рекламы: сообщения в WhatsApp</p><div class="trk"><i style="width:100%"></i></div></div><div class="pct">55%</div></div>
+        <div class="ch"><div class="ic"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M10.5 10.5L14 14" stroke="#fff" stroke-width="1.8"/></svg></div><div><h4>Google / Яндекс — поиск</h4><p>«измельчитель купить Алматы», «гранитная мойка»</p><div class="trk"><i style="width:36%"></i></div></div><div class="pct">20%</div></div>
+        <div class="ch"><div class="ic" style="background:var(--red)"><svg viewBox="0 0 16 16"><path d="M3 5h10l-1 8H4z" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M6 5a2 2 0 0 1 4 0" fill="none" stroke="#fff" stroke-width="1.6"/></svg></div><div><h4>Kaspi.kz</h4><p>Сравнивают цены и отзывы перед покупкой</p><div class="trk"><i style="width:27%"></i></div></div><div class="pct">15%</div></div>
+        <div class="ch"><div class="ic" style="background:var(--green)"><svg viewBox="0 0 16 16"><path d="M8 14s5-4.5 5-8a5 5 0 0 0-10 0c0 3.5 5 8 5 8z" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="8" cy="6" r="1.6" fill="#fff"/></svg></div><div><h4>2ГИС + TikTok</h4><p>Шоурум рядом · молодые семьи в новостройках</p><div class="trk"><i style="width:18%"></i></div></div><div class="pct">10%</div></div>
+      </div>
+      <div class="card dark" style="height:100%">
+        <span class="tag">Кампании в Instagram</span>
+        <div style="margin-top:3mm;display:grid;gap:2.2mm;font-size:8.6pt">
+          <div><b>Холодная</b> <span class="mut">— интересы: ремонт, интерьер, новостройки</span></div>
+          <div><b>Широкая</b> <span class="mut">— алгоритм сам ищет по креативу</span></div>
+          <div><b>Похожие</b> <span class="mut">— на покупателей из CRM</span></div>
+          <div><b>Ретаргетинг</b> <span class="mut">— смотрели видео, писали, не купили</span></div>
+          <div><b>Регионы</b> <span class="mut">— акцент на доставку по Казахстану</span></div>
+        </div>
+        <p style="margin-top:3.5mm;font-size:8pt;color:#ff8a90;font-weight:700">Оцениваем по цене продажи, а не по лайкам</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sh"><span class="n">02</span><h2>Лид-магниты</h2><span class="hint">зачем человеку оставлять заявку</span></div>
+    <div class="grid c3">
+      <div class="card dark mag"><div class="big">01</div><span class="tag">Главный</span><h4>«Подберём мойку и смеситель по фото вашей кухни за 5 минут»</h4><p class="mut">Фото в WhatsApp → 2–3 варианта с ценой</p></div>
+      <div class="card red mag"><div class="big">02</div><span class="tag">Квиз</span><h4>«5 вопросов — подберём комплект и закрепим цену»</h4><p class="mut">Сразу узнаём сроки, бюджет и город</p></div>
+      <div class="card mag"><div class="big">03</div><span class="tag">Измельчитель</span><h4>«Бесплатно проверим, подойдёт ли он к вашим трубам»</h4><p class="mut">Снимает главный страх покупки</p></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sh"><span class="n">03</span><h2>Объявления под тест</h2><span class="hint">видео 9:16 · хук за 1,5 секунды</span></div>
+    <div class="grid c3">
+      <div class="ad"><span class="tag" style="background:#FBE5E6">Измельчитель</span><div class="q">Выносите мусор каждый день? С Nagare забудете, где стоит ведро</div><div class="cta">Напишите «ХОЧУ»</div></div>
+      <div class="ad"><span class="tag" style="background:#FBE5E6">Измельчитель</span><div class="q">3 секунды — и отходов нет. Без запаха, мух и засоров</div><div class="cta">Цена с установкой</div></div>
+      <div class="ad"><span class="tag" style="background:#E6EFFB;color:#14529F">Ремонт</span><div class="q">Делаете кухню? Не покупайте мойку, пока не посмотрите это</div><div class="cta">Подбор по фото</div></div>
+      <div class="ad"><span class="tag" style="background:#E6EFFB;color:#14529F">Ремонт</span><div class="q">Комплект «мойка + смеситель» выгоднее. Закрепим цену на 7 дней</div><div class="cta">Пройти квиз</div></div>
+      <div class="ad"><span class="tag" style="background:#F2EAD8;color:#7A5A16">Эстеты</span><div class="q">Смеситель с наградой Red Dot. Красный, золото, графит — какой ваш?</div><div class="cta">Цвет к фасадам</div></div>
+      <div class="ad"><span class="tag" style="background:#E3F1E9;color:#1E6B45">Регионы</span><div class="q">Оригинал OMOIKIRI с гарантией — доставим в ваш город</div><div class="cta">Рассчитать доставку</div></div>
+    </div>
+  </div>
+  <div class="foot"><span>OMOIKIRI Kazakhstan · Реклама на заявки</span><span>1 / 2</span></div>
+</div>
+
+<!-- ================= PAGE 2 ================= -->
+<div class="page">
+  <div class="top2"><div class="brand"><svg width="26" height="20" viewBox="0 0 34 26"><rect x="1" y="1" width="32" height="24" rx="7" fill="none" stroke="#111316" stroke-width="2"/><path d="M12 6c3 4 4.5 6.5 4.5 9a4.5 4.5 0 0 1-9 0C7.5 12.5 9 10 12 6z" fill="#1E6FD9"/><path d="M22 6c3 4 4.5 6.5 4.5 9a4.5 4.5 0 0 1-9 0c0-2.5 1.5-5 4.5-9z" fill="#D7262E"/></svg>OMOIKIRI</div><span class="mut" style="font-size:8pt;font-weight:700">Обработка · учёт · расчёт · оптимизация</span></div>
+
+  <div class="sec" style="margin-top:6mm">
+    <div class="sh"><span class="n">04</span><h2>Заявка пришла — что дальше</h2><span class="hint">скорость ответа = продажи</span></div>
+    <div class="tl">
+      <div class="p"><div class="d"></div><b>0 сек</b><span>Автоответ: «Что ищете и ваш город?»</span></div>
+      <div class="p"><div class="d"></div><b>≤ 5 мин</b><span>Менеджер лично, просит фото кухни</span></div>
+      <div class="p"><div class="d"></div><b>≤ 30 мин</b><span>2–3 варианта с фото, ценой, сроком</span></div>
+      <div class="p"><div class="d"></div><b>2 ч / 24 ч</b><span>«Какой вариант ближе?» → видео-отзыв</span></div>
+    </div>
+    <div class="temp">
+      <div style="background:#FBE5E6"><b>🔥 Горячий</b>Покупка на этой неделе — звоним сразу</div>
+      <div style="background:#F6EEDC"><b>☀️ Тёплый</b>В этом месяце — подборка и напоминания</div>
+      <div style="background:#E6EFFB"><b>❄️ Холодный</b>«Просто смотрю» — прогрев и ретаргетинг</div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="grid c2" style="grid-template-columns:1fr 1fr">
+      <div>
+        <div class="sh"><span class="n">05</span><h2>Откуда заявка</h2></div>
+        <div class="chat">
+          <div class="bub me">Здравствуйте! Хочу подбор <span class="code">М1</span></div>
+          <div class="bub" style="margin-top:2mm">Здравствуйте! Пришлите фото кухни — подберу 2–3 варианта 😊</div>
+        </div>
+        <p style="font-size:8.4pt;margin-top:2.5mm;color:var(--ink2)">У каждого объявления своё <b>кодовое слово</b> в сообщении, у ссылок — UTM-метки. Менеджер ставит источник в CRM → видно, какой ролик приносит <b>продажи</b>.</p>
+      </div>
+      <div>
+        <div class="sh"><span class="n">06</span><h2>Ответы на возражения</h2></div>
+        <div class="card out" style="padding:3mm 3.5mm">
+          <div class="rule" style="grid-template-columns:78px 1fr"><span class="if">«Дорого»</span><span class="then">Комплект выгоднее + закрепим цену на 7 дней</span></div>
+          <div class="rule" style="grid-template-columns:78px 1fr"><span class="if">«Подумаю»</span><span class="then">Видео-отзыв клиента + цена держится неделю</span></div>
+          <div class="rule" style="grid-template-columns:78px 1fr"><span class="if">«Засорит трубы»</span><span class="then">Видео «4 правила» + бесплатная консультация</span></div>
+          <div class="rule" style="grid-template-columns:78px 1fr"><span class="if">«На Kaspi дешевле»</span><span class="then">Официальный представитель: оригинал и гарантия</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sh"><span class="n">07</span><h2>Сколько можно платить за заявку</h2><span class="hint">цифры — пример, подставляем реальные</span></div>
+    <div class="chain">
+      <div class="v"><b>250 000 ₸</b><small>средний чек</small></div><div class="op">× 30%</div>
+      <div class="v"><b>75 000 ₸</b><small>маржа с продажи</small></div><div class="op">× 40%</div>
+      <div class="v"><b>30 000 ₸</b><small>максимум на рекламу за клиента</small></div><div class="op">× 15%</div>
+      <div class="v res"><b>4 500 ₸</b><small>максимальная цена заявки</small></div>
+    </div>
+    <div class="grid c4 kpi" style="margin-top:3mm">
+      <div class="card"><div class="num">200</div><p class="mut">заявок за месяц при бюджете 600 000 ₸ и цене заявки 3 000 ₸</p></div>
+      <div class="card"><div class="num">30</div><p class="mut">продаж при конверсии 15%</p></div>
+      <div class="card"><div class="num">7,5 млн</div><p class="mut">₸ выручки</p></div>
+      <div class="card dark"><div class="num" style="color:#ff5a60">275%</div><p class="mut">окупаемость рекламы (ROMI)</p></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="grid c2" style="grid-template-columns:1.15fr 1fr;align-items:start">
+      <div>
+        <div class="sh"><span class="n">08</span><h2>Правила оптимизации</h2></div>
+        <div class="card out" style="padding:2mm 3.5mm">
+          <div class="rule"><span class="if">2 цены заявки потрачено — заявок нет</span><svg viewBox="0 0 16 16"><path d="M3 8h9M9 4l4 4-4 4" stroke="#D7262E" stroke-width="2" fill="none"/></svg><span class="then">Отключаем, новый креатив</span></div>
+          <div class="rule"><span class="if">Цена заявки ниже нормы 3 дня</span><svg viewBox="0 0 16 16"><path d="M3 8h9M9 4l4 4-4 4" stroke="#D7262E" stroke-width="2" fill="none"/></svg><span class="then">Бюджет +20–30%</span></div>
+          <div class="rule"><span class="if">Выше нормы на 30% — 3 дня</span><svg viewBox="0 0 16 16"><path d="M3 8h9M9 4l4 4-4 4" stroke="#D7262E" stroke-width="2" fill="none"/></svg><span class="then">Меняем аудиторию или оффер</span></div>
+          <div class="rule"><span class="if">Кликают, но не пишут</span><svg viewBox="0 0 16 16"><path d="M3 8h9M9 4l4 4-4 4" stroke="#D7262E" stroke-width="2" fill="none"/></svg><span class="then">Упрощаем действие</span></div>
+          <div class="rule"><span class="if">Пишут много, покупают мало</span><svg viewBox="0 0 16 16"><path d="M3 8h9M9 4l4 4-4 4" stroke="#D7262E" stroke-width="2" fill="none"/></svg><span class="then">Проверяем лиды и переписки</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="sh"><span class="n">09</span><h2>Первый месяц</h2></div>
+        <div style="display:grid;gap:2.4mm">
+          <div class="wk"><b>Неделя 1</b><span>Пиксель, CRM, коды. Тест: 3 креатива × 3 аудитории</span></div>
+          <div class="wk"><b>Неделя 2</b><span>Тест лид-магнитов: фото vs квиз. Запуск ретаргетинга</span></div>
+          <div class="wk"><b>Неделя 3</b><span>Бюджет — в лучшие связки, новые версии креативов</span></div>
+          <div class="wk"><b>Неделя 4</b><span>Похожие аудитории на покупателей. Итоговый отчёт</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card dark" style="margin-top:4mm;display:flex;align-items:center;gap:4mm;padding:3mm 4.5mm">
+    <div style="font-size:22pt;font-weight:800;color:#ff5a60;line-height:1">→</div>
+    <p style="font-size:9.2pt"><b>Каждый день маркетологу:</b> <span class="mut">расход · заявки · цена заявки · горячие · продажи · что меняем — по каждой кампании.</span></p>
+  </div>
+  <div class="foot"><span>OMOIKIRI Kazakhstan · Реклама на заявки</span><span>2 / 2</span></div>
+</div>
+
+</body>
+</html>
