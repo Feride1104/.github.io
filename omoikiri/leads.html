@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>OMOIKIRI — реклама на заявки</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+JP:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#121417;--ink2:#3B4048;--mut:#7A808A;--line:#E4E1DC;--bg:#FFFFFF;--paper:#F6F4F0;--red:#D7262E;--red2:#A8141B;--redSoft:#FBE9E9;--blue:#1E6FD9;--blueSoft:#E7F0FC;--gold:#B8913A;--ok:#1E8E5A}
+@page{size:A4;margin:16mm 14mm 16mm 14mm}
+@page:first{margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 9.8pt/1.45 Manrope,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1,h2,h3,h4{margin:0;line-height:1.15;letter-spacing:-.01em}
+p{margin:0 0 8px}
+.sec{break-before:page}
+.kicker{font-size:8pt;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.kicker:before{content:"";width:18px;height:2px;background:var(--red)}
+h2{font-size:22pt;font-weight:800;margin-bottom:6px}
+.lead{font-size:11pt;color:var(--ink2);max-width:150mm;margin-bottom:16px}
+h3{font-size:13pt;font-weight:800;margin:18px 0 8px;break-after:avoid}
+.tight td{padding:4px 8px}.tight th{padding:5px 8px}
+.newpage{break-before:page}
+h4{font-size:10.5pt;font-weight:800;margin:0 0 4px}
+.mut{color:var(--mut)}.small{font-size:8.6pt}.red{color:var(--red)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.card{background:var(--paper);border-radius:12px;padding:12px 14px;break-inside:avoid}
+.card.dark{background:var(--ink);color:#fff}.card.dark .mut{color:#A9AFB8}
+.card.red{background:var(--red);color:#fff}
+.card.line{background:#fff;border:1px solid var(--line)}
+.avoid{break-inside:avoid}
+table{width:100%;border-collapse:collapse;font-size:8.8pt;break-inside:auto}
+th{background:var(--ink);color:#fff;text-align:left;font-weight:700;padding:6px 8px;font-size:8.2pt}
+th:first-child{border-top-left-radius:8px}th:last-child{border-top-right-radius:8px}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr{break-inside:avoid}
+tr:nth-child(even) td{background:#FBFAF8}
+.tag{display:inline-block;font-size:7.6pt;font-weight:700;padding:2px 7px;border-radius:20px;background:var(--redSoft);color:var(--red2);margin:1px 2px 1px 0}
+.tag.b{background:var(--blueSoft);color:#14529F}.tag.g{background:#EEECE7;color:var(--ink2)}.tag.k{background:var(--ink);color:#fff}
+ul{margin:4px 0 8px;padding-left:16px}li{margin:2px 0}
+ul.check{list-style:none;padding-left:0}ul.check li{padding-left:20px;position:relative}ul.check li:before{content:"";position:absolute;left:0;top:3px;width:11px;height:11px;border:1.5px solid var(--red);border-radius:3px}
+.num{font-size:26pt;font-weight:800;line-height:1;color:var(--red)}
+.quote{border-left:3px solid var(--red);padding:6px 0 6px 12px;font-size:12pt;font-weight:700;margin:10px 0}
+.note{background:var(--blueSoft);border-radius:10px;padding:8px 12px;font-size:8.8pt;color:#14406F;break-inside:avoid;margin:8px 0}
+.note b{color:#0E3260}
+/* cover */
+.cover{height:297mm;width:210mm;background:#0E0F11;color:#fff;position:relative;overflow:hidden;padding:22mm 18mm}
+.cover .jp{position:absolute;right:-8mm;top:40mm;font-family:'Noto Serif JP',serif;font-size:120pt;color:rgba(255,255,255,.05);writing-mode:vertical-rl;line-height:1}
+.cover .logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3em;font-size:11pt}
+.cover h1{font-size:44pt;font-weight:800;margin-top:58mm;line-height:1.02}
+.cover h1 span{color:var(--red)}
+.cover .sub{font-size:13pt;color:#C9CDD3;margin-top:14px;max-width:130mm}
+.cover .meta{position:absolute;left:18mm;right:18mm;bottom:20mm;display:flex;justify-content:space-between;border-top:1px solid #2A2D33;padding-top:12px;font-size:9pt;color:#A9AFB8}
+.cover .ring{position:absolute;right:22mm;bottom:52mm;width:76mm;height:76mm;border-radius:50%;background:radial-gradient(circle at 40% 35%,#E8343C,#8E0F15 70%);box-shadow:0 0 120px rgba(215,38,46,.45)}
+/* toc */
+.toc{columns:2;column-gap:14mm;font-size:10pt}
+.toc div{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+.toc b{color:var(--red);width:22px}
+/* persona */
+.persona{display:grid;grid-template-columns:44px 1fr;gap:10px}
+.ava{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;font-size:13pt}
+.kv{display:grid;grid-template-columns:78px 1fr;gap:2px 8px;font-size:8.7pt;margin-top:6px}.kv span:nth-child(odd){color:var(--mut);font-weight:600}
+/* storyboard */
+.reel{break-before:page}
+.reelhead{display:grid;grid-template-columns:1fr 150px;gap:14px;align-items:start;margin-bottom:10px}
+.phone{width:150px;height:266px;border-radius:22px;background:#0E0F11;padding:7px;break-inside:avoid}
+.screen{width:100%;height:100%;border-radius:16px;position:relative;overflow:hidden;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:14px 10px}
+.screen .top{font-size:6.5pt;font-weight:800;letter-spacing:.2em;text-align:center;opacity:.85}
+.screen .hook{font-size:13pt;font-weight:800;line-height:1.05;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.screen .cta{font-size:7pt;font-weight:700;background:var(--red);border-radius:20px;padding:4px 8px;text-align:center}
+.meta3{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}
+.sb td:first-child{font-weight:800;color:var(--red);white-space:nowrap}
+.sb td:nth-child(2){white-space:nowrap;color:var(--mut);font-weight:600}
+/* angles */
+.angle{text-align:center;font-size:8.4pt}
+.angle svg{width:100%;height:72px;display:block;margin-bottom:4px}
+.angle b{display:block;font-size:9pt}
+/* calendar */
+.cal{display:grid;grid-template-columns:52px repeat(7,1fr);gap:3px;font-size:7.6pt}
+.cal .h{font-weight:800;text-align:center;color:var(--mut);padding:3px 0}
+.cal .w{font-weight:800;display:flex;align-items:center;color:var(--ink2)}
+.cal .c{border-radius:6px;padding:5px 5px;min-height:46px;line-height:1.25;font-weight:600}
+.r1{background:#FBE1E2;color:#8E1016}.r2{background:#E1ECFB;color:#123E78}.r3{background:#EFE6D2;color:#6B5214}.r4{background:#E3E8E5;color:#2F4A3C}.r5{background:#ECE7F5;color:#3E2D6B}.r6{background:#121417;color:#fff}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:8pt;margin:8px 0}
+.legend span{display:flex;align-items:center;gap:5px}.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+/* bars */
+.bar{display:grid;grid-template-columns:140px 1fr 44px;gap:8px;align-items:center;font-size:8.8pt;margin:5px 0}
+.bar .t{height:14px;background:#F0EEEA;border-radius:4px;overflow:hidden}
+.bar .f{height:100%;background:var(--red);border-radius:0 4px 4px 0}
+.bar .v{font-weight:800;text-align:right}
+/* gantt */
+.gantt{display:grid;grid-template-columns:150px repeat(12,1fr);gap:2px;font-size:7.8pt;align-items:center}
+.gantt .h{text-align:center;color:var(--mut);font-weight:700}
+.gantt .l{font-weight:600;padding:1px 0}
+.gantt .g{height:9px;border-radius:3px}
+/* mockups */
+.post{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;break-inside:avoid;font-size:8pt}
+.post .ph{padding:6px 8px;display:flex;align-items:center;gap:6px;font-weight:700}
+.post .ph i{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--red);display:inline-block}
+.post .img{aspect-ratio:4/3;display:flex;flex-direction:column;justify-content:center;padding:14px;color:#fff;position:relative}
+.post .img h5{margin:0;font-size:13pt;line-height:1.05;font-weight:800}
+.post .img small{opacity:.85;font-size:7.5pt;margin-top:6px;display:block}
+.post .txt{padding:7px 9px}
+.post .btn{margin:0 9px 9px;background:var(--blue);color:#fff;border-radius:6px;text-align:center;padding:5px;font-weight:700}
+.slides{display:flex;gap:6px}
+.slide{flex:1;aspect-ratio:4/5;border-radius:8px;padding:8px;color:#fff;font-size:7pt;display:flex;flex-direction:column;justify-content:space-between;font-weight:600}
+.slide b{font-size:9pt;line-height:1.1}
+/* crm */
+.pipe{display:flex;gap:4px}
+.pipe div{flex:1;background:var(--ink);color:#fff;padding:8px 6px 8px 12px;font-size:7.8pt;font-weight:700;clip-path:polygon(0 0,88% 0,100% 50%,88% 100%,0 100%,10% 50%);min-height:52px;display:flex;flex-direction:column;justify-content:center}
+.pipe div:first-child{clip-path:polygon(0 0,88% 0,100% 50%,88% 100%,0 100%)}
+.pipe small{font-weight:500;opacity:.7;font-size:6.8pt}
+.foot{margin-top:14px;font-size:8pt;color:var(--mut);border-top:1px solid var(--line);padding-top:8px}
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="jp">問い合わせ</div>
+  <div class="logo"><svg width="34" height="26" viewBox="0 0 34 26"><rect x="1" y="1" width="32" height="24" rx="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 6c3 4 4.5 6.5 4.5 9a4.5 4.5 0 0 1-9 0C7.5 12.5 9 10 12 6z" fill="#1E6FD9"/><path d="M22 6c3 4 4.5 6.5 4.5 9a4.5 4.5 0 0 1-9 0c0-2.5 1.5-5 4.5-9z" fill="#D7262E"/></svg>OMOIKIRI · KAZAKHSTAN</div>
+  <h1>Реклама<br>на заявки:<br><span>лидогенерация.</span></h1>
+  <div class="sub">Как получать стабильный поток заявок в WhatsApp: каналы, рекламный кабинет, лид-магниты, квиз, тексты объявлений, обработка лидов, расчёт стоимости заявки и правила оптимизации.</div>
+  <div class="ring"></div>
+  <div class="meta"><span>Приложение к рекламной кампании · OMOIKIRI Kazakhstan</span><span>Декабрь 2026</span></div>
+</section>
+
+<!-- 1 SUMMARY -->
+<section>
+  <div class="kicker">01 · Суть</div>
+  <h2>Система лидогенерации на одной странице</h2>
+  <p class="lead">Цель — не лайки, а <b>заявки по понятной цене, которые превращаются в продажи</b>. Каждая заявка подписана источником, каждый тенге рекламы можно проследить до оплаты.</p>
+  <div class="avoid">
+  <svg viewBox="0 0 600 150" width="100%" style="display:block;margin:6px 0 10px">
+    <g font-family="Manrope" font-weight="800" text-anchor="middle" font-size="11">
+      <rect x="2" y="40" width="100" height="62" rx="12" fill="#121417"/><text x="52" y="66" fill="#fff">РЕКЛАМА</text><text x="52" y="84" fill="#A9AFB8" font-size="8.5" font-weight="600">Meta · Google · 2ГИС</text>
+      <rect x="126" y="40" width="100" height="62" rx="12" fill="#3B2427"/><text x="176" y="66" fill="#fff">ЛИД-МАГНИТ</text><text x="176" y="84" fill="#E5C9CA" font-size="8.5" font-weight="600">квиз · подбор по фото</text>
+      <rect x="250" y="40" width="100" height="62" rx="12" fill="#8E1016"/><text x="300" y="66" fill="#fff">ЗАЯВКА</text><text x="300" y="84" fill="#F3C9CB" font-size="8.5" font-weight="600">WhatsApp · форма</text>
+      <rect x="374" y="40" width="100" height="62" rx="12" fill="#D7262E"/><text x="424" y="66" fill="#fff">МЕНЕДЖЕР</text><text x="424" y="84" fill="#FFE1E2" font-size="8.5" font-weight="600">ответ ≤ 5 минут</text>
+      <rect x="498" y="40" width="100" height="62" rx="12" fill="#1E6FD9"/><text x="548" y="66" fill="#fff">ПРОДАЖА</text><text x="548" y="84" fill="#DCE9FB" font-size="8.5" font-weight="600">CRM · отчёт</text>
+      <g stroke="#7A808A" stroke-width="2" fill="none"><path d="M104 71h18M228 71h18M352 71h18M476 71h18"/></g>
+      <path d="M548 108 C548 140, 52 140, 52 108" stroke="#D7262E" stroke-width="1.6" fill="none" stroke-dasharray="4 3"/>
+      <text x="300" y="146" fill="#D7262E" font-size="9">данные о продажах из CRM → оптимизация рекламы и похожие аудитории</text>
+    </g>
+  </svg>
+  </div>
+  <div class="grid4">
+    <div class="card"><div class="num">5</div><div class="small mut">каналов привлечения заявок</div></div>
+    <div class="card"><div class="num">4</div><div class="small mut">лид-магнита под разные сегменты</div></div>
+    <div class="card"><div class="num">12</div><div class="small mut">готовых текстов объявлений</div></div>
+    <div class="card"><div class="num">5′</div><div class="small mut">максимальное время ответа на заявку</div></div>
+  </div>
+  <h3>Главные принципы</h3>
+  <div class="grid3">
+    <div class="card line"><span class="tag">1</span><h4 style="margin-top:6px">Заявка = продажа?</h4><p class="small mut" style="margin:0">Оцениваем рекламу не по цене клика и не по цене лида, а по цене <b>продажи</b> и окупаемости (ROMI).</p></div>
+    <div class="card line"><span class="tag b">2</span><h4 style="margin-top:6px">Скорость решает</h4><p class="small mut" style="margin:0">Чем быстрее менеджер ответил, тем выше шанс продажи. Норматив — до 5 минут в рабочее время, бот — мгновенно.</p></div>
+    <div class="card line"><span class="tag g">3</span><h4 style="margin-top:6px">Тест → масштаб</h4><p class="small mut" style="margin:0">Сначала маленькими бюджетами находим рабочие связки, потом вкладываем деньги только в них.</p></div>
+  </div>
+</section>
+
+<!-- 2 CHANNELS -->
+<section class="sec">
+  <div class="kicker">02 · Каналы</div>
+  <h2>Откуда берём заявки</h2>
+  <p class="lead">Разные каналы ловят клиента на разных этапах: Instagram — «увидел и захотел», поиск и Kaspi — «уже ищу и готов купить».</p>
+  <table>
+    <tr><th style="width:17%">Канал</th><th style="width:22%">Формат</th><th>Кого ловим</th><th style="width:20%">Тип заявки</th><th style="width:12%">Бюджет</th></tr>
+    <tr><td><b>Meta (Instagram + Facebook)</b></td><td>Reels, Stories, карусели; цель «Сообщения» и «Лид-форма»</td><td>Ремонт в новостройке, эстеты, хозяйки. Основной канал</td><td>WhatsApp, Direct, мгновенная форма</td><td>50–60%</td></tr>
+    <tr><td><b>Google Ads / Яндекс Директ</b></td><td>Поиск, товарные объявления</td><td>Горячий спрос: «измельчитель пищевых отходов купить Алматы», «гранитная мойка»</td><td>Звонок, WhatsApp с сайта, квиз</td><td>15–20%</td></tr>
+    <tr><td><b>Kaspi.kz</b></td><td>Продвижение карточек товаров</td><td>Те, кто сравнивает цены и отзывы перед покупкой</td><td>Заказ в Kaspi</td><td>10–15%</td></tr>
+    <tr><td><b>2ГИС</b></td><td>Рекламная карточка шоурума</td><td>Ищут «сантехника рядом», хотят посмотреть вживую</td><td>Звонок, маршрут, визит</td><td>5%</td></tr>
+    <tr><td><b>TikTok</b></td><td>In-feed видео, лид-форма</td><td>Молодые семьи, новостройки; дешёвый охват для прогрева</td><td>Форма, переход в WhatsApp</td><td>5–10%</td></tr>
+  </table>
+  <div class="note"><b>Почему WhatsApp — главная точка входа:</b> в Казахстане клиенты привыкли общаться с магазинами в WhatsApp, порог входа минимальный: одно нажатие на кнопку. Поэтому основная цель рекламы в Meta — «Сообщения в WhatsApp».</div>
+
+  <h3>Структура рекламного кабинета Meta</h3>
+  <table>
+    <tr><th>Кампания</th><th>Цель</th><th>Аудитория</th><th>Креативы</th><th>Доля</th></tr>
+    <tr><td><b>LEAD_cold_interests</b></td><td>Сообщения (WhatsApp)</td><td>25–55, Алматы/Астана; интересы: ремонт, дизайн интерьера, новостройки, кухни, IKEA, Kaspi</td><td>Ролик «Мусорное ведро», ASMR, «Какой цвет»</td><td>35%</td></tr>
+    <tr><td><b>LEAD_broad</b></td><td>Сообщения</td><td>Широкая аудитория без интересов — алгоритм ищет сам по креативу</td><td>2 лучших ролика</td><td>15%</td></tr>
+    <tr><td><b>LEAD_lookalike</b></td><td>Сообщения / лид-форма</td><td>Похожие 1–3% на клиентов из CRM (выгрузка телефонов)</td><td>Отзыв клиентки, комплект</td><td>20%</td></tr>
+    <tr><td><b>LEAD_retarget</b></td><td>Сообщения</td><td>Смотрели 50%+ видео, заходили в профиль, писали 7–30 дней назад, но не купили</td><td>«4 правила», отзывы, оффер с дедлайном</td><td>20%</td></tr>
+    <tr><td><b>LEAD_regions</b></td><td>Сообщения</td><td>Шымкент, Караганда, Актобе, Атырау, Павлодар — упор на доставку</td><td>«Доставим в ваш город»</td><td>10%</td></tr>
+  </table>
+  <p class="small mut" style="margin-top:6px">Названия кампаний по шаблону <b>ЦЕЛЬ_аудитория_гео_дата</b> — чтобы в отчётах было сразу понятно, что есть что.</p>
+</section>
+
+<!-- 3 LEAD MAGNETS -->
+<section class="sec">
+  <div class="kicker">03 · Лид-магниты</div>
+  <h2>Зачем человеку оставлять заявку</h2>
+  <p class="lead">«Напишите нам» — слабый призыв. Человек оставляет контакт, когда получает понятную пользу прямо сейчас.</p>
+  <div class="grid2">
+    <div class="card dark"><span class="tag">№1 · главный</span><h4 style="margin-top:8px;font-size:12pt">«Подберём мойку и смеситель по фото вашей кухни за 5 минут»</h4><p class="small mut" style="margin:6px 0 0">Клиент присылает фото фасадов в WhatsApp, менеджер отправляет 2–3 варианта с ценами и визуализацией цвета. Работает для всех сегментов.</p></div>
+    <div class="card red"><span class="tag k">№2 · квиз</span><h4 style="margin-top:8px;font-size:12pt">«Ответьте на 5 вопросов — подберём идеальный комплект и закрепим цену»</h4><p class="small" style="margin:6px 0 0;opacity:.9">Квиз-страница: собирает телефон и сразу квалифицирует клиента (сроки, бюджет, тип кухни).</p></div>
+    <div class="card"><span class="tag b">№3 · измельчитель</span><h4 style="margin-top:8px">«Бесплатная консультация: подойдёт ли измельчитель к вашей мойке и трубам»</h4><p class="small mut" style="margin:6px 0 0">Снимает главный страх — «не подойдёт / засорит». После консультации — расчёт с установкой.</p></div>
+    <div class="card"><span class="tag g">№4 · для дизайнеров</span><h4 style="margin-top:8px">«3D-модели и каталог цветов OMOIKIRI для ваших проектов»</h4><p class="small mut" style="margin:6px 0 0">B2B-лиды: дизайнер оставляет контакты, получает файлы и предложение о партнёрстве.</p></div>
+  </div>
+  <div class="note"><b>Усилители заявки (согласовать с руководством):</b> закрепление цены на 7 дней, бесплатная доставка при заказе комплекта, подарок (средство для ухода за мойкой) при оформлении до конца недели. Дедлайн повышает конверсию, но обещаем только то, что компания реально готова дать.</div>
+
+  <h3>Квиз «Подберите комплект за 1 минуту»</h3>
+  <table>
+    <tr><th style="width:8%">Шаг</th><th style="width:38%">Вопрос</th><th>Варианты ответа</th></tr>
+    <tr><td>1</td><td>Что вы ищете?</td><td>Мойку · Смеситель · Измельчитель · Комплект «под ключ»</td></tr>
+    <tr><td>2</td><td>Какой цвет фасадов кухни?</td><td>Светлые · Тёмные · Дерево · Цветные · Ещё не выбрали (можно прикрепить фото)</td></tr>
+    <tr><td>3</td><td>Какой материал мойки нравится?</td><td>Гранит · Нержавеющая сталь · Помогите выбрать</td></tr>
+    <tr><td>4</td><td>Когда планируете покупку?</td><td>В течение недели · В этом месяце · Через 1–3 месяца · Просто смотрю</td></tr>
+    <tr><td>5</td><td>Ваш город?</td><td>Алматы · Астана · Другой город (доставка)</td></tr>
+    <tr><td>✓</td><td><b>Куда отправить подборку?</b></td><td>Имя + телефон (WhatsApp). Кнопка: «Получить подборку и цену»</td></tr>
+  </table>
+  <p class="small mut" style="margin-top:6px">Ответ на шаг 4 сразу показывает «теплоту» клиента: «в течение недели» — звоним первыми, «просто смотрю» — в прогрев.</p>
+</section>
+
+<!-- 4 ADS -->
+<section class="sec">
+  <div class="kicker">04 · Объявления</div>
+  <h2>12 текстов объявлений под тест</h2>
+  <p class="lead">Под каждый сегмент — 3 подхода: <span class="tag">боль</span> <span class="tag b">выгода</span> <span class="tag g">оффер</span>. Тестируем, оставляем победителей.</p>
+  <table>
+    <tr><th style="width:13%">Сегмент</th><th style="width:9%">Подход</th><th>Заголовок / первая строка</th><th style="width:30%">Призыв (CTA)</th></tr>
+    <tr><td rowspan="3"><b>Измельчитель</b></td><td><span class="tag">боль</span></td><td>Выносите мусор каждый день? С измельчителем Nagare — забудете, где стоит ведро 🗑</td><td>«Напишите "ХОЧУ" — подберём модель под вашу мойку»</td></tr>
+    <tr><td><span class="tag b">выгода</span></td><td>3 секунды — и пищевых отходов нет. Без запаха, мух и засоров</td><td>«Узнать цену с установкой»</td></tr>
+    <tr><td><span class="tag g">оффер</span></td><td>Измельчитель + консультация мастера, подойдёт ли он к вашим трубам — бесплатно</td><td>«Записаться на консультацию»</td></tr>
+    <tr><td rowspan="3"><b>Ремонт</b></td><td><span class="tag">боль</span></td><td>Делаете ремонт кухни? Не покупайте мойку, пока не посмотрите это</td><td>«Получить подборку по фото кухни»</td></tr>
+    <tr><td><span class="tag b">выгода</span></td><td>Японская мойка и смеситель с официальной гарантией — один раз и на годы</td><td>«Подобрать комплект за 5 минут»</td></tr>
+    <tr><td><span class="tag g">оффер</span></td><td>Комплект «мойка + смеситель» выгоднее, чем по отдельности. Закрепим цену на 7 дней</td><td>«Пройти квиз и закрепить цену»</td></tr>
+    <tr><td rowspan="3"><b>Эстеты</b></td><td><span class="tag">боль</span></td><td>Обычный смеситель портит дизайн всей кухни. Сравните 👇</td><td>«Подобрать цвет к фасадам»</td></tr>
+    <tr><td><span class="tag b">выгода</span></td><td>Смеситель, отмеченный наградой Red Dot. Красный, золото, графит — какой ваш?</td><td>«Получить каталог цветов»</td></tr>
+    <tr><td><span class="tag g">оффер</span></td><td>Пришлите фото кухни — покажем, как будет смотреться смеситель именно у вас</td><td>«Отправить фото в WhatsApp»</td></tr>
+    <tr><td rowspan="3"><b>Регионы</b></td><td><span class="tag">боль</span></td><td>В вашем городе нет оригинальной японской сантехники? Привезём сами</td><td>«Узнать сроки доставки»</td></tr>
+    <tr><td><span class="tag b">выгода</span></td><td>Официальный представитель OMOIKIRI: оригинал, гарантия, доставка по всему Казахстану</td><td>«Подобрать и рассчитать доставку»</td></tr>
+    <tr><td><span class="tag g">оффер</span></td><td>Закажите комплект — доставим в ваш город (условия уточняются)</td><td>«Написать менеджеру»</td></tr>
+  </table>
+  <div class="grid2" style="margin-top:10px">
+    <div class="card"><h4>Правила текста объявления</h4><ul class="small" style="margin:0"><li>Первая строка — боль или выгода, без «Мы рады представить…»</li><li>1 объявление = 1 мысль = 1 действие</li><li>Цифры и конкретика: «3 секунды», «5 минут», «7 дней»</li><li>Казахоязычные версии лучших объявлений — отдельный тест</li></ul></div>
+    <div class="card"><h4>Правила креатива</h4><ul class="small" style="margin:0"><li>Видео 9:16, хук в первые 1,5 секунды</li><li>Продукт «в деле», а не на белом фоне</li><li>Субтитры и крупный текст-оффер на первом кадре</li><li>Менять креатив, когда частота &gt; 3 или CTR падает</li></ul></div>
+  </div>
+</section>
+
+<!-- 5 LEAD PROCESSING -->
+<section class="sec">
+  <div class="kicker">05 · Обработка заявок</div>
+  <h2>Лид пришёл — что дальше</h2>
+  <p class="lead">Половина рекламного бюджета теряется не в рекламе, а в медленных и неуверенных ответах. Поэтому прописываем, что происходит с каждой заявкой.</p>
+  <h3>Регламент: первые 24 часа</h3>
+  <table>
+    <tr><th style="width:16%">Время</th><th>Действие</th><th style="width:22%">Кто</th></tr>
+    <tr><td><b>0 сек</b></td><td>Автоответ в WhatsApp: приветствие + 2 быстрых вопроса (что ищете, город) + «менеджер ответит в течение 5 минут»</td><td>WhatsApp Business / бот</td></tr>
+    <tr><td><b>≤ 5 мин</b></td><td>Менеджер отвечает лично, уточняет задачу, просит фото кухни</td><td>Менеджер</td></tr>
+    <tr><td><b>≤ 30 мин</b></td><td>Отправка 2–3 вариантов с фото, ценой и сроком доставки</td><td>Менеджер</td></tr>
+    <tr><td><b>2 часа</b></td><td>Если молчит — короткое сообщение: «Какой вариант ближе — первый или второй?»</td><td>Менеджер</td></tr>
+    <tr><td><b>24 часа</b></td><td>Если молчит — полезное видео (отзыв или «4 правила») + мягкий вопрос</td><td>Менеджер / CRM-напоминание</td></tr>
+  </table>
+  <h3>Квалификация заявки (метки в CRM)</h3>
+  <div class="grid3">
+    <div class="card" style="border-top:4px solid var(--red)"><h4>🔥 Горячий</h4><p class="small mut" style="margin:0">Покупка в течение недели, знает, что хочет. Приоритет, звонок в течение 5 минут.</p></div>
+    <div class="card" style="border-top:4px solid var(--gold)"><h4>☀️ Тёплый</h4><p class="small mut" style="margin:0">Ремонт идёт, покупка в этом месяце. Подборка + напоминания по графику.</p></div>
+    <div class="card" style="border-top:4px solid var(--blue)"><h4>❄️ Холодный</h4><p class="small mut" style="margin:0">«Просто смотрю», 1–3 месяца. Прогрев: полезный контент раз в неделю, ретаргетинг.</p></div>
+  </div>
+  <h3>Скрипт первого ответа в WhatsApp</h3>
+  <div class="card line avoid">
+    <p class="small" style="margin:0 0 6px"><b>Менеджер:</b> «Здравствуйте, [имя]! Меня зовут [имя], я помогу подобрать сантехнику OMOIKIRI 😊 Подскажите, пожалуйста: вы делаете ремонт или меняете мойку на уже готовой кухне?»</p>
+    <p class="small" style="margin:0 0 6px"><b>Далее:</b> «Пришлите, пожалуйста, фото кухни или фасадов — подберу 2–3 варианта, которые будут смотреться у вас лучше всего, и сразу напишу цены»</p>
+    <p class="small" style="margin:0"><b>Закрытие:</b> «Могу закрепить для вас эту цену на 7 дней и рассчитать доставку. Оформляем?»</p>
+  </div>
+  <h3>Ответы на частые возражения</h3>
+  <table>
+    <tr><th style="width:28%">Возражение</th><th>Ответ</th></tr>
+    <tr><td>«Дорого»</td><td>«Понимаю. Давайте посчитаем на срок службы: мойка служит годами, а дешёвые аналоги часто теряют вид за 1–2 года. Могу предложить комплект — он выгоднее, чем покупать по отдельности»</td></tr>
+    <tr><td>«Подумаю»</td><td>«Конечно! Чтобы было проще решить, отправлю видео, как это выглядит у наших клиентов. И могу закрепить цену на 7 дней, чтобы вы ничего не потеряли»</td></tr>
+    <tr><td>«Измельчитель засорит трубы»</td><td>«Это частый миф. Если соблюдать простые правила, засоров нет — вот короткое видео. Мастер может бесплатно проконсультировать, подойдёт ли он к вашим трубам»</td></tr>
+    <tr><td>«На Kaspi дешевле»</td><td>«Мы официальный представитель: оригинал и гарантия. Если хотите — помогу проверить, оригинал ли то предложение»</td></tr>
+  </table>
+</section>
+
+<!-- 6 RETARGETING + TRACKING -->
+<section class="sec">
+  <div class="kicker">06 · Догрев и аналитика</div>
+  <h2>Ретаргетинг и учёт каждой заявки</h2>
+  <h3>Цепочка ретаргетинга</h3>
+  <div class="avoid">
+  <svg viewBox="0 0 600 120" width="100%" style="display:block">
+    <line x1="30" y1="50" x2="580" y2="50" stroke="#C9C5BE" stroke-width="2"/>
+    <g font-family="Manrope" text-anchor="middle">
+      <circle cx="40" cy="50" r="10" fill="#121417"/><text x="40" y="30" font-size="10" font-weight="800">День 0</text><text x="40" y="78" font-size="8.5" fill="#3B4048">Посмотрел ролик</text><text x="40" y="90" font-size="8.5" fill="#3B4048">или зашёл в профиль</text>
+      <circle cx="170" cy="50" r="10" fill="#8E1016"/><text x="170" y="30" font-size="10" font-weight="800">1–3 дня</text><text x="170" y="78" font-size="8.5" fill="#3B4048">Отзыв клиента +</text><text x="170" y="90" font-size="8.5" fill="#3B4048">«подбор по фото»</text>
+      <circle cx="300" cy="50" r="10" fill="#D7262E"/><text x="300" y="30" font-size="10" font-weight="800">4–7 дней</text><text x="300" y="78" font-size="8.5" fill="#3B4048">«4 правила» —</text><text x="300" y="90" font-size="8.5" fill="#3B4048">снимаем страхи</text>
+      <circle cx="430" cy="50" r="10" fill="#1E6FD9"/><text x="430" y="30" font-size="10" font-weight="800">8–14 дней</text><text x="430" y="78" font-size="8.5" fill="#3B4048">Оффер с дедлайном:</text><text x="430" y="90" font-size="8.5" fill="#3B4048">закрепим цену</text>
+      <circle cx="560" cy="50" r="10" fill="#B8913A"/><text x="560" y="30" font-size="10" font-weight="800">15–30 дней</text><text x="560" y="78" font-size="8.5" fill="#3B4048">Кухни клиентов,</text><text x="560" y="90" font-size="8.5" fill="#3B4048">новинки, цвета</text>
+    </g>
+  </svg>
+  </div>
+  <p class="small mut">Исключаем из ретаргетинга тех, кто уже купил (выгрузка из CRM) — не тратим на них деньги.</p>
+
+  <h3>UTM-метки: откуда пришла каждая заявка</h3>
+  <table>
+    <tr><th style="width:22%">Параметр</th><th>Пример</th><th style="width:34%">Что показывает</th></tr>
+    <tr><td>utm_source</td><td>instagram / google / 2gis / tiktok / blogger_aliya</td><td>Площадка</td></tr>
+    <tr><td>utm_medium</td><td>paid / organic / referral</td><td>Платно или бесплатно</td></tr>
+    <tr><td>utm_campaign</td><td>lead_cold_almaty_dec</td><td>Рекламная кампания</td></tr>
+    <tr><td>utm_content</td><td>reels_musor_v2</td><td>Конкретный креатив</td></tr>
+  </table>
+  <div class="note"><b>Для заявок в WhatsApp</b> UTM не передаются, поэтому в каждом объявлении — своё кодовое слово в предзаполненном сообщении: «Здравствуйте! Хочу подбор (М1)». Менеджер видит код и ставит источник в CRM. Плюс отдельный номер или промокод для блогеров.</div>
+
+  <h3>Что смотрим в отчёте</h3>
+  <table>
+    <tr><th>Метрика</th><th>Формула</th><th>Зачем</th></tr>
+    <tr><td><b>CTR</b></td><td>Клики ÷ показы</td><td>Цепляет ли креатив</td></tr>
+    <tr><td><b>CPL</b> — цена лида</td><td>Расход ÷ заявки</td><td>Сколько стоит одна заявка</td></tr>
+    <tr><td><b>CR</b> — конверсия в продажу</td><td>Продажи ÷ заявки</td><td>Качество лидов и работа менеджеров</td></tr>
+    <tr><td><b>CAC</b> — цена клиента</td><td>Расход ÷ продажи</td><td>Сколько стоит один покупатель</td></tr>
+    <tr><td><b>ROMI</b></td><td>(Валовая прибыль − расход) ÷ расход × 100%</td><td>Окупается ли реклама</td></tr>
+  </table>
+</section>
+
+<!-- 7 UNIT ECONOMICS -->
+<section class="sec">
+  <div class="kicker">07 · Расчёт</div>
+  <h2>Сколько можно платить за заявку</h2>
+  <p class="lead">Прежде чем запускать рекламу, считаем <b>максимально допустимую цену лида</b>. Тогда сразу понятно, какая связка прибыльная, а какую выключать.</p>
+  <div class="card line avoid">
+    <h4>Пример расчёта <span class="mut small">(цифры условные — подставляем реальные средний чек и маржу компании)</span></h4>
+    <table style="margin-top:6px">
+      <tr><th>Показатель</th><th>Значение</th><th>Как получили</th></tr>
+      <tr><td>Средний чек</td><td><b>250 000 ₸</b></td><td>Данные CRM (пример)</td></tr>
+      <tr><td>Маржа</td><td><b>30% → 75 000 ₸</b></td><td>Прибыль с одной продажи до рекламы</td></tr>
+      <tr><td>Допустимая доля на рекламу</td><td><b>40% маржи → 30 000 ₸</b></td><td>Максимальный CAC</td></tr>
+      <tr><td>Конверсия заявки в продажу</td><td><b>15%</b></td><td>Каждый 7-й лид покупает</td></tr>
+      <tr><td><b>Максимальная цена лида</b></td><td><b class="red">30 000 × 15% = 4 500 ₸</b></td><td>Дороже — реклама в минус</td></tr>
+    </table>
+  </div>
+  <h3>Прогноз на месяц при бюджете 600 000 ₸ (пример)</h3>
+  <div class="grid4">
+    <div class="card"><div class="num">200</div><div class="small mut">заявок при CPL 3 000 ₸</div></div>
+    <div class="card"><div class="num">30</div><div class="small mut">продаж при конверсии 15%</div></div>
+    <div class="card"><div class="num">7,5<span style="font-size:13pt">млн ₸</span></div><div class="small mut">выручка при чеке 250 000 ₸</div></div>
+    <div class="card"><div class="num">275%</div><div class="small mut">ROMI: (2,25 млн − 0,6 млн) ÷ 0,6 млн</div></div>
+  </div>
+  <div class="card line avoid" style="margin-top:10px">
+    <h4 style="margin-bottom:8px">Как меняется результат от конверсии менеджеров, продаж в месяц</h4>
+    <div class="bar"><span>Конверсия 10%</span><div class="t"><div class="f" style="width:50%"></div></div><span class="v">20</span></div>
+    <div class="bar"><span>Конверсия 15%</span><div class="t"><div class="f" style="width:75%"></div></div><span class="v">30</span></div>
+    <div class="bar"><span>Конверсия 20%</span><div class="t"><div class="f" style="width:100%"></div></div><span class="v">40</span></div>
+    <p class="small mut" style="margin:6px 0 0">При тех же 200 заявках. Вывод: скорость и качество ответа менеджера влияют на продажи не меньше, чем сама реклама.</p>
+  </div>
+</section>
+
+<!-- 8 OPTIMIZATION -->
+<section class="sec">
+  <div class="kicker">08 · Оптимизация</div>
+  <h2>Правила: что делать с рекламой каждый день</h2>
+  <p class="lead">Решения принимаем по правилам, а не по ощущениям. Ориентир — максимальная цена лида из расчёта (в примере 4 500 ₸).</p>
+  <table>
+    <tr><th style="width:38%">Ситуация</th><th>Действие</th></tr>
+    <tr><td>Объявление потратило 2 цены лида — заявок 0</td><td>Отключить, заменить креатив</td></tr>
+    <tr><td>CPL ниже целевого 3 дня подряд</td><td>Поднять бюджет на 20–30% (не больше, чтобы не сбить обучение)</td></tr>
+    <tr><td>CPL выше целевого на 30%+ 3 дня подряд</td><td>Сменить аудиторию или креатив, проверить оффер</td></tr>
+    <tr><td>CTR &lt; 0,8%, досмотр 3 сек низкий</td><td>Слабый хук — переснять первые 2 секунды</td></tr>
+    <tr><td>Кликают, но не пишут</td><td>Проблема в оффере или предзаполненном сообщении — упростить действие</td></tr>
+    <tr><td>Пишут много, покупают мало</td><td>Проверить качество лидов и переписки менеджеров; сузить аудиторию</td></tr>
+    <tr><td>Частота показа &gt; 3, CPL растёт</td><td>Выгорание креатива — запустить новые версии</td></tr>
+  </table>
+  <h3>План тестов на первый месяц</h3>
+  <div class="gantt avoid" style="grid-template-columns:170px repeat(4,1fr)">
+    <div></div><div class="h">Неделя 1</div><div class="h">Неделя 2</div><div class="h">Неделя 3</div><div class="h">Неделя 4</div>
+    <div class="l">Настройка: пиксель, CRM, коды</div><div class="g" style="background:var(--ink)"></div><div></div><div></div><div></div>
+    <div class="l">Тест 3 креативов × 3 аудитории</div><div class="g" style="background:var(--blue)"></div><div class="g" style="background:var(--blue)"></div><div></div><div></div>
+    <div class="l">Тест лид-магнитов (фото / квиз)</div><div></div><div class="g" style="background:var(--red)"></div><div class="g" style="background:var(--red)"></div><div></div>
+    <div class="l">Запуск ретаргетинга</div><div></div><div class="g" style="background:var(--gold)"></div><div class="g" style="background:var(--gold)"></div><div class="g" style="background:var(--gold)"></div>
+    <div class="l">Масштаб лучших связок</div><div></div><div></div><div class="g" style="background:var(--ok)"></div><div class="g" style="background:var(--ok)"></div>
+    <div class="l">Lookalike по покупателям</div><div></div><div></div><div></div><div class="g" style="background:#6b5214"></div>
+  </div>
+  <h3>Ежедневный отчёт маркетологу</h3>
+  <table class="tight">
+    <tr><th>Кампания</th><th>Расход</th><th>Заявки</th><th>CPL</th><th>Горячие</th><th>Продажи</th><th>Действие</th></tr>
+    <tr><td>LEAD_cold_interests</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>LEAD_broad</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>LEAD_lookalike</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>LEAD_retarget</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>LEAD_regions</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td><b>Итого</b></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  </table>
+  <div class="card red avoid" style="margin-top:12px">
+    <h4 style="font-size:12pt">Итог</h4>
+    <p style="margin:6px 0 0">Реклама работает как система: сильный лид-магнит → быстрый ответ в WhatsApp → квалификация в CRM → догрев тех, кто не купил → бюджет в связки с лучшей ценой продажи. Так каждая заявка на виду, а бюджет растёт только там, где он окупается.</p>
+    <p style="margin:6px 0 0;font-size:7.6pt;opacity:.8">Все суммы и проценты — примеры для расчёта; реальные средний чек, маржу и бюджет подставляем вместе с маркетологом.</p>
+  </div>
+</section>
+
+</body>
+</html>
