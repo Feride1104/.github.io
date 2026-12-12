@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>OMOIKIRI — реклама на заявки</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#121417;--ink2:#3B4048;--mut:#7A808A;--line:#E4E1DC;--bg:#FFFFFF;--paper:#F6F4F0;--red:#D7262E;--red2:#A8141B;--redSoft:#FBE9E9;--blue:#1E6FD9;--blueSoft:#E7F0FC;--gold:#B8913A;--ok:#1E8E5A}
+@page{size:A4;margin:16mm 14mm 16mm 14mm}
+@page:first{margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 9.8pt/1.45 Manrope,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1,h2,h3,h4{margin:0;line-height:1.15;letter-spacing:-.01em}
+p{margin:0 0 8px}
+.sec{break-before:page}
+.kicker{font-size:8pt;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.kicker:before{content:"";width:18px;height:2px;background:var(--red)}
+h2{font-size:22pt;font-weight:800;margin-bottom:6px}
+.lead{font-size:11pt;color:var(--ink2);max-width:150mm;margin-bottom:16px}
+h3{font-size:13pt;font-weight:800;margin:18px 0 8px;break-after:avoid}
+.tight td{padding:4px 8px}.tight th{padding:5px 8px}
+.newpage{break-before:page}
+h4{font-size:10.5pt;font-weight:800;margin:0 0 4px}
+.mut{color:var(--mut)}.small{font-size:8.6pt}.red{color:var(--red)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.card{background:var(--paper);border-radius:12px;padding:12px 14px;break-inside:avoid}
+.card.dark{background:var(--ink);color:#fff}.card.dark .mut{color:#A9AFB8}
+.card.red{background:var(--red);color:#fff}
+.card.line{background:#fff;border:1px solid var(--line)}
+.avoid{break-inside:avoid}
+table{width:100%;border-collapse:collapse;font-size:8.8pt;break-inside:auto}
+th{background:var(--ink);color:#fff;text-align:left;font-weight:700;padding:6px 8px;font-size:8.2pt}
+th:first-child{border-top-left-radius:8px}th:last-child{border-top-right-radius:8px}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr{break-inside:avoid}
+tr:nth-child(even) td{background:#FBFAF8}
+.tag{display:inline-block;font-size:7.6pt;font-weight:700;padding:2px 7px;border-radius:20px;background:var(--redSoft);color:var(--red2);margin:1px 2px 1px 0}
+.tag.b{background:var(--blueSoft);color:#14529F}.tag.g{background:#EEECE7;color:var(--ink2)}.tag.k{background:var(--ink);color:#fff}
+ul{margin:4px 0 8px;padding-left:16px}li{margin:2px 0}
+ul.check{list-style:none;padding-left:0}ul.check li{padding-left:20px;position:relative}ul.check li:before{content:"";position:absolute;left:0;top:3px;width:11px;height:11px;border:1.5px solid var(--red);border-radius:3px}
+.num{font-size:26pt;font-weight:800;line-height:1;color:var(--red)}
+.quote{border-left:3px solid var(--red);padding:6px 0 6px 12px;font-size:12pt;font-weight:700;margin:10px 0}
+.note{background:var(--blueSoft);border-radius:10px;padding:8px 12px;font-size:8.8pt;color:#14406F;break-inside:avoid;margin:8px 0}
+.note b{color:#0E3260}
+/* cover */
+.cover{height:297mm;width:210mm;background:#0E0F11;color:#fff;position:relative;overflow:hidden;padding:22mm 18mm}
+.cover .jp{position:absolute;right:-8mm;top:40mm;font-family:'Noto Serif JP',serif;font-size:120pt;color:rgba(255,255,255,.05);writing-mode:vertical-rl;line-height:1}
+.cover .logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3em;font-size:11pt}
+.cover h1{font-size:44pt;font-weight:800;margin-top:58mm;line-height:1.02}
+.cover h1 span{color:var(--red)}
+.cover .sub{font-size:13pt;color:#C9CDD3;margin-top:14px;max-width:130mm}
+.cover .meta{position:absolute;left:18mm;right:18mm;bottom:20mm;display:flex;justify-content:space-between;border-top:1px solid #2A2D33;padding-top:12px;font-size:9pt;color:#A9AFB8}
+.cover .ring{position:absolute;right:22mm;bottom:52mm;width:76mm;height:76mm;border-radius:50%;background:radial-gradient(circle at 40% 35%,#E8343C,#8E0F15 70%);box-shadow:0 0 120px rgba(215,38,46,.45)}
+/* toc */
+.toc{columns:2;column-gap:14mm;font-size:10pt}
+.toc div{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+.toc b{color:var(--red);width:22px}
+/* persona */
+.persona{display:grid;grid-template-columns:44px 1fr;gap:10px}
+.ava{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;font-size:13pt}
+.kv{display:grid;grid-template-columns:78px 1fr;gap:2px 8px;font-size:8.7pt;margin-top:6px}.kv span:nth-child(odd){color:var(--mut);font-weight:600}
+/* storyboard */
+.reel{break-before:page}
+.reelhead{display:grid;grid-template-columns:1fr 150px;gap:14px;align-items:start;margin-bottom:10px}
+.phone{width:150px;height:266px;border-radius:22px;background:#0E0F11;padding:7px;break-inside:avoid}
+.screen{width:100%;height:100%;border-radius:16px;position:relative;overflow:hidden;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:14px 10px}
+.screen .top{font-size:6.5pt;font-weight:800;letter-spacing:.2em;text-align:center;opacity:.85}
+.screen .hook{font-size:13pt;font-weight:800;line-height:1.05;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.screen .cta{font-size:7pt;font-weight:700;background:var(--red);border-radius:20px;padding:4px 8px;text-align:center}
+.meta3{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}
+.sb td:first-child{font-weight:800;color:var(--red);white-space:nowrap}
+.sb td:nth-child(2){white-space:nowrap;color:var(--mut);font-weight:600}
+/* angles */
+.angle{text-align:center;font-size:8.4pt}
+.angle svg{width:100%;height:72px;display:block;margin-bottom:4px}
+.angle b{display:block;font-size:9pt}
+/* calendar */
+.cal{display:grid;grid-template-columns:52px repeat(7,1fr);gap:3px;font-size:7.6pt}
+.cal .h{font-weight:800;text-align:center;color:var(--mut);padding:3px 0}
+.cal .w{font-weight:800;display:flex;align-items:center;color:var(--ink2)}
+.cal .c{border-radius:6px;padding:5px 5px;min-height:46px;line-height:1.25;font-weight:600}
+.r1{background:#FBE1E2;color:#8E1016}.r2{background:#E1ECFB;color:#123E78}.r3{background:#EFE6D2;color:#6B5214}.r4{background:#E3E8E5;color:#2F4A3C}.r5{background:#ECE7F5;color:#3E2D6B}.r6{background:#121417;color:#fff}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:8pt;margin:8px 0}
+.legend span{display:flex;align-items:center;gap:5px}.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+/* bars */
+.bar{display:grid;grid-template-columns:140px 1fr 44px;gap:8px;align-items:center;font-size:8.8pt;margin:5px 0}
+.bar .t{height:14px;background:#F0EEEA;border-radius:4px;overflow:hidden}
+.bar .f{height:100%;background:var(--red);border-radius:0 4px 4px 0}
+.bar .v{font-weight:800;text-align:right}
+/* gantt */
+.gantt{display:grid;grid-template-columns:150px repeat(12,1fr);gap:2px;font-size:7.8pt;align-items:center}
+.gantt .h{text-align:center;color:var(--mut);font-weight:700}
+.gantt .l{font-weight:600;padding:1px 0}
+.gantt .g{height:9px;border-radius:3px}
+/* mockups */
+.post{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;break-inside:avoid;font-size:8pt}
+.post .ph{padding:6px 8px;display:flex;align-items:center;gap:6px;font-weight:700}
+.post .ph i{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--red);display:inline-block}
+.post .img{aspect-ratio:4/3;display:flex;flex-direction:column;justify-content:center;padding:14px;color:#fff;position:relative}
+.post .img h5{margin:0;font-size:13pt;line-height:1.05;font-weight:800}
+.post .img small{opacity:.85;font-size:7.5pt;margin-top:6px;display:block}
+.post .txt{padding:7px 9px}
+.post .btn{margin:0 9px 9px;background:var(--blue);color:#fff;border-radius:6px;text-align:center;padding:5px;font-weight:700}
+.slides{display:flex;gap:6px}
+.slide{flex:1;aspect-ratio:4/5;border-radius:8px;padding:8px;color:#fff;font-size:7pt;display:flex;flex-direction:column;justify-content:space-between;font-weight:600}
+.slide b{font-size:9pt;line-height:1.1}
+/* crm */
+.pipe{display:flex;gap:4px}
+.pipe div{flex:1;background:var(--ink);color:#fff;padding:8px 6px 8px 12px;font-size:7.8pt;font-weight:700;clip-path:polygon(0 0,88% 0,100% 50%,88% 100%,0 100%,10% 50%);min-height:52px;display:flex;flex-direction:column;justify-content:center}
+.pipe div:first-child{clip-path:polygon(0 0,88% 0,100% 50%,88% 100%,0 100%)}
+.pipe small{font-weight:500;opacity:.7;font-size:6.8pt}
+.foot{margin-top:14px;font-size:8pt;color:var(--mut);border-top:1px solid var(--line);padding-top:8px}
+</style>
+</head>
+<style>
+@page{size:A4;margin:11mm 12mm}
+@page:first{margin:11mm 12mm}
+body{font-size:10.2pt;line-height:1.45}
+h2{font-size:15pt;margin:0 0 4px}
+h3{font-size:12pt;margin:14px 0 6px;display:flex;align-items:center;gap:6px}
+h3 b{background:var(--red);color:#fff;border-radius:6px;font-size:8pt;padding:1px 6px}
+td,th{padding:6px 8px !important;font-size:9.4pt}
+.card{padding:10px 12px;border-radius:10px}.small{font-size:9.2pt}
+.top{background:#0E0F11;color:#fff;border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.top h1{font-size:20pt;font-weight:800;margin:0}.top h1 span{color:#ff5a60}
+.top p{margin:3px 0 0;color:#C9CDD3;font-size:8.6pt}
+.flow{display:flex;gap:4px;margin:6px 0 2px}
+.flow div{flex:1;background:var(--ink);color:#fff;font-weight:800;font-size:8pt;text-align:center;padding:6px 4px;border-radius:8px}
+.flow div small{display:block;font-weight:500;opacity:.75;font-size:7pt}
+.p2{break-before:page}
+</style>
+<body>
+<div class="top"><div><h1>OMOIKIRI · Реклама <span>на заявки</span></h1><p>Цель — стабильный поток заявок в WhatsApp по понятной цене и их превращение в продажи</p></div>
+<svg width="44" height="34" viewBox="0 0 34 26"><rect x="1" y="1" width="32" height="24" rx="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 6c3 4 4.5 6.5 4.5 9a4.5 4.5 0 0 1-9 0C7.5 12.5 9 10 12 6z" fill="#1E6FD9"/><path d="M22 6c3 4 4.5 6.5 4.5 9a4.5 4.5 0 0 1-9 0c0-2.5 1.5-5 4.5-9z" fill="#D7262E"/></svg></div>
+
+<div class="flow"><div>Реклама<small>Instagram · Google · 2ГИС</small></div><div style="background:#3B2427">Лид-магнит<small>подбор по фото · квиз</small></div><div style="background:#8E1016">Заявка<small>WhatsApp · форма</small></div><div style="background:var(--red)">Менеджер<small>ответ ≤ 5 минут</small></div><div style="background:var(--blue)">Продажа<small>учёт в CRM</small></div></div>
+<p class="small mut" style="margin:2px 0 0">Оцениваем рекламу по цене <b>продажи</b> и окупаемости, а не по лайкам и кликам.</p>
+
+<h3><b>1</b>Каналы и бюджет</h3>
+<table>
+<tr><th style="width:24%">Канал</th><th>Кого ловим</th><th style="width:22%">Заявка</th><th style="width:9%">Доля</th></tr>
+<tr><td><b>Instagram + Facebook</b></td><td>Ремонт, эстеты, хозяйки — увидел ролик и захотел</td><td>WhatsApp, лид-форма</td><td>55%</td></tr>
+<tr><td><b>Google / Яндекс (поиск)</b></td><td>Горячий спрос: «измельчитель купить Алматы», «гранитная мойка»</td><td>Звонок, WhatsApp</td><td>20%</td></tr>
+<tr><td><b>Kaspi.kz</b></td><td>Сравнивают цены и отзывы перед покупкой</td><td>Заказ в Kaspi</td><td>15%</td></tr>
+<tr><td><b>2ГИС + TikTok</b></td><td>Ищут шоурум рядом · молодые семьи в новостройках</td><td>Звонок, визит, форма</td><td>10%</td></tr>
+</table>
+<p class="small" style="margin:5px 0 0"><b>Кампании в Instagram:</b> холодная (интересы: ремонт, интерьер, новостройки) · широкая · похожие на покупателей из CRM · ретаргетинг (смотрели видео, писали, не купили) · регионы с акцентом на доставку.</p>
+
+<h3><b>2</b>Лид-магниты: зачем оставлять заявку</h3>
+<div class="grid3">
+<div class="card dark"><h4 style="font-size:9.5pt">«Подберём мойку и смеситель по фото вашей кухни за 5 минут»</h4><p class="small mut" style="margin:0">Главный. Клиент шлёт фото в WhatsApp — получает 2–3 варианта с ценой</p></div>
+<div class="card red"><h4 style="font-size:9.5pt">Квиз: «5 вопросов — подберём комплект и закрепим цену»</h4><p class="small" style="margin:0;opacity:.9">Сразу узнаём сроки, бюджет и город</p></div>
+<div class="card"><h4 style="font-size:9.5pt">«Бесплатно проверим, подойдёт ли измельчитель к вашим трубам»</h4><p class="small mut" style="margin:0">Снимает главный страх покупки</p></div>
+</div>
+
+<h3><b>3</b>Объявления под тест</h3>
+<table>
+<tr><th style="width:15%">Сегмент</th><th>Текст</th><th style="width:28%">Призыв</th></tr>
+<tr><td><b>Измельчитель</b></td><td>Выносите мусор каждый день? С Nagare забудете, где стоит ведро 🗑</td><td>Напишите «ХОЧУ» — подберём модель</td></tr>
+<tr><td><b>Измельчитель</b></td><td>3 секунды — и отходов нет. Без запаха, мух и засоров</td><td>Узнать цену с установкой</td></tr>
+<tr><td><b>Ремонт</b></td><td>Делаете кухню? Не покупайте мойку, пока не посмотрите это</td><td>Подбор по фото кухни</td></tr>
+<tr><td><b>Ремонт</b></td><td>Комплект «мойка + смеситель» выгоднее. Закрепим цену на 7 дней</td><td>Пройти квиз</td></tr>
+<tr><td><b>Эстеты</b></td><td>Смеситель с наградой Red Dot. Красный, золото, графит — какой ваш?</td><td>Подобрать цвет к фасадам</td></tr>
+<tr><td><b>Регионы</b></td><td>Оригинал OMOIKIRI с гарантией — доставим в ваш город</td><td>Рассчитать доставку</td></tr>
+</table>
+<p class="small mut" style="margin:5px 0 0">Креатив: видео 9:16, хук за 1,5 секунды, продукт в деле. Каждое объявление тестируем на 2–3 аудиториях, слабые отключаем.</p>
+
+<section class="p2">
+<h3 style="margin-top:0"><b>4</b>Обработка заявки</h3>
+<div class="grid2" style="grid-template-columns:1.15fr 1fr">
+<table>
+<tr><th style="width:20%">Когда</th><th>Что делаем</th></tr>
+<tr><td><b>0 сек</b></td><td>Автоответ: приветствие + «что ищете и ваш город?»</td></tr>
+<tr><td><b>≤ 5 мин</b></td><td>Менеджер отвечает лично, просит фото кухни</td></tr>
+<tr><td><b>≤ 30 мин</b></td><td>2–3 варианта с фото, ценой и сроком</td></tr>
+<tr><td><b>2 ч / 24 ч</b></td><td>«Какой вариант ближе?» → видео-отзыв, если молчит</td></tr>
+</table>
+<div class="card"><h4>Метки в CRM</h4><p class="small" style="margin:0">🔥 <b>Горячий</b> — покупка на этой неделе, звоним сразу<br>☀️ <b>Тёплый</b> — в этом месяце, подборка + напоминания<br>❄️ <b>Холодный</b> — «смотрю», прогрев контентом и ретаргетингом</p>
+<p class="small" style="margin:6px 0 0"><b>Возражение «дорого»:</b> комплект выгоднее + закрепим цену на 7 дней.<br><b>«Засорит трубы»:</b> видео «4 правила» + бесплатная консультация.</p></div>
+</div>
+
+<h3><b>5</b>Учёт: откуда пришла каждая заявка</h3>
+<p class="small" style="margin:0">Ссылки с UTM-метками (площадка · кампания · креатив). Для WhatsApp — <b>кодовое слово</b> в предзаполненном сообщении: «Хочу подбор (М1)». Менеджер ставит источник в CRM → видим, какой ролик и какая кампания приносят <b>продажи</b>, а не просто заявки.</p>
+
+<h3><b>6</b>Сколько можно платить за заявку <span class="mut small" style="font-weight:600">(цифры — пример, подставляем реальные)</span></h3>
+<div class="grid2" style="grid-template-columns:1fr 1fr;align-items:start">
+<table>
+<tr><td>Средний чек</td><td><b>250 000 ₸</b></td></tr>
+<tr><td>Маржа 30%</td><td><b>75 000 ₸</b></td></tr>
+<tr><td>Максимум на рекламу (40% маржи)</td><td><b>30 000 ₸</b> за клиента</td></tr>
+<tr><td>Конверсия заявки в продажу</td><td><b>15%</b></td></tr>
+<tr><td><b>Максимальная цена заявки</b></td><td><b class="red">4 500 ₸</b></td></tr>
+</table>
+<div class="grid2" style="gap:6px">
+<div class="card"><div class="num" style="font-size:18pt">200</div><div class="small mut">заявок при бюджете 600 000 ₸ и цене заявки 3 000 ₸</div></div>
+<div class="card"><div class="num" style="font-size:18pt">30</div><div class="small mut">продаж при конверсии 15%</div></div>
+<div class="card"><div class="num" style="font-size:18pt">7,5 млн</div><div class="small mut">₸ выручки</div></div>
+<div class="card"><div class="num" style="font-size:18pt">275%</div><div class="small mut">окупаемость рекламы (ROMI)</div></div>
+</div>
+</div>
+
+<h3><b>7</b>Правила оптимизации</h3>
+<table>
+<tr><th style="width:46%">Ситуация</th><th>Действие</th></tr>
+<tr><td>Потратили 2 цены заявки — заявок нет</td><td>Отключаем объявление, меняем креатив</td></tr>
+<tr><td>Цена заявки ниже нормы 3 дня подряд</td><td>Бюджет +20–30%</td></tr>
+<tr><td>Цена заявки выше нормы на 30% 3 дня</td><td>Меняем аудиторию, креатив или оффер</td></tr>
+<tr><td>Кликают, но не пишут</td><td>Упрощаем действие и оффер</td></tr>
+<tr><td>Пишут много, покупают мало</td><td>Проверяем качество заявок и переписки менеджеров</td></tr>
+</table>
+
+<h3><b>8</b>План на первый месяц</h3>
+<div class="grid4">
+<div class="card"><h4>Неделя 1</h4><p class="small mut" style="margin:0">Пиксель, CRM, коды. Тест 3 креативов × 3 аудитории</p></div>
+<div class="card"><h4>Неделя 2</h4><p class="small mut" style="margin:0">Тест лид-магнитов: подбор по фото vs квиз. Ретаргетинг</p></div>
+<div class="card"><h4>Неделя 3</h4><p class="small mut" style="margin:0">Бюджет в лучшие связки, новые версии креативов</p></div>
+<div class="card"><h4>Неделя 4</h4><p class="small mut" style="margin:0">Похожие аудитории на покупателей. Итоговый отчёт</p></div>
+</div>
+<p class="small" style="margin:8px 0 0"><b>Ежедневно маркетологу:</b> расход · заявки · цена заявки · горячие · продажи · что меняем — по каждой кампании.</p>
+</section>
+</body>
+</html>
