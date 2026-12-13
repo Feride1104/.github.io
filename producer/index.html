@@ -17,7 +17,7 @@
    COLOUR latte cream #efe3d6, terracotta #b85c38, espresso #2a1c15, sand tints per scene
    TYPE Yeseva One for the giant words and titles, Onest for text
    LAYOUT laptop: word left, phone centre, word right, info card bottom-left; phone: words above the phone, compact card at the bottom */
-:root{color-scheme:light;--cream:#efe3d6;--latte:#e4d2c0;--sand:#d8bea4;--terra:#b85c38;--terra2:#c9774f;--esp:#2a1c15;--ink:#2a1c15;--muted:#76604f;--line:rgba(42,28,21,.14);--gut:max(5vw,16px,env(safe-area-inset-left,0px));--gutr:max(5vw,16px,env(safe-area-inset-right,0px))}
+:root{color-scheme:light;--cream:#efe3d6;--latte:#e4d2c0;--sand:#d8bea4;--terra:#b85c38;--terra2:#c9774f;--esp:#2a1c15;--burg:#6e1f2e;--burg2:#8c2c3c;--ink:#2a1c15;--muted:#76604f;--line:rgba(42,28,21,.14);--gut:max(5vw,16px,env(safe-area-inset-left,0px));--gutr:max(5vw,16px,env(safe-area-inset-right,0px))}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--cream)}
 body{margin:0;background:var(--cream);color:var(--ink);font:400 17px/1.55 Onest,Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -30,7 +30,7 @@ img,video{display:block;max-width:100%}
 .logo{font-family:"Yeseva One",Georgia,serif;font-size:19px}
 .logo small{font:600 11px Onest,sans-serif;letter-spacing:.12em;color:var(--muted)}
 .bar nav{margin-left:auto;display:flex;gap:8px}
-.bar .cta{background:var(--esp);color:var(--cream)}
+.bar .cta{background:var(--burg);color:var(--cream)}
 .lang{padding:4px;gap:2px}
 .lang button{border:0;background:none;cursor:pointer;font:600 12.5px Onest,Arial,sans-serif;letter-spacing:.04em;height:36px;min-width:38px;padding:0 8px;border-radius:999px;color:var(--muted);transition:background .25s,color .25s}
 .lang button:hover{color:var(--esp)}
@@ -54,7 +54,7 @@ img,video{display:block;max-width:100%}
 .info dt{color:var(--muted)}
 .info dd{margin:0}
 .btn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 22px;border:0;border-radius:999px;background:var(--esp);color:var(--cream);font:600 15px Onest,sans-serif;cursor:pointer;text-decoration:none;transition:transform .25s,background .25s}
-.btn:hover{transform:translateY(-2px);background:var(--terra)}
+.btn:hover{transform:translateY(-2px);background:var(--burg2)}
 .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .side{position:absolute;z-index:5;right:var(--gutr);top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:10px}
@@ -145,7 +145,7 @@ img,video{display:block;max-width:100%}
 .kpi-cap{grid-column:1/-1;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--terra)}
 .kpi b{display:block;font-family:"Yeseva One",Georgia,serif;font-weight:400;font-size:clamp(34px,3.4vw,58px);line-height:1}
 .kpi span{display:block;font-size:13px;color:var(--muted);margin-top:6px}
-.tag-c.real{background:var(--esp)}
+.tag-c.real{background:var(--burg)}
 .tag-c{display:inline-block;margin-left:8px;padding:3px 8px;border-radius:999px;background:var(--terra);color:var(--cream);font-size:10.5px;letter-spacing:.08em;vertical-align:1px}
 .ugc{padding-block:clamp(90px,11vw,160px);background:var(--cream)}
 .ugc-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);align-items:start}
@@ -163,12 +163,12 @@ img,video{display:block;max-width:100%}
 .st.ok{background:#dfe8d6;color:#46603a}.st.go{background:#f3d9c9;color:var(--terra)}.st.br{background:#efe3c8;color:#7a5b22}.st.ng{background:#e8ddd3;color:var(--esp)}.st.nw{background:#eee6de;color:var(--muted)}
 .sheet-f{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;font-size:12.5px;color:var(--muted)}
 .sheet-f .btn{font-size:14px}
-.boom{margin-top:clamp(50px,7vw,90px);background:var(--esp);color:var(--cream);border-radius:28px;padding:clamp(24px,4vw,56px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,4vw,60px)}
+.boom{margin-top:clamp(50px,7vw,90px);background:var(--burg);color:var(--cream);border-radius:28px;padding:clamp(24px,4vw,56px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,4vw,60px)}
 .boom .ctag{position:static;display:inline-block;margin-bottom:18px}
-.boom h3{font-size:clamp(34px,4vw,64px);margin:0 0 8px;color:var(--terra2)}
+.boom h3{font-size:clamp(34px,4vw,64px);margin:0 0 8px;color:#f2b48e}
 .boom .sub{color:#cbb7a5;font-size:14px;margin:0 0 22px}
 .boom dl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px 18px;margin:0;font-size:15.5px}
-.boom dt{font-weight:600;color:var(--terra2)}
+.boom dt{font-weight:600;color:#f2b48e}
 .boom dd{margin:0;color:#e9dccf}
 .boom .note{margin:22px 0 0}
 .weeks h4{margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--terra2)}
@@ -178,7 +178,7 @@ img,video{display:block;max-width:100%}
 .weeks li b{display:block;font-size:13px;color:#cbb7a5;font-weight:600}
 .weeks li span{font-size:16px}
 .boom .kpi{border-top-color:rgba(239,227,214,.18)}
-.boom .kpi-cap{color:var(--terra2)}
+.boom .kpi-cap{color:#f2b48e}
 .boom .kpi span{color:#cbb7a5}
 @media(max-width:560px){.ugc .h2{font-size:clamp(40px,11.5vw,60px)}}
 @media(max-width:900px){.ugc-grid,.boom{grid-template-columns:minmax(0,1fr)}.sheet{position:relative;top:0}.boom dl{grid-template-columns:minmax(0,1fr);gap:2px}.boom dd{margin-bottom:12px}}
@@ -197,8 +197,8 @@ img,video{display:block;max-width:100%}
 .intro-txt .reel{margin-top:16px}
 @media(max-width:1100px){.ggrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.ggrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.gcard b{font-size:17px}}
-.contact{background:var(--esp);color:var(--cream);padding-top:clamp(90px,11vw,160px);padding-bottom:calc(36px + env(safe-area-inset-bottom,0px));overflow:hidden}
-.contact h2{font-size:clamp(60px,12vw,220px);margin:0;color:var(--terra2)}
+.contact{background:var(--burg);color:var(--cream);padding-top:clamp(90px,11vw,160px);padding-bottom:calc(36px + env(safe-area-inset-bottom,0px));overflow:hidden}
+.contact h2{font-size:clamp(60px,12vw,220px);margin:0;color:#f2b48e}
 .contact-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:56px;border-top:1px solid rgba(239,227,214,.18);padding-top:22px}
 .contact-row small{display:block;font-size:13px;color:#b8a493;margin-bottom:4px}
 .contact-row a,.contact-row b{font-weight:600;text-decoration:none;font-size:clamp(19px,1.8vw,26px);white-space:nowrap}
