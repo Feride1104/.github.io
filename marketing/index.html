@@ -56,8 +56,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .fn{margin-top:22px;display:grid;gap:12px}
 .fr{display:grid;grid-template-columns:172px minmax(0,1fr);gap:14px;align-items:center}
 .fr .k{font-size:14px;color:var(--slate);line-height:1.25}
-.fr .bar{height:44px;border-radius:8px;background:var(--blue);display:flex;align-items:center;padding:0 14px;color:#fff;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;transform-origin:left;animation:grow 1.1s cubic-bezier(.2,.8,.2,1) both}
-.fr:nth-child(2) .bar{animation-delay:.12s}.fr:nth-child(3) .bar{animation-delay:.24s}.fr:nth-child(4) .bar{animation-delay:.36s}
+.fr .bar{height:44px;border-radius:8px;background:var(--blue);display:flex;align-items:center;padding:0 14px;color:#fff;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;transform-origin:left}
 .fr .bar.lt{background:var(--blue2);color:var(--ink)}
 @keyframes grow{from{transform:scaleX(.04)}to{transform:scaleX(1)}}
 .romi{margin-top:20px;display:flex;align-items:center;gap:18px;background:var(--y);color:var(--yink);border-radius:12px;padding:16px 20px}
@@ -91,7 +90,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .cr .nm{font-weight:700;font-size:15px}
 .cr .why{grid-column:1/-1;font-size:13px;color:#a3adba;margin-top:-2px}
 .cr .tr{grid-column:1/-1;height:10px;border-radius:5px;background:#262c34;overflow:hidden}
-.cr .tr i{display:block;height:100%;background:var(--y);border-radius:5px;transform-origin:left;animation:grow 1.2s cubic-bezier(.2,.8,.2,1) both}
+.cr .tr i{display:block;height:100%;background:var(--y);border-radius:5px;transform-origin:left}
 .cr .pc{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;grid-row:1;grid-column:2}
 .mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
 .mini .panel h3{font-size:16px}
@@ -160,6 +159,29 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 @media(max-width:1000px){.steps{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:20px}.st:nth-child(4){padding-left:0}.dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.top nav{display:none}.top .btn{margin-left:auto}.hero .in,.case,.ugc,.cta .in,.sec-h{grid-template-columns:minmax(0,1fr)}.skills{grid-template-columns:repeat(2,minmax(0,1fr))}.sk:not(:nth-child(3n+1)){padding-left:0;border-left:0}.sk:nth-child(even){padding-left:20px;border-left:1px solid var(--line)}.ex{grid-template-columns:minmax(0,1fr)}.ex .w{order:-1}.ex{gap:6px}}
 @media(max-width:600px){.skills,.small,.mini{grid-template-columns:minmax(0,1fr)}.sk:nth-child(even){padding-left:0;border-left:0}.sk{padding-right:0}.steps{grid-template-columns:minmax(0,1fr)}.st,.st+.st{padding-left:0}.wk{grid-template-columns:repeat(2,minmax(0,1fr))}.fr{grid-template-columns:minmax(0,1fr);gap:4px}.facts b{font-size:22px}.facts span{font-size:13px}.romi{gap:14px;padding:14px 16px}.fr .bar{height:40px;padding:0 10px;font-size:14px}.vids{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.vid .cap{font-size:12px;padding:24px 8px 8px}.vid .cap small{display:none}.mixlg{grid-template-columns:minmax(0,1fr)}.big3{gap:8px}.big3 div{padding:12px}.facts{gap:12px}.dl{grid-template-columns:minmax(0,1fr)}.logo span{display:none}}
+.facts b .cnt,.romi b .cnt,.big3 b .cnt,.pc .cnt{display:inline;font-size:inherit;color:inherit;margin:0;line-height:inherit}
+.fr .bar{gap:.3em}
+.facts b{white-space:nowrap}
+.prog{position:fixed;left:0;top:0;height:3px;width:100%;background:var(--y);transform-origin:left;transform:scaleX(0);z-index:30}
+.mq{overflow:hidden;background:var(--ink);color:var(--bg);padding-block:18px;border-block:1px solid var(--ink)}
+.mq-t{display:flex;width:max-content;gap:0;animation:mq 38s linear infinite}
+.mq-t span{font-weight:800;font-size:clamp(20px,2.4vw,30px);letter-spacing:-.02em;white-space:nowrap;padding-right:34px;display:flex;align-items:center;gap:34px}
+.mq-t span::after{content:"";width:12px;height:12px;border-radius:3px;background:var(--y);flex:none}
+.mq:hover .mq-t{animation-play-state:paused}
+@keyframes mq{to{transform:translateX(-50%)}}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
+.w>i{display:inline-block;font-style:normal}
+.sk{position:relative;isolation:isolate;transition:color .3s}
+.sk::before{content:"";position:absolute;inset:0 0 0 0;background:var(--y);transform:scaleY(0);transform-origin:bottom;transition:transform .45s cubic-bezier(.2,.8,.2,1);z-index:-1}
+.sk:hover::before{transform:scaleY(1)}
+.sk:hover p,.sk:hover .out{color:#101418}
+.sk:hover h3{color:#101418}
+.sk:hover{color:#101418}
+.vid{transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s}
+.vid:hover{transform:translateY(-8px) rotate(-1deg);box-shadow:0 24px 40px rgba(16,20,24,.25)}
+.dot{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--y);box-shadow:0 0 0 6px color-mix(in srgb,var(--y) 35%,transparent);pointer-events:none}
+.panel.hp{position:relative;overflow:hidden}
+.btn{position:relative;overflow:hidden}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 <style>:root{color-scheme:light}html{background:#fff}</style>
@@ -167,6 +189,7 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 <body>
 
 
+<div class="prog" aria-hidden="true"></div>
 <header class="top"><div class="in">
   <a class="logo" href="#top">Фериде Шайхутдинова <span>· маркетолог</span></a>
   <nav><a href="#skills">Что умею</a><a href="#cases">Кейсы</a><a href="#tools">Шаблоны</a><a href="#exp">Опыт</a></nav>
@@ -180,24 +203,26 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
     <p class="lead">Разбираюсь, кто покупает и почему, придумываю контент, который смотрят, и настраиваю путь от ролика до заявки. Каждое решение проверяю цифрами: цена заявки, конверсия, окупаемость.</p>
     <div class="acts"><a class="btn" href="#cases">Смотреть кейсы</a><a class="btn ghost" href="#tools">Мои шаблоны</a></div>
     <div class="facts">
-      <div><b>7 лет</b><span>в дизайне digital-продуктов</span></div>
-      <div><b>9 роликов</b><span>для мебельного бренда PartnerZ</span></div>
-      <div><b>3 языка</b><span>русский, казахский, английский</span></div>
+      <div><b><span class="cnt" data-to="7" data-dec="0">7</span> лет</b><span>в дизайне digital-продуктов</span></div>
+      <div><b><span class="cnt" data-to="9" data-dec="0">9</span> роликов</b><span>для мебельного бренда PartnerZ</span></div>
+      <div><b><span class="cnt" data-to="3" data-dec="0">3</span> языка</b><span>русский, казахский, английский</span></div>
     </div>
   </div>
-  <div class="panel" aria-label="Расчёт окупаемости рекламы">
+  <div class="panel hp" aria-label="Расчёт окупаемости рекламы">
     <h3>Сколько стоит клиент и окупится ли реклама</h3>
     <p class="sub">Расчёт из моей стратегии для бренда кухонной сантехники</p>
     <div class="fn">
-      <div class="fr"><span class="k">Бюджет на месяц</span><div class="bar" style="width:100%">600 000 ₸</div></div>
-      <div class="fr"><span class="k">Заявки по 3 000 ₸</span><div class="bar" style="width:72%">200 заявок</div></div>
-      <div class="fr"><span class="k">Продажи, конверсия 15%</span><div class="bar" style="width:36%">30</div></div>
-      <div class="fr"><span class="k">Выручка при чеке 250 000 ₸</span><div class="bar lt" style="width:88%">7,5 млн ₸</div></div>
+      <div class="fr"><span class="k">Бюджет на месяц</span><div class="bar" style="width:100%"><span class="cnt" data-to="600000" data-dec="0">600 000</span> ₸</div></div>
+      <div class="fr"><span class="k">Заявки по 3 000 ₸</span><div class="bar" style="width:72%"><span class="cnt" data-to="200" data-dec="0">200</span> заявок</div></div>
+      <div class="fr"><span class="k">Продажи, конверсия 15%</span><div class="bar" style="width:36%"><span class="cnt" data-to="30" data-dec="0">30</span></div></div>
+      <div class="fr"><span class="k">Выручка при чеке 250 000 ₸</span><div class="bar lt" style="width:88%"><span class="cnt" data-to="7.5" data-dec="1">7,5</span> млн ₸</div></div>
     </div>
-    <div class="romi"><b>275%</b><span>окупаемость рекламы по марже 30%. Предельная цена заявки, при которой реклама ещё выгодна, — 4 500 ₸</span></div>
+    <div class="romi"><b><span class="cnt" data-to="275" data-dec="0">275</span>%</b><span>окупаемость рекламы по марже 30%. Предельная цена заявки, при которой реклама ещё выгодна, — 4 500 ₸</span></div>
     <p class="note">Цифры — модель для планирования, их уточняют после двух недель теста.</p>
   </div>
 </div></section>
+
+<div class="mq" aria-hidden="true"><div class="mq-t"><span>Контент-план</span><span>CPL</span><span>Reels</span><span>ROMI</span><span>UTM-метки</span><span>Блогеры и UGC</span><span>Воронка</span><span>Kaspi и 2ГИС</span><span>CRM</span><span>A/B-тесты</span><span>Контент-план</span><span>CPL</span><span>Reels</span><span>ROMI</span><span>UTM-метки</span><span>Блогеры и UGC</span><span>Воронка</span><span>Kaspi и 2ГИС</span><span>CRM</span><span>A/B-тесты</span></div></div>
 
 <section class="band" id="skills"><div class="in">
   <div class="sec-h"><h2>Что я делаю в маркетинге</h2><p class="lead">Могу взять на себя рутину маркетолога и довести её до результата: от таблиц и брифов до роликов и отчётов.</p></div>
@@ -232,10 +257,10 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
       <h3>Куда идёт рекламный бюджет</h3>
       <p class="sub muted" style="color:#a3adba">Доли по каналам, пересматриваются после теста</p>
       <div class="ch" style="margin-top:18px">
-        <div class="cr"><span class="nm">Instagram + Facebook</span><span class="pc">55%</span><span class="tr"><i style="width:55%"></i></span><span class="why">Ремонт, интерьер, новостройки: увидел ролик и написал</span></div>
-        <div class="cr"><span class="nm">Поиск Google и Яндекс</span><span class="pc">20%</span><span class="tr"><i style="width:20%"></i></span><span class="why">Горячий спрос: «гранитная мойка Алматы»</span></div>
-        <div class="cr"><span class="nm">Kaspi.kz</span><span class="pc">15%</span><span class="tr"><i style="width:15%"></i></span><span class="why">Сравнивают цены и отзывы перед покупкой</span></div>
-        <div class="cr"><span class="nm">2ГИС + TikTok</span><span class="pc">10%</span><span class="tr"><i style="width:10%"></i></span><span class="why">Ищут шоурум рядом, молодые семьи</span></div>
+        <div class="cr"><span class="nm">Instagram + Facebook</span><span class="pc"><span class="cnt" data-to="55" data-dec="0">55</span>%</span><span class="tr"><i style="width:55%"></i></span><span class="why">Ремонт, интерьер, новостройки: увидел ролик и написал</span></div>
+        <div class="cr"><span class="nm">Поиск Google и Яндекс</span><span class="pc"><span class="cnt" data-to="20" data-dec="0">20</span>%</span><span class="tr"><i style="width:20%"></i></span><span class="why">Горячий спрос: «гранитная мойка Алматы»</span></div>
+        <div class="cr"><span class="nm">Kaspi.kz</span><span class="pc"><span class="cnt" data-to="15" data-dec="0">15</span>%</span><span class="tr"><i style="width:15%"></i></span><span class="why">Сравнивают цены и отзывы перед покупкой</span></div>
+        <div class="cr"><span class="nm">2ГИС + TikTok</span><span class="pc"><span class="cnt" data-to="10" data-dec="0">10</span>%</span><span class="tr"><i style="width:10%"></i></span><span class="why">Ищут шоурум рядом, молодые семьи</span></div>
       </div>
     </div>
     <div class="mini">
@@ -268,7 +293,7 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
     <span class="tag c">Концепт · плановые KPI</span>
     <h2>Программа с блогерами для сети кафе</h2>
     <p class="lead">Задача: звать гостей не только за кофе, а на завтрак, обед и ужин. Идея «Свой столик»: авторы снимают один свой день в кафе от первого лица. 15 микроблогеров из разных районов, 10 UGC-креаторов для рекламы и 2 амбассадора на сезон.</p>
-    <div class="big3"><div><b>45</b><span>единиц контента за месяц</span></div><div><b>≥5%</b><span>средняя вовлечённость</span></div><div><b>300</b><span>активаций промокодов</span></div></div>
+    <div class="big3"><div><b><span class="cnt" data-to="45" data-dec="0">45</span></b><span>единиц контента за месяц</span></div><div><b>≥<span class="cnt" data-to="5" data-dec="0">5</span>%</b><span>средняя вовлечённость</span></div><div><b><span class="cnt" data-to="300" data-dec="0">300</span></b><span>активаций промокодов</span></div></div>
   </div>
   <div>
     <h3>План на месяц</h3>
@@ -332,6 +357,75 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 
 <footer class="band" style="padding-block:24px"><div class="in"><span>© 2026 Фериде Шайхутдинова · маркетолог</span><a href="#top">Наверх ↑</a></div></footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+{
+  const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(window.gsap&&window.ScrollTrigger&&!RM){
+    gsap.registerPlugin(ScrollTrigger);
+    const fmt=(v,d)=>d?v.toFixed(d).replace('.',','):Math.round(v).toLocaleString('ru-RU').replace(/\u00a0/g,' ');
+    const count=(el,delay=0)=>{const to=+el.dataset.to,d=+el.dataset.dec||0,o={v:0};el.textContent=fmt(0,d);return gsap.to(o,{v:to,duration:1.6,delay,ease:'power2.out',onUpdate:()=>el.textContent=fmt(o.v,d)})};
+    const words=el=>{el.innerHTML=el.textContent.trim().split(/\s+/).map(w=>'<span class="w"><i>'+w+'</i></span>').join(' ');return el.querySelectorAll('.w>i')};
+    gsap.to('.prog',{scaleX:1,ease:'none',scrollTrigger:{trigger:document.body,start:0,end:'max',scrub:.3}});
+    /* hero */
+    const tl=gsap.timeline({defaults:{ease:'power4.out'}});
+    tl.from('.top',{y:-70,opacity:0,duration:.8})
+      .from(words(document.querySelector('.hero h1')),{yPercent:110,duration:1,stagger:.08},.1)
+      .from('.hero .lead,.hero .acts',{y:26,opacity:0,duration:.8,stagger:.12},.5)
+      .from('.facts>div',{y:30,opacity:0,duration:.7,stagger:.1},.7)
+      .add(()=>document.querySelectorAll('.facts .cnt').forEach((e,i)=>count(e,i*.1)),.7)
+      .from('.hero .panel',{y:60,opacity:0,rotate:2,duration:1},.3)
+      .from('.fr .k',{x:-20,opacity:0,duration:.5,stagger:.12},.8)
+      .from('.fr .bar',{scaleX:0,duration:1.1,stagger:.18,ease:'expo.out'},.85)
+      .add(()=>document.querySelectorAll('.fr .cnt').forEach((e,i)=>count(e,i*.18)),.85)
+      .from('.romi',{scale:.85,opacity:0,duration:.8,ease:'back.out(1.7)'},1.5)
+      .add(()=>count(document.querySelector('.romi .cnt')),1.5)
+      .from('.hero .note',{opacity:0,duration:.6},1.9);
+    gsap.to('.romi',{boxShadow:'0 0 0 8px rgba(255,216,74,.35)',duration:1.2,repeat:-1,yoyo:true,ease:'sine.inOut',delay:2.6});
+    /* headings by words */
+    document.querySelectorAll('main h2').forEach(h=>{if(h.closest('.hero'))return;gsap.from(words(h),{yPercent:110,duration:.9,stagger:.06,ease:'power4.out',scrollTrigger:{trigger:h,start:'top 88%',once:true}})});
+    const up=(sel,trig,opt={})=>{const els=gsap.utils.toArray(sel);if(!els.length)return;gsap.from(els,Object.assign({y:40,opacity:0,duration:.8,stagger:.08,ease:'power3.out',scrollTrigger:{trigger:trig||els[0],start:'top 86%',once:true}},opt))};
+    document.querySelectorAll('.sec-h .lead,.case .lead,.ugc .lead,.tag').forEach(e=>up(e,e));
+    up('.sk','.skills',{stagger:.1});
+    gsap.utils.toArray('.did').forEach(l=>gsap.from(l.children,{x:-24,opacity:0,duration:.6,stagger:.07,ease:'power3.out',scrollTrigger:{trigger:l,start:'top 88%',once:true}}));
+    gsap.utils.toArray('.links,.cta .acts').forEach(l=>up(l.children,l));
+    /* channels */
+    ScrollTrigger.create({trigger:'.ch',start:'top 85%',once:true,onEnter:()=>{
+      gsap.from('.cr .tr i',{scaleX:0,duration:1.3,stagger:.15,ease:'expo.out'});
+      document.querySelectorAll('.cr .cnt').forEach((e,i)=>count(e,i*.15));
+      gsap.from('.cr',{y:20,opacity:0,duration:.6,stagger:.12});
+    }});
+    gsap.from('.chips span',{scale:0,opacity:0,duration:.5,stagger:.08,ease:'back.out(2)',scrollTrigger:{trigger:'.chips',start:'top 90%',once:true}});
+    gsap.from('.kpis tr',{x:30,opacity:0,duration:.6,stagger:.1,scrollTrigger:{trigger:'.kpis',start:'top 90%',once:true}});
+    up('.mini .panel','.mini');
+    /* PartnerZ */
+    gsap.from('.mixbar div',{scaleX:0,transformOrigin:'left',duration:1,stagger:.2,ease:'expo.out',scrollTrigger:{trigger:'.mixbar',start:'top 88%',once:true}});
+    up('.mixlg>div','.mixlg');
+    gsap.from('.vid',{y:120,opacity:0,rotate:i=>(i-1)*6,duration:1.1,stagger:.15,ease:'power4.out',scrollTrigger:{trigger:'.vids',start:'top 85%',once:true}});
+    gsap.utils.toArray('.vid').forEach((v,i)=>gsap.to(v,{y:(i-1)*-40,ease:'none',scrollTrigger:{trigger:'.vids',start:'top bottom',end:'bottom top',scrub:true}}));
+    /* UGC */
+    ScrollTrigger.create({trigger:'.big3',start:'top 88%',once:true,onEnter:()=>{gsap.from('.big3>div',{y:40,scale:.9,opacity:0,duration:.8,stagger:.12,ease:'back.out(1.6)'});document.querySelectorAll('.big3 .cnt').forEach((e,i)=>count(e,i*.12))}});
+    gsap.from('.wk li',{'--w':0,opacity:0,y:20,duration:.7,stagger:.12,scrollTrigger:{trigger:'.wk',start:'top 88%',once:true}});
+    up('.small .panel','.small',{stagger:.15});
+    up('.dl a','.dl',{y:50,rotate:-2});
+    /* steps line */
+    gsap.from('.st',{opacity:0,y:30,duration:.7,stagger:.12,scrollTrigger:{trigger:'.steps',start:'top 85%',once:true}});
+    gsap.fromTo('.st',{borderTopColor:'transparent'},{borderTopColor:getComputedStyle(document.body).color,duration:.6,stagger:.12,scrollTrigger:{trigger:'.steps',start:'top 85%',once:true}});
+    gsap.from('.tools span',{scale:.6,opacity:0,duration:.5,stagger:.05,ease:'back.out(2)',scrollTrigger:{trigger:'.tools',start:'top 92%',once:true}});
+    up('.ex','.exp',{stagger:.15});
+    up('.ct>div','.ct',{x:40,y:0,stagger:.12});
+    /* yellow CTA background pulse in */
+    gsap.from('.cta',{backgroundColor:'#ffffff',duration:1,scrollTrigger:{trigger:'.cta',start:'top 80%',once:true}});
+    /* magnetic buttons */
+    if(matchMedia('(hover:hover)').matches)document.querySelectorAll('.btn').forEach(b=>{b.addEventListener('mousemove',e=>{const r=b.getBoundingClientRect();gsap.to(b,{x:(e.clientX-r.left-r.width/2)*.25,y:(e.clientY-r.top-r.height/2)*.35,duration:.4})});b.addEventListener('mouseleave',()=>gsap.to(b,{x:0,y:0,duration:.6,ease:'elastic.out(1,.4)'}))});
+    /* hero panel tilt */
+    const hp=document.querySelector('.hero .panel');
+    if(hp&&matchMedia('(hover:hover)').matches){hp.addEventListener('mousemove',e=>{const r=hp.getBoundingClientRect();gsap.to(hp,{rotateY:(e.clientX-r.left-r.width/2)/r.width*8,rotateX:-(e.clientY-r.top-r.height/2)/r.height*8,transformPerspective:900,duration:.5})});hp.addEventListener('mouseleave',()=>gsap.to(hp,{rotateX:0,rotateY:0,duration:.8}))}
+    addEventListener('load',()=>ScrollTrigger.refresh());
+  }
+}
+</script>
 <script>
 {
   const vids=[...document.querySelectorAll('.vid')];
