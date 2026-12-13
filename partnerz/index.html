@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PartnerZ — мебель на заказ</title>
+<meta name="description" content="PartnerZ — мебель на заказ в Астане и Алматы с 2008 года. Кухни, гардеробные, гостиные, двери и стеновые панели. Собственное производство.">
+<meta name="theme-color" content="#0e0c0a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="loader" id="loader"><img src="img/logo.png" alt="PartnerZ"><div class="bar"><i id="loadbar"></i></div></div>
+
+<header class="top">
+  <a href="#" class="logo"><img src="img/logo.png" alt="PartnerZ"></a>
+  <nav>
+    <a href="#works">Работы</a>
+    <a href="#process">Как работаем</a>
+    <a href="#contact">Контакты</a>
+  </nav>
+  <a class="btn small" href="https://www.instagram.com/partner__z/" target="_blank" rel="noopener">Написать</a>
+</header>
+
+<div class="progress"><i id="progress"></i></div>
+
+<!-- 1. HERO: гардеробная открывается -->
+<section class="seq" data-seq="seq/hero" data-count="90" style="--h:420vh">
+  <div class="stick">
+    <div class="media"><canvas></canvas><div class="shade"></div></div>
+    <div class="steps">
+      <div class="step" data-in="0" data-out="0.3">
+        <p class="eyebrow">Астана · Алматы · с 2008 года</p>
+        <h1>Мебель<br><em>на заказ</em></h1>
+        <p class="lead">Проектируем, производим и устанавливаем сами.</p>
+        <p class="hint">Листайте</p>
+      </div>
+      <div class="step" data-in="0.36" data-out="0.66">
+        <p class="eyebrow">Гардеробные</p>
+        <h2>Всё на своих местах</h2>
+        <p class="lead">Полки, штанги и ящики раскладываем под ваши вещи, а не под типовой каталог.</p>
+      </div>
+      <div class="step" data-in="0.72" data-out="1.01">
+        <p class="eyebrow">Одна команда</p>
+        <h2>От замера<br>до сборки</h2>
+        <p class="lead">Кухни, гардеробные, гостиные, двери и стеновые панели.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Манифест: слова проявляются -->
+<section class="manifest">
+  <p class="reveal-words">Мы делаем мебель под конкретное помещение и конкретных людей. Сами чертим, сами производим в своём цехе, сами монтируем. Поэтому знаем каждый проект от первого замера до последнего винта.</p>
+</section>
+
+<!-- 3. Ящик выдвигается -->
+<section class="seq right" data-seq="seq/drawer" data-count="65" style="--h:340vh">
+  <div class="stick">
+    <div class="media"><canvas></canvas><div class="shade"></div></div>
+    <div class="steps">
+      <div class="step" data-in="0" data-out="0.34">
+        <p class="eyebrow">Детали</p>
+        <h2>Открывается<br><em>мягко</em></h2>
+        <p class="lead">Фурнитура с доводчиками — ящик не хлопает и не заедает.</p>
+      </div>
+      <div class="step" data-in="0.38" data-out="0.68">
+        <p class="eyebrow">Внутри</p>
+        <h2>Органайзеры<br>под ваши вещи</h2>
+        <p class="lead">Часы, украшения, ремни — для каждого своя ячейка.</p>
+      </div>
+      <div class="step" data-in="0.72" data-out="1.01">
+        <p class="eyebrow">Свет</p>
+        <h2>Подсветка<br>там, где нужна</h2>
+        <p class="lead">Включается сама, когда открываете.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Производство -->
+<section class="craft">
+  <div class="craft-text">
+    <p class="eyebrow">Собственное производство</p>
+    <h2>Свой цех —<br><em>свой контроль</em></h2>
+    <p class="lead">Раскрой, фрезеровка, токарные работы, покраска. Всё делаем у себя, поэтому сроки и качество не зависят от подрядчиков.</p>
+  </div>
+  <div class="craft-media">
+    <video class="par" data-speed="-0.12" src="vid/craft.mp4" autoplay muted loop playsinline preload="metadata"></video>
+    <video class="par" data-speed="0.1" src="vid/cnc.mp4" autoplay muted loop playsinline preload="metadata"></video>
+  </div>
+</section>
+
+<!-- 5. Горизонтальная галерея реальных объектов -->
+<section class="hscroll" id="works">
+  <div class="stick">
+    <div class="hs-head">
+      <p class="eyebrow">Реальные объекты</p>
+      <h2>Наши работы</h2>
+    </div>
+    <div class="track">
+      <figure><img src="img/p1.webp" alt="Кухня из ореха" loading="lazy"><figcaption><b>Кухня</b>Орех, классические фасады</figcaption></figure>
+      <figure><img src="img/p3.webp" alt="Гостиная со стеновыми панелями" loading="lazy"><figcaption><b>Гостиная</b>Стеновые панели, ТВ-зона</figcaption></figure>
+      <figure><img src="img/p2.webp" alt="Резной декор" loading="lazy"><figcaption><b>Декор</b>Резьба по эскизу дизайнера</figcaption></figure>
+      <figure><img src="img/p4.webp" alt="Санузел, панели из шпона" loading="lazy"><figcaption><b>Санузел</b>Шпон ёлочкой, подсветка</figcaption></figure>
+      <figure><img src="img/p6.webp" alt="Спальня" loading="lazy"><figcaption><b>Спальня</b>Кровать и банкетка</figcaption></figure>
+      <figure><img src="img/p7.webp" alt="Стеновые панели с инкрустацией" loading="lazy"><figcaption><b>Панели</b>Инкрустация, латунные вставки</figcaption></figure>
+      <figure><img src="img/p8.webp" alt="Стеллаж" loading="lazy"><figcaption><b>Детская</b>Стеллаж и шкаф</figcaption></figure>
+      <figure><img src="img/p5.webp" alt="Потолок и свет" loading="lazy"><figcaption><b>Интерьер</b>Комплексно, под ключ</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Шкаф открывается -->
+<section class="seq" data-seq="seq/cab" data-count="70" style="--h:340vh">
+  <div class="stick">
+    <div class="media"><canvas></canvas><div class="shade"></div></div>
+    <div class="steps">
+      <div class="step" data-in="0" data-out="0.4">
+        <p class="eyebrow">Материалы</p>
+        <h2>Натуральный<br><em>шпон и массив</em></h2>
+        <p class="lead">Подбираем рисунок дерева так, чтобы фасады читались как одно целое.</p>
+      </div>
+      <div class="step" data-in="0.46" data-out="1.01">
+        <p class="eyebrow">Под размер</p>
+        <h2>По вашим<br>замерам</h2>
+        <p class="lead">Каждый шкаф проектируем под конкретную нишу и высоту потолка.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Процесс -->
+<section class="process" id="process">
+  <p class="eyebrow">Как работаем</p>
+  <h2>Четыре шага</h2>
+  <ol class="steps-list">
+    <li><span>01</span><h3>Замер</h3><p>Приезжаем на объект, замеряем помещение и обсуждаем задачу.</p></li>
+    <li><span>02</span><h3>Проект и смета</h3><p>Готовим чертежи и визуализацию, согласовываем материалы и стоимость.</p></li>
+    <li><span>03</span><h3>Производство</h3><p>Изготавливаем всё в своём цехе. Держим вас в курсе на каждом этапе.</p></li>
+    <li><span>04</span><h3>Монтаж</h3><p>Привозим и собираем сами. Если что-то нужно подправить — подправим.</p></li>
+  </ol>
+</section>
+
+<!-- 8. Цифры -->
+<section class="numbers">
+  <div><b data-count="2008" data-plain>2008</b><span>работаем с этого года</span></div>
+  <div><b data-count="5000" data-suffix="+">5000+</b><span>проектов</span></div>
+  <div><b>2</b><span>города — Астана и Алматы</span></div>
+</section>
+
+<!-- 9. Контакты -->
+<section class="contact" id="contact">
+  <p class="eyebrow">Обсудим ваш проект</p>
+  <h2>Расскажите<br><em>о вашем помещении</em></h2>
+  <p class="lead">Пришлите планировку или фото — подскажем, с чего начать, и договоримся о замере.</p>
+  <div class="cta">
+    <a class="btn" href="https://www.instagram.com/partner__z/" target="_blank" rel="noopener">Instagram @partner__z</a>
+    <a class="btn ghost" href="https://taplink.cc/partnerz" target="_blank" rel="noopener">Все контакты</a>
+  </div>
+</section>
+
+<footer>
+  <img src="img/logo.png" alt="PartnerZ">
+  <span>Мебель на заказ · Астана · Алматы · с 2008 года</span>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>
