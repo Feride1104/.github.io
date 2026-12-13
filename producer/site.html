@@ -178,7 +178,7 @@ img,video{display:block;max-width:100%}
 @media(max-width:560px){.ugc .h2{font-size:clamp(40px,11.5vw,60px)}}
 @media(max-width:900px){.ugc-grid,.boom{grid-template-columns:minmax(0,1fr)}.sheet{position:relative;top:0}.boom dl{grid-template-columns:minmax(0,1fr);gap:2px}.boom dd{margin-bottom:12px}}
 .more{padding-block:clamp(70px,9vw,130px);background:var(--latte)}
-.ggrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+.ggrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
 .gcard{all:unset;cursor:pointer;display:block;min-width:0}
 .gv{position:relative;display:block;aspect-ratio:9/16;border-radius:20px;overflow:hidden;background:var(--esp);box-shadow:0 18px 40px rgba(42,28,21,.16);transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s}
 .gv video{width:100%;height:100%;object-fit:cover}
@@ -190,7 +190,7 @@ img,video{display:block;max-width:100%}
 .gcard b{display:block;margin-top:12px;font-family:"Yeseva One",Georgia,serif;font-weight:400;font-size:clamp(18px,1.5vw,24px);line-height:1.05}
 .gcard small{display:block;margin-top:4px;font-size:13px;color:var(--muted)}
 .intro-txt .reel{margin-top:16px}
-@media(max-width:1100px){.ggrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1100px){.ggrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.ggrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.gcard b{font-size:17px}}
 .contact{background:var(--esp);color:var(--cream);padding-top:clamp(90px,11vw,160px);padding-bottom:calc(36px + env(safe-area-inset-bottom,0px));overflow:hidden}
 .contact h2{font-size:clamp(60px,12vw,220px);margin:0;color:var(--terra2)}
@@ -364,7 +364,7 @@ const ALL=[
 ].map((c,i)=>Object.assign(c,{w:D.words[i]},D.ch[i]?{t:D.ch[i][0],log:D.ch[i][1],f:D.ch[i][2],r:D.ch[i][3]}:{}));
 const byV=v=>ALL.find(c=>c.v===v);
 const C=['showreel','partnerz-cartoon','partnerz-wardrobe','partnerz-film','partnerz-mistakes'].map(byV);
-const G=['partnerz-workshop','partnerz-craft','omoikiri','saule','auen'].map(byV);
+const G=['partnerz-workshop','partnerz-craft','saule','auen'].map(byV);
 const sp=w=>[...w].map(c=>c===' '?' ':`<span class="ch">${c}</span>`).join('');
 const sc=document.getElementById('scene');
 sc.innerHTML=C.map((c,i)=>`<div class="chap" data-i="${i}" style="--bg:${c.bg}"><div class="light"></div>
@@ -414,7 +414,7 @@ const setActive=i=>{if(i===cur)return;cur=i;vids.forEach((v,k)=>{if(k===i){v.pre
 
 const intro=()=>{
  const c0=chaps[0],ld=document.getElementById('ld'),deck=document.getElementById('deck'),n=document.getElementById('ldn'),bar=document.getElementById('ldbar'),cap=document.getElementById('ldcap'),word=document.getElementById('ldw');
- const posters=['partnerz-cartoon','partnerz-wardrobe','saule','omoikiri','partnerz-mistakes','partnerz-craft','auen','showreel'];
+ const posters=['partnerz-cartoon','partnerz-wardrobe','saule','partnerz-mistakes','partnerz-craft','auen','showreel'];
  deck.innerHTML=posters.map(p=>`<div class="ld-card"><img src="media/poster-${p}.jpg" alt=""></div>`).join('');
  const cards=[...deck.children],caps=D.caps,W=innerWidth,H=innerHeight,M=cards.length,MC=(M-1)/2;
  cards.forEach((c,i)=>c.style.zIndex=M-i);
