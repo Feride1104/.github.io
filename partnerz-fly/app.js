@@ -13,10 +13,10 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SCENES = [
   { id: 'a', n: 56, room: 0 }, { id: 'b', n: 46, room: 0 },
   { id: 'c', n: 34, room: 1 }, { id: 'd', n: 40, room: 1 },
-  { id: 'e', n: 42, room: 2 }, { id: 'f', n: 46, room: 3 },
-  { id: 'g', n: 40, room: 4 }, { id: 'h', n: 44, room: 5 },
+  { id: 'e', n: 50, room: 2 }, { id: 'f', n: 40, room: 2 },
+  { id: 'g', n: 50, room: 3 },
 ];
-const ROOMS = ['Гардеробная', 'Детали', 'Кухня', 'Столовая', 'Гостиная', 'Витрина'];
+const ROOMS = ['Гардеробная', 'Детали', 'Кухня', 'Гостиная'];
 const N = SCENES.length, TAIL = 0.9, T = 0.26;   // T — доля сцены на «пролёт» в следующую
 
 SCENES.forEach(s => s.frames = new Array(s.n));
