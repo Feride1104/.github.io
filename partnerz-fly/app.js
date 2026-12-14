@@ -19,50 +19,69 @@ const SCENES = [
 const ROOMS = ['Гардеробная', 'Детали', 'Кухня', 'Гостиная'];
 const N = SCENES.length, TAIL = 0.9, T = 0.26;   // T — доля сцены на «пролёт» в следующую
 
-SCENES.forEach(s => s.frames = new Array(s.n));
 const url = (s, i) => `f/${s.id}/${String(i + 1).padStart(2, '0')}.webp`;
+/* Все кадры держим сжатыми (Blob ~30 КБ). Распакованными — только окно вокруг
+   текущего места (~40 кадров), иначе телефон выгружает их и тормозит. */
+const OFF = []; let TOTAL = 0;
+SCENES.forEach(s => { OFF.push(TOTAL); TOTAL += s.n; });
+const blobs = new Array(TOTAL), bmps = new Array(TOTAL), pending = new Set();
+const WIN_AHEAD = 22, WIN_BACK = 10, KEEP = 34;
+let center = 0, dirty = true, lastGood = null;
 
-/* ---------- загрузка: сначала критичное, потом остальное ---------- */
-const queue = [], critical = new Set();
-for (let i = 0; i < SCENES[0].n; i++) { queue.push([0, i]); critical.add('0:' + i); }
-SCENES.forEach((s, k) => { if (k) [0, s.n - 1].forEach(i => { queue.push([k, i]); critical.add(k + ':' + i); }); });
-SCENES.forEach((s, k) => { if (k) for (const st of [3, 1]) for (let i = 0; i < s.n; i += st) queue.push([k, i]); });
+/* ---------- загрузка: сначала первая сцена и стыки, потом остальное ---------- */
+const order = [], critical = new Set();
+for (let i = 0; i < SCENES[0].n; i++) { order.push(i); critical.add(i); }
+SCENES.forEach((s, k) => { if (k) for (let i = 0; i < Math.min(6, s.n); i++) { order.push(OFF[k] + i); critical.add(OFF[k] + i); } });
+for (let g = 0; g < TOTAL; g++) if (!critical.has(g)) order.push(g);
 
 let critLoaded = 0, started = false;
 const bar = $('#loadbar'), pct = $('#loadpct'), loader = $('#loader');
 function finishLoad() { if (started) return; started = true; loader.classList.add('done'); }
-(function pump() {
-  let active = 0;
+const sceneOf = g => { let k = 0; while (k + 1 < N && OFF[k + 1] <= g) k++; return k; };
+(function fetchAll() {
+  let active = 0, q = order.slice();
   const next = () => {
-    while (active < 6 && queue.length) {
-      const [k, i] = queue.shift(), s = SCENES[k];
-      if (s.frames[i]) continue;
-      s.frames[i] = 'loading'; active++;
-      const im = new Image(); im.decoding = 'async';
-      im.onload = im.onerror = () => {
-        active--; s.frames[i] = im.naturalWidth ? im : undefined;
-        if (critical.has(k + ':' + i)) {
+    while (active < 6 && q.length) {
+      const g = q.shift(), k = sceneOf(g); active++;
+      fetch(url(SCENES[k], g - OFF[k])).then(r => r.ok ? r.blob() : null).catch(() => null).then(b => {
+        active--; blobs[g] = b;
+        if (critical.has(g)) {
           critLoaded++;
           const p = critLoaded / critical.size;
           bar.style.width = (p * 100) + '%'; pct.textContent = Math.round(p * 100);
-          if (critLoaded >= critical.size) setTimeout(finishLoad, 250);
+          if (critLoaded >= critical.size) setTimeout(finishLoad, 200);
         }
-        dirty = true; next();
-      };
-      im.src = url(s, i);
+        manage(); next();
+      });
     }
   };
   next();
 })();
 setTimeout(finishLoad, 9000);
 
-function frameOf(s, i) {
-  i = Math.round(clamp(i, 0, s.n - 1));
-  const f = s.frames;
-  if (f[i] instanceof Image) return f[i];
-  for (let d = 1; d < s.n; d++) {
-    if (f[i - d] instanceof Image) return f[i - d];
-    if (f[i + d] instanceof Image) return f[i + d];
+function decode(g) {
+  if (bmps[g] || pending.has(g) || !blobs[g]) return;
+  pending.add(g);
+  const done = bm => { pending.delete(g);
+    if (bm && Math.abs(g - center) <= KEEP) { bmps[g] = bm; dirty = true; } else if (bm && bm.close) bm.close(); };
+  if (window.createImageBitmap) createImageBitmap(blobs[g]).then(done, () => done(null));
+  else { const im = new Image(); im.onload = () => done(im); im.onerror = () => done(null); im.src = URL.createObjectURL(blobs[g]); }
+}
+function manage() {
+  // по ходу движения: ближние кадры первыми
+  for (let d = 0; d <= WIN_AHEAD; d++) {
+    if (pending.size > 4) break;
+    const a = center + d, b = center - d;
+    if (a < TOTAL) decode(a);
+    if (d <= WIN_BACK && b >= 0) decode(b);
+  }
+  for (let g = 0; g < TOTAL; g++) if (bmps[g] && Math.abs(g - center) > KEEP) { if (bmps[g] !== lastGood && bmps[g].close) bmps[g].close(); bmps[g] = null; }
+}
+function frameOf(k, i) {
+  const s = SCENES[k], g0 = OFF[k] + Math.round(clamp(i, 0, s.n - 1));
+  for (let d = 0; d < 12; d++) {
+    if (bmps[g0 - d] && g0 - d >= OFF[k]) return bmps[g0 - d];
+    if (bmps[g0 + d] && g0 + d < OFF[k] + s.n) return bmps[g0 + d];
   }
   return null;
 }
@@ -71,12 +90,16 @@ function frameOf(s, i) {
    Канвас полёта
    ========================================================= */
 const fly = $('#fly'), cv = $('#flycanvas'), ctx = cv.getContext('2d');
-const tiny = document.createElement('canvas'); tiny.width = 18; tiny.height = 32;
-const tctx = tiny.getContext('2d');
+const tiny = $('#flybg'), tctx = tiny.getContext('2d');
 let W = 0, H = 0, DPR = 1, desktop = true;
 
+let lastW = 0, lastH = 0;
 function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  // на iPhone строка адреса прячется при скролле — не пересоздаём канвас из-за пары десятков пикселей
+  if (w === lastW && Math.abs(h - lastH) < 140 && lastW) return;
+  lastW = w; lastH = h;
+  DPR = Math.min(window.devicePixelRatio || 1, 1.5);
   W = cv.clientWidth; H = cv.clientHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   desktop = W / H > 0.82;
@@ -107,14 +130,11 @@ function cover(img, x, y, w, h) {
 }
 
 function backdrop(img, alpha) {
+  // крошечный канвас, растянутый CSS-ом на весь экран: размытие «бесплатно», рисует видеокарта
   if (!img || alpha <= 0) return;
+  tctx.globalAlpha = alpha;
   tctx.drawImage(img, 0, 0, tiny.width, tiny.height);
-  ctx.globalAlpha = alpha;
-  ctx.imageSmoothingQuality = 'low';
-  const k = Math.max(W / tiny.width, H / tiny.height) * 1.15;
-  ctx.drawImage(tiny, (W - tiny.width * k) / 2, (H - tiny.height * k) / 2, tiny.width * k, tiny.height * k);
-  ctx.imageSmoothingQuality = 'high';
-  ctx.globalAlpha = 1;
+  tctx.globalAlpha = 1;
 }
 
 let mx = 0, my = 0, pmx = 0, pmy = 0, introShift = 1;
@@ -143,10 +163,11 @@ function portal(img, scale, alpha, approach) {
 }
 
 /* ---------- пыль в луче света: частицы летят навстречу ---------- */
-const P = Array.from({ length: 150 }, () => spawn(Math.random()));
+const desktopGuess = () => innerWidth / innerHeight > 0.82;
+const P = Array.from({ length: desktopGuess() ? 90 : 50 }, () => spawn(Math.random()));
 function spawn(z) { return { x: (Math.random() * 2 - 1) * 1.4, y: (Math.random() * 2 - 1) * 1.1, z: z || 1, px: null, py: null, g: Math.random() < 0.14 }; }
 function particles(speed, dt) {
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.save();
   const f = Math.min(W, H) * 0.42, cx = W / 2 + pmx * 20, cy = H / 2 + pmy * 14;
   for (const p of P) {
     p.z -= speed * dt;
@@ -155,12 +176,7 @@ function particles(speed, dt) {
     if (sx < -50 || sx > W + 50 || sy < -50 || sy > H + 50) { Object.assign(p, spawn(1)); continue; }
     const a = smooth(1, 0.6, p.z) * smooth(0.03, 0.15, p.z) * 0.75, size = (1 - p.z) * 2.2 + 0.3;
     const col = p.g ? `rgba(47,191,92,${a})` : `rgba(255,240,215,${a})`;
-    if (p.px !== null && speed > 0.0009) {
-      ctx.strokeStyle = col; ctx.lineWidth = size; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(sx, sy); ctx.stroke();
-    } else {
-      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(sx, sy, size, 0, 7); ctx.fill();
-    }
+    ctx.fillStyle = col; ctx.fillRect(sx - size / 2, sy - size / 2, size, size);
     p.px = sx; p.py = sy;
   }
   ctx.restore();
@@ -180,32 +196,33 @@ routeLis.forEach(li => li.addEventListener('click', () => {
 }));
 const flyTop = () => fly.getBoundingClientRect().top + scrollY;
 
-let sCur = 0, sTarget = 0, vel = 0, dirty = true, lastRoom = -1, last = performance.now();
+let sCur = 0, sTarget = 0, vel = 0, lastRoom = -1, last = performance.now();
 
 function renderFly(dt) {
   const s = sCur;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = '#050605'; ctx.fillRect(0, 0, W, H);
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.clearRect(0, 0, W, H);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
 
   const i = Math.min(N - 1, Math.floor(s)), u = s - i, sc = SCENES[i], nx = SCENES[i + 1];
   const tr = smooth(1 - T, 1, u);
-  const cur = frameOf(sc, (u / 1) * (sc.n - 1));
-  const nxt = nx ? frameOf(nx, 0) : null;
+  const fi = Math.round(clamp(u) * (sc.n - 1));
+  const c2 = OFF[i] + fi;
+  if (c2 !== center) { center = c2; manage(); }
+  let cur = frameOf(i, fi);
+  if (!cur) cur = lastGood; else { if (lastGood && lastGood !== cur && !bmps.includes(lastGood) && lastGood.close) lastGood.close(); lastGood = cur; }
+  const nxt = nx ? frameOf(i + 1, 0) : null;
 
   if (s < N) {
-    backdrop(cur, 1 - (nx ? tr : 0));
-    if (nx) backdrop(nxt, tr);
-    ctx.fillStyle = 'rgba(5,6,5,.6)'; ctx.fillRect(0, 0, W, H);
+    if (desktop || tr > 0) {
+      backdrop(cur, 1);
+      if (nx) backdrop(nxt, tr);
+    }
 
     if (nx && tr > 0) portal(nxt, lerp(0.16, 1, Math.pow(tr, 1.6)), smooth(0, 0.3, tr), true);
 
     const drift = 1 + 0.05 * clamp(u / (1 - T));
     const zoom = drift * (1 + 2.6 * tr * tr), a = 1 - smooth(0.2, 0.85, tr);
-    if (tr > 0.04 && !reduced) {           // «смаз» от скорости
-      portal(cur, zoom * 1.1, a * 0.18, false);
-      portal(cur, zoom * 1.05, a * 0.3, false);
-    }
     portal(cur, zoom, a, false);
   }
 
@@ -230,6 +247,7 @@ function renderFly(dt) {
   introShift = 1 - smooth(0.02, 0.45, s);
   intro.style.opacity = io; intro.style.visibility = io > 0 ? 'visible' : 'hidden';
   intro.style.translate = `0 ${(-(1 - io) * 60).toFixed(1)}px`;
+  tiny.style.opacity = (1 - smooth(N - 0.25, N + 0.05, s)).toFixed(3);
   const oo = smooth(N - 0.12, N + 0.25, s);
   outro.style.opacity = oo; outro.style.transform = `scale(${lerp(0.86, 1, oo)})`;
   const inFlight = s > 0.3 && s < N - 0.1;
@@ -327,25 +345,30 @@ if (isFine) {
 }
 
 /* ---------- главный цикл ---------- */
+let lastY = -1, idle = 0;
 function loop(now) {
+  requestAnimationFrame(loop);
   const dt = Math.min(64, now - last); last = now;
   const fr = fly.getBoundingClientRect();
   sTarget = clamp(-fr.top / (fr.height - innerHeight)) * (N + TAIL);
-  const k = 1 - Math.pow(1 - 0.09, dt / 16.7);
+  const k = 1 - Math.pow(1 - 0.16, dt / 16.7);
   const prev = sCur;
   sCur += (sTarget - sCur) * k;
-  if (Math.abs(sTarget - sCur) < 0.0004) sCur = sTarget;
+  if (Math.abs(sTarget - sCur) < 0.0005) sCur = sTarget;
   vel = (sCur - prev) / Math.max(dt, 1) * 16.7;
+  const pm = Math.abs(mx - pmx) + Math.abs(my - pmy) > 0.002;
   pmx += (mx - pmx) * 0.06; pmy += (my - pmy) * 0.06;
 
-  if (fr.bottom > 0 && fr.top < innerHeight) renderFly(dt);
-  renderPage();
+  const moving = sCur !== prev || pm || dirty;
+  idle = moving ? 0 : idle + 1;
+  // в покое докручиваем пыль ещё ~1 с, затем не рисуем вовсе
+  if (fr.bottom > 0 && fr.top < innerHeight && (moving || idle < 60)) { try { renderFly(dt); } catch (e) { lastGood = null; } dirty = false; }
+  if (scrollY !== lastY) { lastY = scrollY; renderPage(); }
 
   if (isFine) { cx += (tx - cx) * 0.2; cy += (ty - cy) * 0.2; cursor.style.transform = `translate(${cx}px,${cy}px)`; }
-  requestAnimationFrame(loop);
 }
 
-addEventListener('resize', resize);
+addEventListener('resize', () => { resize(); lastY = -1; });
 resize();
 requestAnimationFrame(loop);
 })();
