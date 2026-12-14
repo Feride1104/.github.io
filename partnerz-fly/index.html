@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PartnerZ — мебель на заказ</title>
+<meta name="description" content="PartnerZ — мебель на заказ в Астане и Алматы с 2008 года. Гардеробные, кухни, гостиные, двери и стеновые панели. Собственное производство.">
+<meta name="theme-color" content="#0a0c0b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400;1,500&family=Inter+Tight:wght@200;300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="loader" id="loader">
+  <div class="loader-logo"><img src="img/logo.png" alt="PartnerZ"></div>
+  <div class="loader-line"><i id="loadbar"></i></div>
+  <div class="loader-pct" id="loadpct">0</div>
+</div>
+
+<div class="cursor" id="cursor"><i></i></div>
+<div class="grain"></div>
+
+<header class="top" id="top">
+  <a href="#" class="logo" aria-label="PartnerZ"><img src="img/logo.png" alt="PartnerZ"></a>
+  <nav>
+    <a href="#works">Работы</a>
+    <a href="#craft">Производство</a>
+    <a href="#process">Как работаем</a>
+  </nav>
+  <a class="btn white small magnet" href="#contact"><span class="dot"></span>Обсудить проект</a>
+</header>
+
+<!-- ============ ПОЛЁТ ПО ДОМУ ============ -->
+<section class="fly" id="fly">
+  <div class="fly-stick">
+    <canvas id="flycanvas"></canvas>
+    <div class="vignette"></div>
+
+    <div class="space" id="space">
+      <!-- метки, которые пролетают мимо камеры: data-z — где в маршруте, data-x/y — смещение -->
+      <div class="tag big" data-z="0.55" data-x="-0.34" data-y="-0.05"><span class="no">01</span>Гардеробная</div>
+      <div class="tag card" data-z="0.8" data-x="0.33" data-y="0.12"><b>Двери на доводчиках</b>Открываются легко, закрываются без стука.</div>
+
+      <div class="tag card" data-z="1.55" data-x="-0.33" data-y="0.1"><b>Всё на своей высоте</b>Штанги, полки и ящики — под ваши вещи и ваш рост.</div>
+      <div class="tag chip" data-z="1.75" data-x="0.3" data-y="-0.18">Подсветка внутри</div>
+
+      <div class="tag big" data-z="2.5" data-x="0.34" data-y="-0.06"><span class="no">02</span>Детали</div>
+      <div class="tag card" data-z="2.75" data-x="-0.33" data-y="0.12"><b>Органайзер для часов</b>Ячейки под размер, стекло сверху, свет включается сам.</div>
+
+      <div class="tag card" data-z="3.6" data-x="0.33" data-y="0.08"><b>Обувь на виду</b>Полки с наклоном и подсветкой — нужную пару видно сразу.</div>
+      <div class="tag chip" data-z="3.8" data-x="-0.3" data-y="-0.2">Шпон ореха</div>
+
+      <div class="tag big" data-z="4.5" data-x="-0.34" data-y="-0.05"><span class="no">03</span>Кухня</div>
+      <div class="tag card" data-z="4.75" data-x="0.33" data-y="0.12"><b>Орех и камень</b>Фасады, остров и техника в одной линии.</div>
+
+      <div class="tag big" data-z="5.5" data-x="0.34" data-y="-0.06"><span class="no">04</span>Столовая</div>
+      <div class="tag card" data-z="5.75" data-x="-0.33" data-y="0.12"><b>Стол на всю семью</b>Массив и шпон, латунная инкрустация по краю.</div>
+
+      <div class="tag big" data-z="6.5" data-x="-0.34" data-y="-0.05"><span class="no">05</span>Гостиная</div>
+      <div class="tag card" data-z="6.75" data-x="0.33" data-y="0.12"><b>Панели и стеллажи</b>Стеновые панели, ниши с подсветкой, отделка камина.</div>
+      <div class="tag chip" data-z="6.9" data-x="-0.28" data-y="0.22">Латунь</div>
+
+      <div class="tag big" data-z="7.5" data-x="0.34" data-y="-0.06"><span class="no">06</span>Витрина</div>
+      <div class="tag card" data-z="7.75" data-x="-0.33" data-y="0.12"><b>Свет по открытию</b>Открываете дверцу — загорается подсветка полок.</div>
+    </div>
+
+    <div class="intro" id="intro">
+      <p class="kicker"><span class="dot"></span>Мебель на заказ · Астана · Алматы · с 2008 года</p>
+      <h1>Проведём вас<br><em>по дому</em></h1>
+      <p class="lead">Листайте — и пролетите через гардеробную, кухню и гостиную. Всё, что вы увидите, мы проектируем и делаем сами.</p>
+      <div class="scroll-hint"><span></span>Листайте</div>
+    </div>
+
+    <div class="outro" id="outro">
+      <img src="img/logo.png" alt="PartnerZ">
+      <p>Мебель, сделанная под ваш дом</p>
+    </div>
+
+    <div class="hud" id="hud">
+      <div class="hud-room"><span id="hudno">01</span><b id="hudname">Гардеробная</b></div>
+      <div class="hud-bar"><i id="hudbar"></i></div>
+    </div>
+    <ol class="route" id="route"></ol>
+  </div>
+</section>
+
+<!-- ============ О КОМПАНИИ ============ -->
+<section class="about">
+  <div class="about-grid">
+    <p class="kicker"><span class="dot"></span>PartnerZ</p>
+    <p class="statement split">Мы делаем мебель под конкретное помещение и конкретных людей. Сами чертим, сами производим в своём цехе, сами монтируем.</p>
+  </div>
+  <div class="facts">
+    <div><b>2008</b><span>работаем с этого года</span></div>
+    <div><b>2</b><span>города — Астана и Алматы</span></div>
+    <div><b>1</b><span>команда от замера до сборки</span></div>
+  </div>
+</section>
+
+<!-- ============ РАБОТЫ: 3D-КАРУСЕЛЬ ============ -->
+<section class="works" id="works">
+  <div class="works-stick">
+    <div class="works-head">
+      <p class="kicker"><span class="dot"></span>Реальные объекты</p>
+      <h2>Наши <em>работы</em></h2>
+    </div>
+    <div class="flow" id="flow">
+      <figure><img src="img/p1.webp" alt="Кухня из ореха"><figcaption><b>Кухня</b>Орех, классические фасады</figcaption></figure>
+      <figure><img src="img/p3.webp" alt="Гостиная"><figcaption><b>Гостиная</b>Стеновые панели, ТВ-зона</figcaption></figure>
+      <figure><img src="img/p2.webp" alt="Резной декор"><figcaption><b>Декор</b>Резьба по эскизу дизайнера</figcaption></figure>
+      <figure><img src="img/p4.webp" alt="Санузел"><figcaption><b>Санузел</b>Шпон ёлочкой, подсветка</figcaption></figure>
+      <figure><img src="img/p7.webp" alt="Стеновые панели"><figcaption><b>Панели</b>Инкрустация, латунные вставки</figcaption></figure>
+      <figure><img src="img/p6.webp" alt="Спальня"><figcaption><b>Спальня</b>Кровать и банкетка</figcaption></figure>
+      <figure><img src="img/p8.webp" alt="Детская"><figcaption><b>Детская</b>Стеллаж и шкаф</figcaption></figure>
+    </div>
+    <div class="works-count"><span id="wcur">01</span> / 07</div>
+  </div>
+</section>
+
+<!-- ============ МАТЕРИАЛЫ ============ -->
+<section class="marquee" aria-label="Материалы">
+  <div class="mq" data-dir="1"><span>Шпон ореха</span><i></i><span>Массив дуба</span><i></i><span>Латунь</span><i></i><span>Натуральный камень</span><i></i><span>Эмаль</span><i></i><span>Кожа</span><i></i></div>
+  <div class="mq outline" data-dir="-1"><span>Кухни</span><i></i><span>Гардеробные</span><i></i><span>Гостиные</span><i></i><span>Двери</span><i></i><span>Стеновые панели</span><i></i><span>Лестницы</span><i></i></div>
+</section>
+
+<!-- ============ ПРОИЗВОДСТВО ============ -->
+<section class="craft" id="craft">
+  <div class="craft-media">
+    <video class="par" data-speed="-0.08" src="vid/craft.mp4" autoplay muted loop playsinline preload="metadata"></video>
+    <video class="par" data-speed="0.08" src="vid/cnc.mp4" autoplay muted loop playsinline preload="metadata"></video>
+  </div>
+  <div class="craft-text">
+    <p class="kicker"><span class="dot"></span>Собственное производство</p>
+    <h2>Свой цех —<br><em>свой контроль</em></h2>
+    <p class="lead">Раскрой, фрезеровка, токарные работы, покраска. Всё делаем у себя, поэтому сроки и качество не зависят от подрядчиков.</p>
+    <ul class="ticks">
+      <li>Станки с ЧПУ для точного раскроя</li>
+      <li>Ручная токарная работа и резьба</li>
+      <li>Покрасочный участок</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ ПРОЦЕСС ============ -->
+<section class="process" id="process">
+  <div class="process-head">
+    <p class="kicker"><span class="dot"></span>Как работаем</p>
+    <h2>Четыре <em>шага</em></h2>
+  </div>
+  <div class="timeline" id="timeline">
+    <div class="tl-line"><i id="tlfill"></i><b id="tldot"></b></div>
+    <div class="tl-step"><span>01</span><h3>Замер</h3><p>Приезжаем на объект, замеряем помещение и обсуждаем задачу.</p></div>
+    <div class="tl-step"><span>02</span><h3>Проект и смета</h3><p>Готовим чертежи и визуализацию, согласовываем материалы и стоимость.</p></div>
+    <div class="tl-step"><span>03</span><h3>Производство</h3><p>Изготавливаем всё в своём цехе и держим вас в курсе на каждом этапе.</p></div>
+    <div class="tl-step"><span>04</span><h3>Монтаж</h3><p>Привозим и собираем сами. Если что-то нужно подправить — подправим.</p></div>
+  </div>
+</section>
+
+<!-- ============ КОНТАКТ ============ -->
+<section class="contact" id="contact">
+  <p class="kicker center"><span class="dot"></span>Обсудим ваш проект</p>
+  <h2 class="huge">Расскажите<br><em>о вашем доме</em></h2>
+  <p class="lead">Пришлите планировку или фото помещения — подскажем, с чего начать, и договоримся о замере.</p>
+  <div class="cta">
+    <a class="btn white magnet" href="https://www.instagram.com/partner__z/" target="_blank" rel="noopener"><span class="dot"></span>Написать в Instagram</a>
+    <a class="btn line magnet" href="https://taplink.cc/partnerz" target="_blank" rel="noopener">Все контакты</a>
+  </div>
+</section>
+
+<footer>
+  <img src="img/logo.png" alt="PartnerZ">
+  <span>Мебель на заказ · Астана · Алматы · с 2008 года</span>
+  <a href="https://www.instagram.com/partner__z/" target="_blank" rel="noopener">@partner__z</a>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
