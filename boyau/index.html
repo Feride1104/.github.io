@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BOYAU: декабрь и корпоративы</title>
+<meta name="claude:search" content="Тестовое задание маркетолога для нового салона красоты: разбор рекламных роликов, три оффера на сезон корпоративов, сценарии новых видео, скрипт обработки заявок и план по дням до конца декабря. Страница в бордовом и молочном цвете, с кадрами из рекламы и пометками на них.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prata&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f1ea,#1a0b0f);--card:light-dark(#fffaf4,#24121a);--ink:light-dark(#2a1015,#f3e7dc);--soft:light-dark(#6e5257,#c9b2a8);
+--bur:#6d1427;--bur2:light-dark(#6d1427,#e0a3ae);--line:light-dark(#e4d6c8,#3d2229);--gold:#c99a5b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Onest,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(32px,5vw,72px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.w{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:Prata,Georgia,serif;font-weight:400;line-height:1.08;margin:0 0 .5em}
+h1{font-size:clamp(34px,5.4vw,56px)}
+h2{font-size:clamp(28px,3.6vw,42px)}
+h3{font-size:22px;line-height:1.2}
+p{margin:0 0 1em;max-width:68ch}
+.lead{font-size:18px}
+.muted{color:var(--soft)}
+.small{font-size:14px}
+/* hero */
+.hero{background:var(--bur);color:#f7ece2}
+.hero .w{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero .tag{font-size:14px;color:#e6c9b4;margin-bottom:18px}
+.hero h1{color:#fff7ef}
+.hero ol{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:n}
+.hero li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;counter-increment:n}
+.hero li::before{content:counter(n);font-family:Prata,serif;font-size:22px;color:var(--gold);line-height:1.2}
+.ads{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+figure{margin:0;position:relative}
+.ads img{width:100%;display:block;border-radius:6px;aspect-ratio:9/16;object-fit:cover}
+.pin{position:absolute;background:#fff7ef;color:#2a1015;font-size:13px;line-height:1.3;padding:6px 9px;border-radius:4px;box-shadow:0 4px 14px #0005;max-width:88%}
+.pin b{color:var(--bur)}
+figcaption{font-size:13px;color:#e6c9b4;margin-top:8px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:22px;padding:14px max(5vw,16px);white-space:nowrap;font-size:15px}
+.scroll{overflow-x:auto}.scroll a{flex:none}
+nav a{color:var(--bur2);text-decoration:none;font-weight:600}
+nav a:hover{text-decoration:underline}
+/* diagnosis */
+.diag{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:2px;background:var(--line);border:1px solid var(--line);margin-top:28px}
+.diag div{background:var(--card);padding:22px}
+.diag h3{font-size:19px;color:var(--bur2)}
+.diag p{margin:0;font-size:15.5px}
+.shift{margin-top:30px;display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);align-items:center;gap:8px;font-size:17px}
+.shift div{padding:18px 20px;border-radius:6px}
+.shift .was{background:var(--card);border:1px dashed var(--line);color:var(--soft)}
+.shift .now{background:var(--bur);color:#fff7ef}
+.shift span{text-align:center;font-size:24px;color:var(--bur2)}
+/* offers */
+.offers{background:var(--card)}
+.offer{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(20px,4vw,56px);padding-block:36px;border-top:1px solid var(--line)}
+.offer:first-of-type{border-top:0}
+.offer .who{font-size:14px;color:var(--soft);margin-bottom:6px}
+.offer h3{font-size:clamp(24px,2.6vw,30px);color:var(--bur2)}
+.big{font-family:Prata,serif;font-size:clamp(30px,3.4vw,40px);line-height:1;color:var(--ink);margin:14px 0 4px}
+.offer dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px 20px;margin:0}
+.offer dt{font-weight:600}
+.offer dd{margin:0}
+.ex{font-style:italic;background:var(--bg);border-left:3px solid var(--bur2);padding:12px 16px;margin:6px 0 0}
+/* scripts */
+.reels{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:26px}
+.reel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:22px}
+.reel h3{font-size:20px}
+.reel ol{margin:0;padding-left:20px;font-size:15.5px}
+.reel li{margin-bottom:6px}
+.reel .hook{font-family:Prata,serif;font-size:19px;color:var(--bur2);margin-bottom:12px;line-height:1.3}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 28px;margin-top:28px;padding:0;list-style:none}
+.rules li{border-top:2px solid var(--bur2);padding-top:10px;font-size:15.5px}
+/* leads */
+.leads{background:var(--bur);color:#f7ece2}
+.leads h2{color:#fff7ef}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:26px 0}
+.flow div{background:#ffffff14;border-radius:6px;padding:16px}
+.flow b{display:block;font-family:Prata,serif;font-weight:400;font-size:24px;color:var(--gold)}
+.chat{background:#fff7ef;color:#2a1015;border-radius:8px;padding:20px 22px;max-width:720px;font-size:15.5px}
+.chat p{margin:0 0 .7em}
+.chat p:last-child{margin:0}
+.leads .small{color:#e6c9b4}
+/* plan */
+.plan{margin-top:26px;display:grid;gap:2px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;padding:16px 0;border-top:1px solid var(--line)}
+.row .d{font-weight:700;color:var(--bur2)}
+.row ul{margin:0;padding-left:18px}
+.row li{margin-bottom:4px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:22px}
+.kpi div{background:var(--card);border:1px solid var(--line);padding:18px;border-radius:6px}
+.kpi b{display:block;font-family:Prata,serif;font-weight:400;font-size:26px;color:var(--bur2);line-height:1.1;margin-bottom:6px}
+.qs{columns:2 300px;column-gap:40px;padding-left:20px;margin-top:20px}
+.qs li{margin-bottom:10px;break-inside:avoid}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
+@media(max-width:820px){.hero .w{grid-template-columns:1fr}.offer{grid-template-columns:1fr}.offer dl{grid-template-columns:1fr;gap:2px}.offer dd{margin-bottom:10px}.row{grid-template-columns:1fr;gap:6px}.shift{grid-template-columns:1fr}.shift span{transform:rotate(90deg)}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+<div class="w">
+<div>
+<div class="tag">BOYAU beauty salon · тестовое задание маркетолога · 14 декабря 2026</div>
+<h1>Корпоративы не продаются роликом «макияж + укладка со скидкой»</h1>
+<p class="lead">У нового салона нет доверия холодной аудитории, а у корпоратива есть конкретная проблема: «в 19:00 банкет, а я до 18:00 в офисе». Продаём решение этой проблемы — и не только женщинам по одной, а сразу командам через HR и партнёров.</p>
+<ol>
+<li><span><b>Переупаковать рекламу:</b> вместо цены — ситуация «собраться после работы за 60 минут», заявка кодовым словом в WhatsApp.</span></li>
+<li><span><b>Продавать командам:</b> сборы отдела в салоне в день корпоратива + сертификаты сотрудницам на Новый год. Прямые продажи HR и офис-менеджерам.</span></li>
+<li><span><b>Подключить партнёров:</b> банкетные залы, ивент-агентства, шоурумы платьев приводят своих гостей по промокоду.</span></li>
+</ol>
+</div>
+<div>
+<div class="ads">
+<figure><img src="ad1.jpg" alt="Кадр текущего ролика: модель с ретро-волнами, надпись макияж плюс укладка 29 000 вместо 43 000">
+<div class="pin" style="top:8%;left:6%">Образ для съёмки, <b>не для корпоратива</b></div>
+<div class="pin" style="bottom:10%;left:6%">Нет имени салона и адреса</div></figure>
+<figure><img src="ad2.jpg" alt="Кадр текущего ролика: модель с локонами в салоне, та же надпись с ценой">
+<div class="pin" style="top:8%;right:6%">Скидка без причины</div>
+<div class="pin" style="bottom:10%;right:6%">Призыв мелким шрифтом</div></figure>
+</div>
+<figcaption>Два текущих ролика по 8 секунд: один и тот же текст на экране весь ролик.</figcaption>
+</div>
+</div>
+</header>
+
+<nav><div class="scroll w">
+<a href="#why">Почему нет лидов</a><a href="#offers">3 оффера</a><a href="#reels">Новые ролики</a><a href="#leads">Обработка заявок</a><a href="#plan">План до 31 декабря</a><a href="#call">Вопросы к созвону</a>
+</div></nav>
+
+<section class="band" id="why">
+<div class="w">
+<h2>Почему ролики не приносят заявки</h2>
+<p>Ролики красивые, съёмка хорошего уровня. Проблема не в качестве картинки, а в том, <i>что</i> они говорят и <i>кому</i>.</p>
+<div class="diag">
+<div><h3>Это предложение есть у всех</h3><p>В декабре «макияж + укладка» рекламируют все салоны Астаны. Нечем отличиться: не видно ни Жако, ни BOYAU, ни причины выбрать именно вас.</p></div>
+<div><h3>Скидка подрывает премиум</h3><p>Салону две недели, цену 43 000 ₸ никто не видел — зачёркнутая цифра читается как «дорого и непонятно» или «демпингуют». Премиум продают ценностью и бонусом, а не −33%.</p></div>
+<div><h3>Образ не про корпоратив</h3><p>Ретро-волны и fashion-макияж — это фотосессия. Женщина из офиса не видит себя на месте модели: «мне такое не надо».</p></div>
+<div><h3>Нет бренда и адреса</h3><p>В кадре нет логотипа, «у Триумфальной арки», имени мастера. Человек досмотрел — и не запомнил, где это.</p></div>
+<div><h3>Нет крючка в первые 2 секунды</h3><p>Ролик начинается с модели без текста-проблемы. В ленте пролистывают за секунду, если не узнают свою ситуацию.</p></div>
+<div><h3>Слабый призыв и шаг</h3><p>«Запишитесь прямо сейчас ⬇» мелким шрифтом. Холодному клиенту за 29 000 ₸ страшно сразу записываться — нужен лёгкий первый шаг: написать слово и узнать свободные слоты.</p></div>
+</div>
+<div class="shift">
+<div class="was">Сейчас: «Макияж + укладка 29 000 ₸ вместо 43 000 ₸»</div>
+<span>→</span>
+<div class="now">Нужно: «Корпоратив в 19:00, а работа до 18:00? Соберём за 60 минут у Триумфальной арки. Напишите КОРПОРАТИВ — пришлём свободное время»</div>
+</div>
+<p class="small muted" style="margin-top:18px">Отдельно проверю настройки: цель кампании (охват или сообщения), гео (весь город или радиус), куда ведёт кнопка и кто отвечает. Часто лиды «не идут» потому, что заявки приходят, но теряются в директе.</p>
+</div>
+</section>
+
+<section class="band offers" id="offers">
+<div class="w">
+<h2>Три оффера на декабрь</h2>
+<p class="muted">Цены ниже — рабочие гипотезы. Финальные цифры сверю с вами на созвоне по себестоимости и загрузке мастеров.</p>
+
+<article class="offer">
+<div>
+<div class="who">Для женщин · таргет и Instagram</div>
+<h3>«После работы — сразу на корпоратив»</h3>
+<div class="big">60 минут</div>
+<div class="muted">укладка + макияж, слоты с 15:00 до 20:00</div>
+</div>
+<dl>
+<dt>Суть</dt><dd>Продаём не услугу, а время и спокойствие: пришла из офиса — через час готова, такси до ресторана. Отдельные «вечерние» слоты в пятницу–субботу 18–27 декабря, бронь с предоплатой.</dd>
+<dt>Без скидки, с бонусом</dt><dd>Цена образа остаётся, но в подарок: портрет в фотозоне BOYAU от нашего фотографа (готовое фото для сторис с корпоратива) и мини-уход для волос. Бонус ценнее скидки и сам делает контент: клиентки выкладывают фото с отметкой салона.</dd>
+<dt>Приходите вдвоём</dt><dd>«Запишитесь с коллегой — каждой брашинг в подарок / −10%». Женщины на корпоратив собираются компанией, одна заявка превращается в 2–3 записи.</dd>
+<dt>Вход дешевле</dt><dd>Для тех, кому 29 000 ₸ много: отдельно «укладка на корпоратив» и «вечерний макияж». Первый визит — дальше допродажа.</dd>
+<dt>Ограничение</dt><dd>Реальное, а не «пока есть окошки»: «на 26 декабря осталось 6 вечерних слотов» — обновляем в сторис каждый день.</dd>
+</dl>
+</article>
+
+<article class="offer">
+<div>
+<div class="who">Для компаний · прямые продажи HR</div>
+<h3>«BOYAU для команды»</h3>
+<div class="big">от 5 человек</div>
+<div class="muted">сборы отдела + сертификаты на Новый год</div>
+</div>
+<dl>
+<dt>Сборы команды</dt><dd>Отдел приходит в салон в день корпоратива: 185 м², два этажа — бронируем этаж на 2–3 часа, параллельно работают несколько мастеров, шампанское, фотозона. Платит компания или сотрудницы по корпоративной цене. Это одна сделка на 5–15 образов.</dd>
+<dt>Сертификаты</dt><dd>Компании ищут подарки сотрудницам к Новому году. Предлагаем именные сертификаты BOYAU в фирменной бордовой упаковке, номиналы 15 / 25 / 50 тыс. ₸, при заказе от 10 штук — бонус. Каждый сертификат — новый клиент, который придёт в январе, когда сезон спадёт.</dd>
+<dt>Кому продаём</dt><dd>HR, офис-менеджеры, ассистенты руководителей в банках, госкомпаниях, IT, офисах вокруг Мәңгілік Ел и Левого берега. Список 50 компаний, звонок + WhatsApp + коммерческое предложение на 1 странице. Плюс знакомства Жако и собственников: «кому из знакомых HR можно отправить».</dd>
+<dt>Пример сообщения</dt><dd><p class="ex">«Здравствуйте, Айгерим! Мы BOYAU — новый салон у Триумфальной арки, главный стилист Жако Абдилдин. Если у вашей команды корпоратив до 28 декабря, можем собрать всех девушек за 2 часа в салоне — с фотозоной и шампанским. Плюс есть сертификаты в подарок сотрудницам. Пришлю короткое предложение?»</p></dd>
+</dl>
+</article>
+
+<article class="offer">
+<div>
+<div class="who">Партнёры · клиенты, которые уже идут на корпоратив</div>
+<h3>«Гость партнёра — образ BOYAU»</h3>
+<div class="big">10%</div>
+<div class="muted">партнёру с каждой записи по его промокоду</div>
+</div>
+<dl>
+<dt>С кем</dt><dd>Рестораны и банкетные залы рядом (у них прямо сейчас список заказчиков корпоративов), ивент-агентства и ведущие, шоурумы и прокат вечерних платьев, фотостудии.</dd>
+<dt>Механика</dt><dd>Партнёр отправляет своим клиентам карточку «образ на ваш корпоратив в BOYAU» с промокодом. Клиент получает бонус, партнёр — 10% или ответную рекламу у нас. По промокоду видно, что это новый клиент и откуда он.</dd>
+<dt>Beauty-зона на событии</dt><dd>Для крупных корпоративов (50+ человек): наш мастер со столиком на 2 часа — поправить макияж, освежить укладку, раздать карточки салона. Компания платит за услугу, а мы показываем бренд сотне женщин из целевой аудитории.</dd>
+<dt>Первый шаг</dt><dd>Обойти 10 ближайших банкетных залов и 5 шоурумов за 2 дня, лично, с сертификатом на образ для администратора — чтобы он знал салон изнутри.</dd>
+</dl>
+</article>
+</div>
+</section>
+
+<section class="band" id="reels">
+<div class="w">
+<h2>Новые ролики: три сценария вместо одного</h2>
+<p>Все ролики снимаем за один день в салоне. Тестируем параллельно, через 3 дня оставляем тот, у которого заявка дешевле.</p>
+<div class="reels">
+<div class="reel">
+<h3>Ситуация</h3>
+<div class="hook">«Корпоратив в 19:00, а ты в офисе до 18:00?»</div>
+<ol>
+<li>0–2 с: девушка в офисной одежде смотрит на часы, текст-крючок крупно.</li>
+<li>2–10 с: таймлапс в кресле BOYAU, в углу таймер 60 минут.</li>
+<li>10–14 с: она в платье выходит из салона, бордовая вывеска.</li>
+<li>Финал: «Мәңгілік Ел, 36 · напишите КОРПОРАТИВ в WhatsApp».</li>
+</ol>
+</div>
+<div class="reel">
+<h3>Лицо бренда</h3>
+<div class="hook">«3 укладки на корпоратив, которые держатся до утра» — Жако</div>
+<ol>
+<li>Жако в кадре, говорит сам: экспертность и узнаваемость.</li>
+<li>Три быстрых образа на обычных девушках (не моделях), по 4 секунды.</li>
+<li>«Какая ваша? Напишите номер — подберём мастера и время».</li>
+</ol>
+</div>
+<div class="reel">
+<h3>Команда</h3>
+<div class="hook">«Собрали весь отдел за 2 часа»</div>
+<ol>
+<li>Реальные первые сборы команды (Оффер 2), шумно и весело.</li>
+<li>Шампанское, фотозона, общий снимок в финале.</li>
+<li>«HR, ваш корпоратив следующий? Пишите КОМАНДА».</li>
+</ol>
+</div>
+</div>
+<ul class="rules">
+<li>Крупный текст-проблема в первые 2 секунды, без него ролик не смотрят.</li>
+<li>Логотип и «у Триумфальной арки» в кадре каждого ролика.</li>
+<li>Обычные клиентки вместо моделей: аудитория должна узнать себя.</li>
+<li>Кодовое слово в призыве: заявку легко посчитать и отличить от клиентов Жако.</li>
+</ul>
+</div>
+</section>
+
+<section class="band leads" id="leads">
+<div class="w">
+<h2>Заявка должна дойти до записи</h2>
+<p>Холодный клиент пишет в 3–4 салона сразу и записывается к тому, кто ответил первым и конкретно.</p>
+<div class="flow">
+<div><b>до 5 мин</b>ответ на любую заявку с 9:00 до 22:00</div>
+<div><b>2 слота</b>сразу предлагаем время, а не «когда вам удобно?»</div>
+<div><b>предоплата</b>бронь слота на пятницу–субботу, чтобы не было неявок</div>
+<div><b>1 таблица</b>заявка, канал, промокод, записалась или нет, сумма чека</div>
+</div>
+<div class="chat">
+<p><b>Шаблон ответа администратора:</b></p>
+<p>«Добрый день! Это BOYAU у Триумфальной арки 🤍 На корпоратив делаем укладку + макияж за 60 минут, подбираем образ под платье. На пятницу 19-го есть 16:30 и 17:30, на субботу 20-го — 15:00. Какое время забронировать? Пришлите фото платья — мастер подготовит идеи.»</p>
+</div>
+<p class="small" style="margin-top:16px">Вопрос «откуда вы о нас узнали?» и промокод на каждый канал — так мы будем точно знать, сколько пришло новых клиентов, а не постоянных клиентов Жако.</p>
+</div>
+</section>
+
+<section class="band" id="plan">
+<div class="w">
+<h2>План до 31 декабря</h2>
+<p>Пик корпоративов — 18–27 декабря, поэтому первые 3 дня — запуск, дальше ежедневная корректировка.</p>
+<div class="plan">
+<div class="row"><div class="d">14–15 дек, пн–вт</div><ul><li>Аудит текущих кампаний: цель, гео, бюджет, цена заявки, куда ведёт кнопка.</li><li>Утверждаем офферы и цены, сетка вечерних слотов на 18–27 декабря.</li><li>Скрипт администратору, таблица заявок, промокоды по каналам.</li></ul></div>
+<div class="row"><div class="d">16 дек, ср</div><ul><li>Съёмка трёх роликов в салоне за один день.</li><li>Коммерческое предложение для HR, макет сертификата.</li><li>Список 50 компаний и 15 партнёров.</li></ul></div>
+<div class="row"><div class="d">17–18 дек, чт–пт</div><ul><li>Запуск таргета: 3 ролика, цель «сообщения», радиус вокруг салона и бизнес-районов.</li><li>Обзвон HR, обход банкетных залов и шоурумов.</li><li>Сторис каждый день: свободные слоты, сборы клиенток, бэкстейдж.</li></ul></div>
+<div class="row"><div class="d">19–27 дек</div><ul><li>Ежедневно: цена заявки, конверсия в запись, отключаем худший ролик.</li><li>Снимаем сборы реальных клиенток и команд → новые ролики и отзывы.</li><li>Продажа сертификатов: компаниям и мужчинам «подарок жене на Новый год».</li></ul></div>
+<div class="row"><div class="d">28–31 дек</div><ul><li>Переключаемся на «образ на Новый год» и сертификаты-подарки.</li><li>Итоговый отчёт: сколько новых клиентов, по каким каналам, во что обошлись.</li><li>Всем новым клиенткам — приглашение на повторный визит в январе.</li></ul></div>
+</div>
+<h3 style="margin-top:36px">Что считаю каждый день</h3>
+<div class="kpi">
+<div><b>Заявки</b>по каждому каналу и ролику</div>
+<div><b>Цена заявки</b>и цена записи, а не просмотра</div>
+<div><b>% в запись</b>сколько заявок дошли до кресла</div>
+<div><b>Новые клиенты</b>по промокодам, отдельно от базы Жако</div>
+<div><b>B2B-воронка</b>контакты HR → КП → сделки → образы</div>
+</div>
+</div>
+</section>
+
+<section class="band offers" id="call">
+<div class="w">
+<h2>Что уточнить на созвоне</h2>
+<ol class="qs">
+<li>Сколько мастеров и кресел могут работать параллельно в вечер пятницы и субботы? Это потолок продаж на декабрь.</li>
+<li>Себестоимость образа и минимальная цена, ниже которой не опускаемся.</li>
+<li>Текущий таргет: бюджет в день, цель кампании, гео, сколько потрачено и сколько пришло сообщений.</li>
+<li>Кто отвечает на заявки и как быстро; есть ли CRM или запись через YCLIENTS/Altegio.</li>
+<li>Есть ли у Жако и собственников знакомые HR или руководители компаний для первых тёплых контактов.</li>
+<li>Фото и видео с открытия 3 декабря: можно ли использовать для контента.</li>
+<li>Готовы ли продавать сертификаты и выезд мастера на мероприятие.</li>
+<li>Бюджет на декабрь: реклама, фотограф, упаковка сертификатов, бонусы партнёрам.</li>
+</ol>
+</div>
+</section>
+
+<footer class="band"><div class="w">Подготовила Фериде Шайхутдинова, маркетолог. Анализ поверхностный, на основе брифа и двух рекламных роликов; цифры по ценам — гипотезы для обсуждения.</div></footer>
+
+</body>
+</html>
