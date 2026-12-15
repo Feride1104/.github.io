@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BOYAU: декабрь и корпоративы</title>
-<meta name="claude:search" content="Тестовое задание маркетолога для нового салона красоты: разбор рекламных роликов, три оффера на сезон корпоративов, сценарии новых видео, скрипт обработки заявок и план по дням до конца декабря. Страница в бордовом и молочном цвете, с кадрами из рекламы и пометками на них.">
+<meta name="claude:search" content="Тестовое задание маркетолога для нового салона красоты: разбор рекламных роликов, три оффера на сезон корпоративов, сценарии новых видео, скрипт обработки заявок, план по дням до конца декабря, три сценария с графиком, точки решения «что если», риски с планом Б и варианты под бюджет. Страница в бордовом и молочном цвете, с кадрами из рекламы и пометками на них.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Prata&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -95,16 +95,56 @@ nav a:hover{text-decoration:underline}
 .kpi b{display:block;font-family:Prata,serif;font-weight:400;font-size:26px;color:var(--bur2);line-height:1.1;margin-bottom:6px}
 .qs{columns:2 300px;column-gap:40px;padding-left:20px;margin-top:20px}
 .qs li{margin-bottom:10px;break-inside:avoid}
+/* risks */
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;margin:18px 0 10px}
+.legend i,.key{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.hatch{background:repeating-linear-gradient(45deg,var(--bur2) 0 3px,transparent 3px 7px);opacity:.75}
+.scen{display:grid;gap:14px}
+.sr{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:center}
+.sl b{display:block;font-family:Prata,serif;font-weight:400;font-size:21px;color:var(--bur2)}
+.sl span{font-size:14px;color:var(--soft)}
+.bar{display:flex;height:34px;background:var(--card);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%}
+.sv{font-size:15px;font-weight:600;margin-top:4px}
+table{border-collapse:collapse;width:100%;margin:22px 0 10px;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--soft);font-size:14px}
+.assume td:first-child,.risk td:first-child{font-weight:600}
+.gantt{margin-top:20px;display:grid;gap:8px}
+.gh,.gr{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;align-items:center}
+.gh div{position:relative;height:20px;font-size:13px;color:var(--soft)}
+.gh b{position:absolute;font-weight:500;transform:translateX(-50%);white-space:nowrap}
+.gh b:first-child{transform:none}.gh b:last-child{transform:translateX(-100%)}
+.gr span{font-size:15px;font-weight:600}
+.gr div{position:relative;height:26px;background:var(--card);border:1px solid var(--line);border-radius:4px}
+.gr i{position:absolute;top:3px;bottom:3px;border-radius:3px}
+.g0{background:light-dark(#e6c9b4,#5a3540)}.g1{background:var(--bur)}
+.key.g0,.key.g1{margin-left:0}
+.tree{margin-top:18px;display:grid;gap:12px}
+.tq{font-family:Prata,serif;font-size:20px;color:var(--bur2);border-left:3px solid var(--bur2);padding-left:12px;margin-top:8px}
+.tb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tc{background:var(--card);border:1px solid var(--line);border-top:4px solid;border-radius:6px;padding:16px 18px}
+.tc b{display:block;margin-bottom:6px;font-size:16px}
+.tc p{margin:0;font-size:15px}
+.tc.ok{border-top-color:#4f7a52}.tc.mid{border-top-color:var(--gold)}.tc.bad{border-top-color:var(--bur2)}
+.vars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+.vars>div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px}
+.vars>div.on{background:var(--bur);color:#f7ece2;border-color:var(--bur)}
+.vars .on h3,.vars .on .vt{color:#fff7ef}.vars .on .muted{color:#e6c9b4}
+.vars h3{margin-bottom:2px}.vt{color:var(--bur2);font-weight:600;margin-bottom:10px}
+.vars ul{padding-left:18px;margin:0 0 12px;font-size:15px}
+@media(max-width:820px){.sr,.gh,.gr{grid-template-columns:1fr;gap:4px}.gh span{display:none}.tb,.vars{grid-template-columns:1fr}}
 footer{border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}}
 @media(max-width:820px){.hero .w{grid-template-columns:1fr}.offer{grid-template-columns:1fr}.offer dl{grid-template-columns:1fr;gap:2px}.offer dd{margin-bottom:10px}.row{grid-template-columns:1fr;gap:6px}.shift{grid-template-columns:1fr}.shift span{transform:rotate(90deg)}}
-</style>
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,q=c;while(q=q.previousElementSibling)i+=q.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 
 <header class="band hero">
 <div class="w">
 <div>
-<div class="tag">BOYAU beauty salon · тестовое задание маркетолога · 14 декабря 2026</div>
+<div class="tag">BOYAU beauty salon · тестовое задание маркетолога · 15 декабря 2026</div>
 <h1>Корпоративы не продаются роликом «макияж + укладка со скидкой»</h1>
 <p class="lead">У нового салона нет доверия холодной аудитории, а у корпоратива есть конкретная проблема: «в 19:00 банкет, а я до 18:00 в офисе». Продаём решение этой проблемы — и не только женщинам по одной, а сразу командам через HR и партнёров.</p>
 <ol>
@@ -128,7 +168,7 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
 </header>
 
 <nav><div class="scroll w">
-<a href="#why">Почему нет лидов</a><a href="#offers">3 оффера</a><a href="#reels">Новые ролики</a><a href="#leads">Обработка заявок</a><a href="#plan">План до 31 декабря</a><a href="#call">Вопросы к созвону</a>
+<a href="#why">Почему нет лидов</a><a href="#offers">3 оффера</a><a href="#reels">Новые ролики</a><a href="#leads">Обработка заявок</a><a href="#plan">План до 31 декабря</a><a href="#risks">Что если: сценарии и риски</a><a href="#call">Вопросы к созвону</a>
 </div></nav>
 
 <section class="band" id="why">
@@ -140,8 +180,8 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
 <div><h3>Скидка подрывает премиум</h3><p>Салону две недели, цену 43 000 ₸ никто не видел — зачёркнутая цифра читается как «дорого и непонятно» или «демпингуют». Премиум продают ценностью и бонусом, а не −33%.</p></div>
 <div><h3>Образ не про корпоратив</h3><p>Ретро-волны и fashion-макияж — это фотосессия. Женщина из офиса не видит себя на месте модели: «мне такое не надо».</p></div>
 <div><h3>Нет бренда и адреса</h3><p>В кадре нет логотипа, «у Триумфальной арки», имени мастера. Человек досмотрел — и не запомнил, где это.</p></div>
-<div><h3>Нет крючка в первые 2 секунды</h3><p>Ролик начинается с модели без текста-проблемы. В ленте пролистывают за секунду, если не узнают свою ситуацию.</p></div>
-<div><h3>Слабый призыв и шаг</h3><p>«Запишитесь прямо сейчас ⬇» мелким шрифтом. Холодному клиенту за 29 000 ₸ страшно сразу записываться — нужен лёгкий первый шаг: написать слово и узнать свободные слоты.</p></div>
+<div><h3>Нет крючка в первые 2 секунды</h3><p>Первый ролик открывается кадром «до» — это сильный приём, но поверх с первой секунды висит цена, а не ситуация зрителя. Второй сразу начинается с готовой модели. В ленте пролистывают за секунду, если не узнают себя.</p></div>
+<div><h3>Слабый призыв и шаг</h3><p>«Запишитесь прямо сейчас» и «Успей записаться, пока есть окошки» мелким шрифтом. Холодному клиенту за 29 000 ₸ страшно сразу записываться — нужен лёгкий первый шаг: написать слово и узнать свободные слоты.</p></div>
 </div>
 <div class="shift">
 <div class="was">Сейчас: «Макияж + укладка 29 000 ₸ вместо 43 000 ₸»</div>
@@ -260,7 +300,7 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
 </div>
 <div class="chat">
 <p><b>Шаблон ответа администратора:</b></p>
-<p>«Добрый день! Это BOYAU у Триумфальной арки 🤍 На корпоратив делаем укладку + макияж за 60 минут, подбираем образ под платье. На пятницу 19-го есть 16:30 и 17:30, на субботу 20-го — 15:00. Какое время забронировать? Пришлите фото платья — мастер подготовит идеи.»</p>
+<p>«Добрый день! Это BOYAU у Триумфальной арки 🤍 На корпоратив делаем укладку + макияж за 60 минут, подбираем образ под платье. На пятницу 18-го есть 16:30 и 17:30, на субботу 19-го — 15:00. Какое время забронировать? Пришлите фото платья — мастер подготовит идеи.»</p>
 </div>
 <p class="small" style="margin-top:16px">Вопрос «откуда вы о нас узнали?» и промокод на каждый канал — так мы будем точно знать, сколько пришло новых клиентов, а не постоянных клиентов Жако.</p>
 </div>
@@ -269,12 +309,12 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
 <section class="band" id="plan">
 <div class="w">
 <h2>План до 31 декабря</h2>
-<p>Пик корпоративов — 18–27 декабря, поэтому первые 3 дня — запуск, дальше ежедневная корректировка.</p>
+<p>Пик корпоративов — 18–27 декабря. Первые 3 дня — подготовка и запуск: на корпоративы 18–19 декабря реклама уже не успеет, их закрываем сторис, партнёрами и тёплыми контактами. Дальше — ежедневная корректировка.</p>
 <div class="plan">
-<div class="row"><div class="d">14–15 дек, пн–вт</div><ul><li>Аудит текущих кампаний: цель, гео, бюджет, цена заявки, куда ведёт кнопка.</li><li>Утверждаем офферы и цены, сетка вечерних слотов на 18–27 декабря.</li><li>Скрипт администратору, таблица заявок, промокоды по каналам.</li></ul></div>
-<div class="row"><div class="d">16 дек, ср</div><ul><li>Съёмка трёх роликов в салоне за один день.</li><li>Коммерческое предложение для HR, макет сертификата.</li><li>Список 50 компаний и 15 партнёров.</li></ul></div>
-<div class="row"><div class="d">17–18 дек, чт–пт</div><ul><li>Запуск таргета: 3 ролика, цель «сообщения», радиус вокруг салона и бизнес-районов.</li><li>Обзвон HR, обход банкетных залов и шоурумов.</li><li>Сторис каждый день: свободные слоты, сборы клиенток, бэкстейдж.</li></ul></div>
-<div class="row"><div class="d">19–27 дек</div><ul><li>Ежедневно: цена заявки, конверсия в запись, отключаем худший ролик.</li><li>Снимаем сборы реальных клиенток и команд → новые ролики и отзывы.</li><li>Продажа сертификатов: компаниям и мужчинам «подарок жене на Новый год».</li></ul></div>
+<div class="row"><div class="d">15–16 дек, вт–ср</div><ul><li>Аудит текущих кампаний: цель, гео, бюджет, цена заявки, куда ведёт кнопка.</li><li>Утверждаем офферы и цены, сетка вечерних слотов на 18–27 декабря.</li><li>Скрипт администратору, таблица заявок, промокоды по каналам.</li></ul></div>
+<div class="row"><div class="d">17 дек, чт</div><ul><li>Съёмка трёх роликов в салоне за один день.</li><li>Коммерческое предложение для HR, макет сертификата.</li><li>Список 50 компаний и 15 партнёров.</li></ul></div>
+<div class="row"><div class="d">18–19 дек, пт–сб</div><ul><li>Запуск таргета: 3 ролика, цель «сообщения», радиус вокруг салона и бизнес-районов.</li><li>Обзвон HR, обход банкетных залов и шоурумов.</li><li>Сторис каждый день: свободные слоты, сборы клиенток, бэкстейдж.</li></ul></div>
+<div class="row"><div class="d">20–27 дек</div><ul><li>Ежедневно: цена заявки, конверсия в запись, отключаем худший ролик.</li><li>Снимаем сборы реальных клиенток и команд → новые ролики и отзывы.</li><li>Продажа сертификатов: компаниям и мужчинам «подарок жене на Новый год».</li></ul></div>
 <div class="row"><div class="d">28–31 дек</div><ul><li>Переключаемся на «образ на Новый год» и сертификаты-подарки.</li><li>Итоговый отчёт: сколько новых клиентов, по каким каналам, во что обошлись.</li><li>Всем новым клиенткам — приглашение на повторный визит в январе.</li></ul></div>
 </div>
 <h3 style="margin-top:36px">Что считаю каждый день</h3>
@@ -284,6 +324,74 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
 <div><b>% в запись</b>сколько заявок дошли до кресла</div>
 <div><b>Новые клиенты</b>по промокодам, отдельно от базы Жако</div>
 <div><b>B2B-воронка</b>контакты HR → КП → сделки → образы</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="risks">
+<div class="w">
+<h2>Что если: три сценария до 31 декабря</h2>
+<p>Модель на допущениях, не обещание: точные цифры появятся после аудита рекламного кабинета и первых 3 дней теста. Цель графика — показать, откуда придут новые клиенты и какой канал страхует другие.</p>
+<div class="legend"><span><i style="background:var(--bur)"></i>Таргет</span><span><i style="background:#b0566a"></i>Команды (HR)</span><span><i style="background:var(--gold)"></i>Партнёры</span><span><i class="hatch"></i>Сертификаты — придут в январе</span></div>
+<div class="scen">
+<div class="sr"><div class="sl"><b>Осторожный</b><span>реклама дорогая, HR отвечают медленно</span></div><div class="sb"><div class="bar"><i style="width:4.7%;background:var(--bur)"></i><i style="width:3.5%;background:#b0566a"></i><i style="width:3.5%;background:var(--gold)"></i><i class="hatch" style="width:5.9%"></i></div><div class="sv">20 новых клиентов + 10 сертификатов</div></div></div>
+<div class="sr"><div class="sl"><b>Базовый</b><span>переупаковка сработала, 3 сделки с компаниями</span></div><div class="sb"><div class="bar"><i style="width:14.1%;background:var(--bur)"></i><i style="width:12.4%;background:#b0566a"></i><i style="width:11.8%;background:var(--gold)"></i><i class="hatch" style="width:14.7%"></i></div><div class="sv">65 новых клиентов + 25 сертификатов</div></div></div>
+<div class="sr"><div class="sl"><b>Сильный</b><span>ролик «зашёл», 5 команд, активные партнёры</span></div><div class="sb"><div class="bar"><i style="width:24.7%;background:var(--bur)"></i><i style="width:23.5%;background:#b0566a"></i><i style="width:21.2%;background:var(--gold)"></i><i class="hatch" style="width:29.4%"></i></div><div class="sv">118 новых клиентов + 50 сертификатов</div></div></div>
+</div>
+<table class="assume stack"><thead><tr><th>Допущение</th><th>Осторожный</th><th>Базовый</th><th>Сильный</th></tr></thead><tbody>
+<tr><td>Таргет: заявки → % в запись</td><td>40 → 20% = 8</td><td>80 → 30% = 24</td><td>120 → 35% = 42</td></tr>
+<tr><td>HR: 50 контактов → сделки × человек</td><td>1 × 6 = 6</td><td>3 × 7 = 21</td><td>5 × 8 = 40</td></tr>
+<tr><td>Партнёры: активные × клиентов</td><td>2 × 3 = 6</td><td>4 × 5 = 20</td><td>6 × 6 = 36</td></tr>
+<tr><td>Выручка, если средний чек образа 25 000 ₸ и сертификата 20 000 ₸</td><td>≈ 0,7 млн ₸</td><td>≈ 2,1 млн ₸</td><td>≈ 4 млн ₸</td></tr>
+</tbody></table>
+<p class="small muted">Потолок — число мастеров в вечер пятницы и субботы. Сильный сценарий ≈ 10–12 образов в день на пике: если мастеров меньше, дорогие слоты отдаём под команды и предоплату, остальное — в лист ожидания и на январь.</p>
+
+<h2 style="margin-top:48px">Когда каждый канал начнёт приносить клиентов</h2>
+<div class="gantt">
+<div class="gh"><span></span><div><b style="left:0">15 дек</b><b style="left:19%">18</b><b style="left:37.5%">21</b><b style="left:62.5%">25</b><b style="left:81%">28</b><b style="left:100%">31</b></div></div>
+<div class="gr"><span>Сторис и тёплая база</span><div><i style="left:0;width:100%" class="g1"></i></div></div>
+<div class="gr"><span>Таргет (новые ролики)</span><div><i style="left:12.5%;width:6%" class="g0"></i><i style="left:18.5%;width:81.5%" class="g1"></i></div></div>
+<div class="gr"><span>Партнёры</span><div><i style="left:6%;width:19%" class="g0"></i><i style="left:25%;width:62.5%" class="g1"></i></div></div>
+<div class="gr"><span>Команды через HR</span><div><i style="left:6%;width:25%" class="g0"></i><i style="left:31%;width:44%" class="g1"></i></div></div>
+<div class="gr"><span>Сертификаты</span><div><i style="left:12.5%;width:87.5%" class="g1"></i></div></div>
+<div class="gr"><span>Повторные визиты</span><div><i style="left:62.5%;width:37.5%" class="g0"></i></div></div>
+</div>
+<p class="small muted"><i class="key g0"></i>подготовка и первые касания  <i class="key g1"></i>ожидаемые записи. Сертификаты и повторные визиты — главный эффект в январе, когда корпоративы закончатся.</p>
+
+<h2 style="margin-top:48px">Точки решения: что делаем, если…</h2>
+<p>Проверяем цифры 21 и 24 декабря и сразу перекладываем бюджет и время туда, где есть записи.</p>
+<div class="tree">
+<div class="tq">21 декабря, 3 дня рекламы</div>
+<div class="tb">
+<div class="tc ok"><b>Заявок много, записей много</b><p>Масштабируем лучший ролик: +50% бюджета, остальные отключаем. Снимаем следующий ролик в той же подаче.</p></div>
+<div class="tc mid"><b>Заявки есть, записей мало</b><p>Проблема не в рекламе, а в обработке или цене. Слушаем переписки, «тайный покупатель», ответ за 5 минут, даём 2 слота сразу. Пробуем вход дешевле — отдельно укладку.</p></div>
+<div class="tc bad"><b>Заявок почти нет</b><p>Проверяем настройки: цель, гео, аудиторию. Меняем крючок и оффер, а не картинку. Если и после этого тихо — 70% сил переводим на HR и партнёров.</p></div>
+</div>
+<div class="tq">24 декабря, B2B и партнёры</div>
+<div class="tb">
+<div class="tc ok"><b>Есть сделки с компаниями</b><p>Просим у HR рекомендации в соседние офисы, снимаем ролик «Команда» на их сборах, предлагаем пакет на 8 марта.</p></div>
+<div class="tc mid"><b>HR отвечают «бюджет уже распределён»</b><p>Продаём не сборы, а сертификаты из бюджета подарков. Или переносим на январь: «Старый Новый год», корпоративы после праздников.</p></div>
+<div class="tc bad"><b>Партнёры не отправляют клиентов</b><p>Повторный личный визит, готовые карточки и сторис для их клиентов, бонус лично администратору за каждую запись.</p></div>
+</div>
+</div>
+
+<h2 style="margin-top:48px">Риски и план Б</h2>
+<table class="risk stack"><thead><tr><th>Риск</th><th>Как поймём</th><th>План Б</th></tr></thead><tbody>
+<tr><td>Опоздали: корпоративы 18–20 декабря уже собраны в других салонах</td><td>Мало записей на первые выходные</td><td>Упор на 24–27 декабря и Новый год, сертификаты, «образ на 31 декабря»</td></tr>
+<tr><td>Мастера не вывозят пик</td><td>Слоты заняты за 2–3 дня, растут ожидание и опоздания</td><td>Предоплата, лист ожидания, приглашённые мастера на пятницу и субботу, команды — в дневные слоты</td></tr>
+<tr><td>Неявки на дорогие вечерние слоты</td><td>Больше 10% броней не пришли</td><td>Предоплата 30–50% на пятницу–субботу, напоминание за день и за 3 часа</td></tr>
+<tr><td>На потоке падает качество, плохие отзывы в 2ГИС и Google</td><td>Жалобы, низкие оценки</td><td>Чек-лист образа, буфер 15 минут между клиентами, ответ на каждый отзыв в течение дня</td></tr>
+<tr><td>Приходят только «на акцию» и не возвращаются</td><td>Нет повторных записей в январе</td><td>Бонус вместо скидки, именное приглашение на январь, карта постоянного клиента</td></tr>
+<tr><td>Клиенты Жако занимают слоты и смешиваются с новыми в отчёте</td><td>Новых по промокодам меньше трети записей</td><td>Квота слотов под новых клиентов, промокод и вопрос «откуда узнали» в каждой записи</td></tr>
+<tr><td>Скидки и бонусы съедают маржу</td><td>Чек ниже себестоимости с бонусом</td><td>Бонусы только с низкой себестоимостью: фото, уход, брашинг; минимальная цена фиксируется до запуска</td></tr>
+<tr><td>Рекламный кабинет заблокирован или реклама на модерации</td><td>Показы остановились</td><td>Запасной кабинет, реклама в 2ГИС, посты в городских Telegram-каналах, микроблогеры Астаны</td></tr>
+</tbody></table>
+
+<h2 style="margin-top:48px">Варианты под бюджет</h2>
+<div class="vars">
+<div><h3>Без бюджета на рекламу</h3><p class="vt">Продажи руками</p><ul><li>HR и тёплые контакты Жако и собственников</li><li>Партнёры с промокодом</li><li>Сторис каждый день, отметки клиенток, фото из фотозоны</li><li>Сертификаты компаниям</li></ul><p class="small muted">Дешевле всего, но клиентов меньше, и нужно больше личного времени.</p></div>
+<div class="on"><h3>С таргетом</h3><p class="vt">Рекомендую</p><ul><li>Всё из первого варианта</li><li>3 новых ролика, цель «сообщения», радиус вокруг салона и офисов</li><li>Ретаргет на тех, кто смотрел ролики и заходил в профиль</li><li>Бюджет делим 60% лучший ролик / 40% тесты</li></ul><p class="small muted">Быстрее всего даёт поток уже на этой неделе. Бюджет считаем на созвоне от цены заявки.</p></div>
+<div><h3>С таргетом и блогерами</h3><p class="vt">Узнаваемость + поток</p><ul><li>Всё из второго варианта</li><li>5–7 микроблогеров Астаны: собираем на их корпоратив бесплатно за сторис с отметкой</li><li>Один инфоповод: «Жако собирает образ на корпоратив подписчице»</li></ul><p class="small muted">Дороже, но даёт и январь: новые подписчики и узнаваемость бренда.</p></div>
 </div>
 </div>
 </section>
