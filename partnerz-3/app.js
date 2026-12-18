@@ -34,11 +34,11 @@
   gsap.to($$('.w', rv), { opacity: 1, stagger: .1, ease: 'none',
     scrollTrigger: { trigger: '.manifest', start: 'top 70%', end: 'bottom 65%', scrub: true } });
 
-  /* ---------- cabinet: built from parts ---------- */
-  const W = 340, H = 480, D = 210, T = 16;
+  /* ---------- kitchen: assembled from parts while scrolling ---------- */
   const cab = $('#cab');
+  const world = document.createElement('div'); world.className = 'box world'; cab.appendChild(world);
   const el = (cls, parent) => { const d = document.createElement('div'); d.className = cls; parent && parent.appendChild(d); return d; };
-  function box(w, h, d, cls, parent = cab) {
+  function box(w, h, d, cls, parent = world) {
     const b = el('box ' + cls, parent);
     const faces = [
       ['ff', w, h, `translateZ(${d / 2}px)`],
@@ -56,112 +56,122 @@
     });
     return b;
   }
-  function plane(cls, w, h, parent = cab) {
+  function plane(cls, w, h, parent = world) {
     const p = el(cls, parent);
     p.style.width = w + 'px'; p.style.height = h + 'px';
     gsap.set(p, { xPercent: -50, yPercent: -50 });
     return p;
   }
+  // units: 1px = 5 mm. Floor y=0, wall z=0, kitchen spans x -360..360
+  const wall = plane('wallp', 2600, 1400); gsap.set(wall, { y: -520, z: -1 });
+  const floor = plane('floorp', 2600, 640); gsap.set(floor, { y: 0, z: 260, rotationX: 90 });
+  const shadow = plane('shadowp', 860, 200); gsap.set(shadow, { y: -1, z: 90, rotationX: 90, opacity: 0 });
+  const glow = plane('glow', 480, 132); gsap.set(glow, { x: 120, y: -234, z: 1, opacity: 0 });
 
-  // shadow on the floor
-  const shadow = plane('glow', W * 1.9, D * 2.2);
-  shadow.style.background = 'radial-gradient(closest-side,rgba(18,20,18,.28),rgba(18,20,18,0))';
-  gsap.set(shadow, { y: H / 2 + 2, rotationX: 90 });
+  const parts = [];           // {b, at, ex, t}
+  const add = (b, at, ex, t) => { parts.push({ b, at, ex, t }); return b; };
+  const LX = [-60, 60, 180, 300];
 
-  const ghost = box(W, H, D + T, 'ghost');
-  gsap.set(ghost, { z: T / 2, opacity: 0 });
+  // 02 — carcasses
+  add(box(120, 480, 120, 'mat-white'), { x: -300, y: -240, z: 60 }, { y: -900, rotationZ: -10 }, .05);
+  add(box(120, 480, 120, 'mat-white'), { x: -180, y: -240, z: 60 }, { y: -900, rotationZ: 8 }, .12);
+  LX.forEach((x, i) => add(box(120, 144, 116, 'mat-white'), { x, y: -92, z: 58 }, { y: -700, z: 120, rotationX: 30 }, .2 + i * .07));
+  add(box(480, 20, 100, 'mat-dark'), { x: 120, y: -10, z: 50 }, { z: 500 }, .5);
+  LX.forEach((x, i) => add(box(120, 140, 70, 'mat-white'), { x, y: -370, z: 35 }, { y: -650, rotationX: -25 }, .45 + i * .06));
 
-  const iw = W - 2 * T, ih = H - 2 * T;
-  const parts = [];
-  const add = (b, at, ex) => { gsap.set(b, at); parts.push({ b, at, ex }); };
-
-  add(box(T, H, D, 'mat-white'), { x: -(W - T) / 2 }, { x: -560, y: -40, rotationZ: -28, rotationY: 50 });
-  add(box(T, H, D, 'mat-white'), { x: (W - T) / 2 }, { x: 560, y: 40, rotationZ: 24, rotationY: -50 });
-  add(box(iw, T, D, 'mat-white'), { y: -(H - T) / 2 }, { y: -420, rotationX: 60, rotationZ: 8 });
-  add(box(iw, T, D, 'mat-white'), { y: (H - T) / 2 }, { y: 340, rotationX: -50, rotationZ: -6 });
-  add(box(iw, ih, 6, 'mat-back'), { z: -(D - 6) / 2 }, { z: -900, rotationY: 20 });
-  [.27, .52, .76].forEach((k, i) => {
-    const s = i % 2 ? 1 : -1;
-    add(box(iw, 12, D - 16, 'mat-oak'), { y: -ih / 2 + ih * k, z: 4 }, { x: 700 * s, y: -60 + i * 40, rotationY: 40 * s, rotationZ: 14 * s });
+  // 03 — countertop, fronts, hob and sink
+  add(box(486, 8, 130, 'mat-stone'), { x: 120, y: -168, z: 65 }, { x: 1300 }, 1.05);
+  add(box(480, 12, 4, 'mat-dark'), { x: 120, y: -158, z: 114 }, { x: 1300 }, 1.08);
+  const F = [];
+  F.push(add(box(116, 474, 6, 'mat-oak'), { x: -300, y: -241, z: 123 }, { z: 600, rotationY: -40 }, 1.15));
+  F.push(add(box(116, 146, 6, 'mat-oak'), { x: -180, y: -405, z: 123 }, { z: 600, rotationY: 30 }, 1.2));
+  F.push(add(box(116, 90, 8, 'mat-glass'), { x: -180, y: -283, z: 123 }, { z: 600 }, 1.24));
+  F.push(add(box(116, 105, 6, 'mat-oak'), { x: -180, y: -183, z: 123 }, { z: 600, rotationY: 20 }, 1.28));
+  F.push(add(box(116, 105, 6, 'mat-oak'), { x: -180, y: -76, z: 123 }, { z: 600, rotationY: -20 }, 1.32));
+  let drawer;
+  LX.forEach((x, i) => {
+    let top;
+    if (i === 2) {           // this drawer opens at the end
+      top = el('box', world);
+      const fr = box(116, 46, 6, 'mat-oak', top);
+      const inner = box(104, 36, 100, 'mat-white', top);
+      gsap.set(inner, { y: 2, z: -53 });
+      drawer = top;
+    } else top = box(116, 46, 6, 'mat-oak');
+    F.push(add(top, { x, y: -129, z: 119 }, { z: 600, rotationX: 30 }, 1.36 + i * .05));
+    F.push(add(box(116, 82, 6, 'mat-oak'), { x, y: -63, z: 119 }, { z: 600, rotationX: -25 }, 1.4 + i * .05));
+    F.push(add(box(117, 136, 5, 'mat-front'), { x, y: -370, z: 72.5 }, { z: 500, rotationY: i % 2 ? 25 : -25 }, 1.3 + i * .05));
   });
+  const hob = add(plane('hob', 100, 64), { x: 240, y: -172.5, z: 66, rotationX: 90 }, { y: -320 }, 1.7);
+  const sink = add(plane('sink', 86, 56), { x: 0, y: -172.5, z: 66, rotationX: 90 }, { y: -320 }, 1.74);
+  add(box(5, 46, 5, 'mat-dark'), { x: 0, y: -195, z: 26 }, { y: -320 }, 1.78);
 
-  // warm light inside
-  const glow = plane('glow', iw, ih);
-  gsap.set(glow, { z: -(D / 2) + 8 });
-  const led = plane('ledbar', iw - 30, 4);
-  gsap.set(led, { y: -ih / 2 + 6, z: D / 2 - 26 });
+  // 04 — light
+  const led = plane('ledbar', 470, 3); gsap.set(led, { x: 120, y: -298, z: 62, opacity: 0 });
 
-  // doors on hinges
-  const dw = W / 2 - 1.5;
-  const hinges = [-1, 1].map(s => {
-    const h = el('hinge', cab);
-    gsap.set(h, { x: s * W / 2, z: D / 2 + T / 2 + 1 });
-    const d = box(dw, H, T, 'mat-oak', h);
-    gsap.set(d, { x: -s * dw / 2 });
-    const hd = el('handle', d.f.ff);
-    hd.style.left = s < 0 ? (dw - 20) + 'px' : '16px';
-    return h;
-  });
+  // drawing: outlines + dimensions
+  const ghosts = [
+    [240, 480, 120, -240, -240, 60], [480, 172, 130, 120, -86, 65], [480, 140, 70, 120, -370, 35],
+  ].map(([w, h, d, x, y, z]) => { const g = box(w, h, d, 'ghost'); gsap.set(g, { x, y, z, opacity: 0 }); return g; });
+  const dimH = plane('dimline h', 720, 2); dimH.innerHTML = '<span>3600 мм</span>'; gsap.set(dimH, { y: -515, z: 2 });
+  const dimV = plane('dimline v r', 2, 480); dimV.innerHTML = '<span>2400 мм</span>'; gsap.set(dimV, { x: 392, y: -240, z: 2 });
+  const dimD = plane('dimline h', 130, 2); dimD.innerHTML = '<span>650 мм</span>'; gsap.set(dimD, { x: 392, y: -1, z: 65, rotationY: 90, rotationX: 90 });
+  const dims = [dimH, dimV, dimD];
 
-  // dimension lines
-  const dh = plane('dimline h', W, 2); dh.innerHTML = '<span>1200 мм</span>';
-  gsap.set(dh, { y: -H / 2 - 44, z: D / 2 + T });
-  const dv = plane('dimline v', 2, H); dv.innerHTML = '<span>2400 мм</span>';
-  gsap.set(dv, { x: -W / 2 - 44, z: D / 2 + T });
-  const dd = plane('dimline h', D + T, 2); dd.innerHTML = '<span>600 мм</span>';
-  gsap.set(dd, { x: W / 2, y: H / 2 + 40, z: T / 2, rotationY: 90 });
+  // text painted on the wall, inside the scene
+  const wt = el('walltext', world);
+  wt.appendChild($('#wallText').content.cloneNode(true));
+  const steps = $$('.wt', wt);
+  gsap.set(steps, { opacity: 0, y: 30 });
+  gsap.set(wt, { xPercent: -50, yPercent: -50, z: 2 });
 
-  // initial exploded state
+  // exploded start
   parts.forEach(({ b, at, ex }) => {
-    const from = { opacity: 0 };
+    const from = { ...at, opacity: 0 };
     for (const k in ex) from[k] = (at[k] || 0) + ex[k];
-    for (const k in at) if (!(k in from)) from[k] = at[k];
     gsap.set(b, from);
   });
-  gsap.set(hinges[0], { z: D / 2 + 700, rotationY: -100, opacity: 0 });
-  gsap.set(hinges[1], { z: D / 2 + 700, rotationY: 100, opacity: 0 });
-  gsap.set([dh, dv, dd, shadow], { opacity: 0 });
 
-  const fitCab = () => gsap.set(cab, { scale: mob() ? Math.min(.46, innerHeight / 1600) : Math.min(1, innerHeight / 900) });
+  let layout = '';
+  function fitCab() {
+    const m = mob();
+    if (m) {
+      gsap.set(wt, { x: 0, y: -810 });
+      gsap.set(world, { x: 0, y: 420, z: -60 });
+      gsap.set(cab, { scale: Math.min(innerWidth * .78 / 800, innerHeight * .8 / 1080) });
+    } else {
+      gsap.set(wt, { x: -680, y: -300 });
+      gsap.set(world, { x: 220, y: 230, z: -60 });
+      gsap.set(cab, { scale: Math.min(innerWidth * .92 / 1350, innerHeight * .82 / 640, 1.15) });
+    }
+    layout = m ? 'm' : 'd';
+  }
   fitCab();
-  gsap.set(cab, { rotationX: -12, rotationY: -34 });
+  gsap.set(cab, { rotationX: -8, rotationY: -16 });
 
-  // 01 — drawing appears as the section arrives
-  gsap.timeline({ scrollTrigger: { trigger: '.build', start: 'top 75%', end: 'top top', scrub: .4 } })
-    .to(ghost, { opacity: 1, duration: .5 })
-    .to([dh, dv, dd], { opacity: 1, stagger: .15, duration: .4 }, .2);
+  // 01 — the drawing appears as the section arrives
+  gsap.timeline({ scrollTrigger: { trigger: '.build', start: 'top 70%', end: 'top top', scrub: .4 } })
+    .from($('.wt-kicker', wt), { opacity: 0, y: 30, duration: .4 }, 0)
+    .to(steps[0], { opacity: 1, y: 0, duration: .4 }, .1)
+    .to(ghosts, { opacity: 1, stagger: .1, duration: .4 }, .2)
+    .to(dims, { opacity: 1, stagger: .12, duration: .35 }, .4);
 
-  // 02-04 — scrubbed with the scroll
+  // 02–04 — scrubbed with the scroll
   const tl = gsap.timeline({ defaults: { ease: 'power2.out' },
     scrollTrigger: { trigger: '.build', start: 'top top', end: 'bottom bottom', scrub: .4,
       onUpdate: st => { $('#bnum').textContent = '0' + Math.min(4, Math.round(st.progress * 3) + 1); } } });
-
-  tl.to(cab, { rotationY: 26, ease: 'none', duration: 3 }, 0);
-  // panels fly in
-  parts.forEach(({ b, at }, i) => {
-    const to = { x: 0, y: 0, z: 0, rotationX: 0, rotationY: 0, rotationZ: 0, opacity: 1, ...at, duration: .5 };
-    tl.to(b, to, .05 + i * .06);
+  tl.to(cab, { rotationY: 14, ease: 'none', duration: 3 }, 0);
+  parts.forEach(({ b, at, t }) => tl.to(b, { x: 0, y: 0, z: 0, rotationX: 0, rotationY: 0, rotationZ: 0, ...at, opacity: 1, duration: .42 }, t));
+  tl.to(shadow, { opacity: 1, duration: .5 }, .3)
+    .to(ghosts, { opacity: 0, duration: .3 }, .62)
+    .to(dims, { opacity: 0, duration: .25 }, .7);
+  [1, 2, 3].forEach(i => {
+    tl.to(steps[i - 1], { opacity: 0, y: -30, duration: .18, ease: 'power1.in' }, i - .55)
+      .to(steps[i], { opacity: 1, y: 0, duration: .2 }, i - .35);
   });
-  tl.to(ghost, { opacity: 0, duration: .3 }, .55)
-    .to(shadow, { opacity: 1, duration: .5 }, .4)
-    .to([dh, dv, dd], { opacity: 0, duration: .3 }, .75);
-  // doors arrive and close
-  tl.to(hinges, { z: D / 2 + T / 2 + 1, opacity: 1, duration: .45, stagger: .08 }, 1.05)
-    .to(hinges, { rotationY: 0, duration: .35, ease: 'power3.inOut', stagger: .06 }, 1.5);
-  // doors open, light on
-  tl.to(hinges[0], { rotationY: -112, duration: .5, ease: 'power2.inOut' }, 2.1)
-    .to(hinges[1], { rotationY: 112, duration: .5, ease: 'power2.inOut' }, 2.16)
-    .to([glow, led], { opacity: 1, duration: .3 }, 2.4)
+  tl.to([led, glow], { opacity: 1, duration: .3 }, 2.15)
+    .to(drawer, { z: 119 + 80, duration: .45, ease: 'power2.inOut' }, 2.35)
     .set({}, {}, 3);
-
-  // step cards: slide in/out
-  $$('.bstep').forEach(st => {
-    const c = $('.bcard', st);
-    gsap.fromTo(c, { y: 70, opacity: 0 }, { y: 0, opacity: 1, ease: 'none',
-      scrollTrigger: { trigger: st, start: 'top 75%', end: 'top 15%', scrub: true } });
-    gsap.to(c, { y: -70, opacity: 0, ease: 'none', immediateRender: false,
-      scrollTrigger: { trigger: st, start: 'bottom 65%', end: 'bottom 15%', scrub: true } });
-  });
 
   /* ---------- works: rows moving opposite ---------- */
   const r1 = $('.r1'), r2 = $('.r2');
