@@ -43,19 +43,19 @@
 
 <!-- ============ 2. МАНИФЕСТ ============ -->
 <section class="manifest">
-  <p class="reveal" id="reveal">Мы не продаём мебель из каталога. Мы делаем её под ваш дом: чертим под ваши размеры, производим в своём цехе и собираем на месте.</p>
+  <p class="reveal" id="reveal">Мы не продаём мебель из каталога. Мы делаем её под ваш дом: проектируем под ваши размеры, производим в своём цехе и собираем на месте.</p>
 </section>
 
 <!-- ============ 3. СБОРКА КУХНИ ============ -->
 <section class="build" id="build">
   <div class="build-stage">
-    <div class="scene" id="scene"><div class="cab" id="cab"></div></div>
+    <canvas id="kcanvas" aria-label="Кухня собирается из деталей"></canvas>
     <div class="build-count"><b id="bnum">01</b><span>/ 04</span></div>
   </div>
   <template id="wallText">
     <p class="wt-kicker"><span class="dot"></span>Как мы делаем кухню</p>
     <div class="wt-steps">
-      <div class="wt"><span>01</span><h2>Проект</h2><p>Замеряем помещение и чертим кухню под ваши размеры — без типовых модулей.</p></div>
+      <div class="wt"><span>01</span><h2>Проект</h2><p>Замеряем помещение и проектируем кухню под ваши размеры — без типовых модулей.</p></div>
       <div class="wt"><span>02</span><h2>Корпуса</h2><p>Режем детали и собираем корпуса в своём цехе.</p></div>
       <div class="wt"><span>03</span><h2>Фасады и столешница</h2><p>Шпон дуба, эмаль или массив. Ящики на доводчиках.</p></div>
       <div class="wt"><span>04</span><h2>Свет</h2><p>Подсветку закладываем ещё в проекте.</p></div>
@@ -122,17 +122,23 @@
 </section>
 
 <!-- ============ 7. ЭТАПЫ ============ -->
-<section class="process">
-  <p class="kicker"><span class="dot"></span>Как работаем</p>
-  <h2 class="big">От замера<br>до монтажа</h2>
-  <div class="track">
-    <div class="track-line"><i id="trackFill"></i></div>
-    <ol>
-      <li><span>01</span><h3>Замер</h3><p>Приезжаем, замеряем, обсуждаем задачу.</p></li>
-      <li><span>02</span><h3>Проект и смета</h3><p>Чертежи, визуализация, материалы и стоимость.</p></li>
-      <li><span>03</span><h3>Производство</h3><p>Делаем в своём цехе, держим вас в курсе.</p></li>
-      <li><span>04</span><h3>Монтаж</h3><p>Привозим и собираем сами. Нужно подправить — подправим.</p></li>
-    </ol>
+<section class="process" id="process">
+  <div class="proc-head">
+    <p class="kicker"><span class="dot"></span>Как работаем</p>
+    <h2 class="big">От замера<br>до готовой кухни</h2>
+  </div>
+  <div class="proc-wrap">
+    <div class="proc-stage">
+      <ol class="proc-steps">
+        <li><span>01</span><h3>Замер</h3><p>Приезжаем, замеряем, обсуждаем задачу.</p></li>
+        <li><span>02</span><h3>Проект и смета</h3><p>Проектируем, делаем визуализацию, подбираем материалы и считаем стоимость.</p></li>
+        <li><span>03</span><h3>Производство</h3><p>Делаем в своём цехе, держим вас в курсе.</p></li>
+        <li><span>04</span><h3>Монтаж</h3><p>Привозим и собираем сами. Нужно подправить — подправим.</p></li>
+        <li><span>05</span><h3>Готовая кухня</h3><p>Пользуйтесь. Мы остаёмся на связи.</p></li>
+      </ol>
+      <div class="proc-art"><svg id="procSvg" viewBox="0 0 900 560" aria-hidden="true"></svg></div>
+      <div class="proc-bar"><i id="procFill"></i></div>
+    </div>
   </div>
 </section>
 
@@ -157,5 +163,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="app.js"></script>
+<script src="process.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="kitchen3d.js"></script>
 </body>
 </html>
