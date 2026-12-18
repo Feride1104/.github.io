@@ -11,7 +11,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
    Маршрут полёта: сцены = папки с кадрами f/<id>/NN.webp
    ========================================================= */
 const SCENES = [
-  { id: 'a', n: 60, room: 0 }, { id: 'b', n: 50, room: 0 },
+  { id: 'a', n: 60, room: 0 },
   { id: 'c', n: 46, room: 1 }, { id: 'd', n: 40, room: 1 },
 ];
 const ROOMS = ['Гостиная', 'Кухня'];
@@ -88,7 +88,6 @@ function frameOf(k, i) {
    Канвас полёта
    ========================================================= */
 const fly = $('#fly'), cv = $('#flycanvas'), ctx = cv.getContext('2d');
-const tiny = $('#flybg'), tctx = tiny.getContext('2d');
 let W = 0, H = 0, DPR = 1, desktop = true;
 
 let lastW = 0, lastH = 0;
@@ -100,163 +99,63 @@ function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 1.5);
   W = cv.clientWidth; H = cv.clientHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-  desktop = W / H > 0.82;
+  desktop = W / H > 0.9;
   dirty = true;
 }
 
-function restRect() {
-  if (desktop) {
-    const h = H * 0.8, w = h * 9 / 16;
-    return { x: (W - w) / 2, y: H * 0.13, w, h, r: w / 2 };
-  }
-  return { x: 0, y: 0, w: W, h: H, r: 0 };
+/* Где показываем видео: на телефоне — весь экран, на компьютере — правая половина */
+function panel() {
+  return desktop ? { x: W * 0.5, y: 0, w: W * 0.5, h: H } : { x: 0, y: 0, w: W, h: H };
 }
-
-function archPath(x, y, w, h, r) {
-  r = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x, y + h); ctx.lineTo(x, y + r);
-  if (r > 0) ctx.arcTo(x, y, x + r, y, r); else ctx.lineTo(x, y);
-  ctx.lineTo(x + w - r, y);
-  if (r > 0) ctx.arcTo(x + w, y, x + w, y + r, r); else ctx.lineTo(x + w, y);
-  ctx.lineTo(x + w, y + h); ctx.closePath();
-}
-
-function cover(img, x, y, w, h) {
-  const k = Math.max(w / img.width, h / img.height), iw = img.width * k, ih = img.height * k;
+function cover(img, x, y, w, h, scale) {
+  const k = Math.max(w / img.width, h / img.height) * scale, iw = img.width * k, ih = img.height * k;
   ctx.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
 }
 
-function backdrop(img, alpha) {
-  // крошечный канвас, растянутый CSS-ом на весь экран: размытие «бесплатно», рисует видеокарта
-  if (!img || alpha <= 0) return;
-  tctx.globalAlpha = alpha;
-  tctx.drawImage(img, 0, 0, tiny.width, tiny.height);
-  tctx.globalAlpha = 1;
-}
-
-let mx = 0, my = 0, pmx = 0, pmy = 0, introShift = 1;
-function portal(img, scale, alpha, approach) {
-  if (!img || alpha <= 0.002) return;
-  const R = restRect();
-  const cx = R.x + R.w / 2 + (desktop ? pmx * 14 + W * 0.2 * introShift : 0), cy = R.y + R.h / 2 + (desktop ? pmy * 10 : 0);
-  const w = R.w * scale, h = R.h * scale, x = cx - w / 2, y = cy - h / 2;
-  // на телефоне, пока портал «вдали», у него форма арки; подлетая — становится экраном
-  const r = desktop ? R.r * scale : (w / 2) * (1 - smooth(0.55, 1, scale)) * (approach ? 1 : 0);
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  archPath(x, y, w, h, r); ctx.clip();
-  cover(img, x, y, w, h);
-  ctx.restore();
-  if (desktop || (approach && scale < 0.98)) {
-    ctx.save();
-    ctx.globalAlpha = alpha * 0.55;
-    archPath(x, y, w, h, r);
-    ctx.strokeStyle = 'rgba(243,242,238,.35)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = '#2fbf5c';
-    ctx.beginPath(); ctx.arc(cx, y - 16 * Math.min(scale, 1.5), 3.5 * Math.min(scale, 1.5), 0, 7); ctx.fill();
-    ctx.restore();
-  }
-}
-
-/* ---------- пыль в луче света: частицы летят навстречу ---------- */
-const desktopGuess = () => innerWidth / innerHeight > 0.82;
-const P = Array.from({ length: desktopGuess() ? 90 : 50 }, () => spawn(Math.random()));
-function spawn(z) { return { x: (Math.random() * 2 - 1) * 1.4, y: (Math.random() * 2 - 1) * 1.1, z: z || 1, px: null, py: null, g: Math.random() < 0.14 }; }
-function particles(speed, dt) {
-  ctx.save();
-  const f = Math.min(W, H) * 0.42, cx = W / 2 + pmx * 20, cy = H / 2 + pmy * 14;
-  for (const p of P) {
-    p.z -= speed * dt;
-    if (p.z <= 0.03) { Object.assign(p, spawn(1)); continue; }
-    const sx = cx + (p.x / p.z) * f, sy = cy + (p.y / p.z) * f;
-    if (sx < -50 || sx > W + 50 || sy < -50 || sy > H + 50) { Object.assign(p, spawn(1)); continue; }
-    const a = smooth(1, 0.6, p.z) * smooth(0.03, 0.15, p.z) * 0.75, size = (1 - p.z) * 2.2 + 0.3;
-    const col = p.g ? `rgba(47,191,92,${a})` : `rgba(255,240,215,${a})`;
-    ctx.fillStyle = col; ctx.fillRect(sx - size / 2, sy - size / 2, size, size);
-    p.px = sx; p.py = sy;
-  }
-  ctx.restore();
-}
-
-/* ---------- DOM-слои полёта ---------- */
-const tags = $$('.tag').map(el => ({ el, z: +el.dataset.z, x: +el.dataset.x, y: +el.dataset.y,
-  kind: el.classList.contains('big') ? 'big' : el.classList.contains('card') ? 'card' : 'chip' }));
-const intro = $('#intro'), outro = $('#outro'), hud = $('#hud'), route = $('#route');
-const hudno = $('#hudno'), hudname = $('#hudname'), hudbar = $('#hudbar');
-const roomStart = ROOMS.map((_, r) => SCENES.findIndex(s => s.room === r));
-route.innerHTML = ROOMS.map((r, i) => `<li data-i="${i}"><span>${r}</span><i></i></li>`).join('');
-const routeLis = [...route.children];
-routeLis.forEach(li => li.addEventListener('click', () => {
-  const target = roomStart[+li.dataset.i] + 0.08;
-  window.scrollTo({ top: flyTop() + target / (N + TAIL) * (fly.offsetHeight - innerHeight), behavior: 'smooth' });
-}));
-const flyTop = () => fly.getBoundingClientRect().top + scrollY;
-
+/* ---------- текст полёта: без вылетов, просто мягко сменяется ---------- */
+const intro = $('#intro'), outro = $('#outro'), cap = $('#cap'), capRoom = $('#caproom'), capBar = $('#capbar');
 let sCur = 0, sTarget = 0, vel = 0, lastRoom = -1, last = performance.now();
+let mx = 0, my = 0, pmx = 0, pmy = 0;
 
-function renderFly(dt) {
+function renderFly() {
   const s = sCur;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, W, H);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
 
   const i = Math.min(N - 1, Math.floor(s)), u = s - i, sc = SCENES[i], nx = SCENES[i + 1];
-  const tr = smooth(1 - T, 1, u);
   const fi = Math.round(clamp(u) * (sc.n - 1));
   const c2 = OFF[i] + fi;
   if (c2 !== center) { center = c2; manage(); }
   let cur = frameOf(i, fi);
   if (!cur) cur = lastGood; else { if (lastGood && lastGood !== cur && !bmps.includes(lastGood) && lastGood.close) lastGood.close(); lastGood = cur; }
-  const nxt = nx ? frameOf(i + 1, 0) : null;
 
-  if (s < N) {
-    if (desktop || tr > 0) {
-      backdrop(cur, 1);
-      if (nx) backdrop(nxt, tr);
-    }
-
-    if (nx && tr > 0) portal(nxt, lerp(0.16, 1, Math.pow(tr, 1.6)), smooth(0, 0.3, tr), true);
-
-    const drift = 1 + 0.05 * clamp(u / (1 - T));
-    const zoom = drift * (1 + 2.6 * tr * tr), a = 1 - smooth(0.2, 0.85, tr);
-    portal(cur, zoom, a, false);
+  const R = panel();
+  // плавное перетекание в следующую сцену в конце текущей; после последней — уход в темноту
+  const tr = smooth(1 - T, 1, u);
+  const fadeOut = 1 - smooth(N - 0.35, N, s);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(R.x, R.y, R.w, R.h); ctx.clip();
+  if (cur && fadeOut > 0) {
+    ctx.globalAlpha = fadeOut;
+    cover(cur, R.x, R.y, R.w, R.h, 1 + 0.04 * u);
   }
-
-  const speed = reduced ? 0 : 0.00008 + Math.min(Math.abs(vel) * 0.06, 0.004) + (s < N ? tr * 0.0012 : 0);
-  particles(speed, dt);
-
-  // метки, пролетающие мимо
-  const g = smooth(0.18, 0.4, s) * (1 - smooth(N - 0.1, N + 0.1, s));
-  for (const t of tags) {
-    const d = t.z - s;
-    if (d > 1.4 || d < -0.12 || g <= 0) { if (t.el.style.opacity !== '0') t.el.style.opacity = '0'; continue; }
-    let x = t.x * W, y = t.y * H;
-    if (!desktop) { x = Math.sign(t.x) * W * 0.06; y = (t.kind === 'big' ? -0.26 : t.kind === 'card' ? 0.2 : -0.08) * H; }
-    const depth = d * 1500;
-    const o = (1 - smooth(0.85, 1.35, d)) * smooth(-0.1, 0.05, d) * g;
-    t.el.style.opacity = o.toFixed(3);
-    t.el.style.transform = `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${(-depth).toFixed(1)}px)`;
+  if (nx && tr > 0) {
+    const nxt = frameOf(i + 1, 0);
+    if (nxt) { ctx.globalAlpha = tr; cover(nxt, R.x, R.y, R.w, R.h, 1); }
   }
+  ctx.restore();
 
-  // интро / финал / HUD
-  const io = 1 - smooth(0.04, 0.3, s);
-  introShift = 1 - smooth(0.02, 0.45, s);
-  intro.style.opacity = io; intro.style.visibility = io > 0 ? 'visible' : 'hidden';
-  intro.style.translate = `0 ${(-(1 - io) * 60).toFixed(1)}px`;
-  tiny.style.opacity = (1 - smooth(N - 0.25, N + 0.05, s)).toFixed(3);
-  const oo = smooth(N - 0.12, N + 0.25, s);
-  outro.style.opacity = oo; outro.style.transform = `scale(${lerp(0.86, 1, oo)})`;
-  const inFlight = s > 0.3 && s < N - 0.1;
-  hud.style.opacity = route.style.opacity = inFlight ? 1 : 0;
-  hudbar.style.transform = `scaleX(${clamp(s / N)})`;
-  const room = sc.room;
-  if (room !== lastRoom) {
-    lastRoom = room;
-    hudno.textContent = String(room + 1).padStart(2, '0'); hudname.textContent = ROOMS[room];
-    routeLis.forEach((li, k) => li.classList.toggle('on', k === room));
-  }
+  // интро → подпись комнаты → логотип
+  const io = 1 - smooth(0.05, 0.35, s);
+  intro.style.opacity = io.toFixed(3); intro.style.visibility = io > 0 ? 'visible' : 'hidden';
+  const co = smooth(0.3, 0.5, s) * (1 - smooth(N - 0.4, N - 0.15, s));
+  cap.style.opacity = co.toFixed(3);
+  capBar.style.transform = `scaleX(${clamp(s / N).toFixed(4)})`;
+  const room = SCENES[Math.min(N - 1, Math.floor(s + T / 2))].room;
+  if (room !== lastRoom) { lastRoom = room; capRoom.textContent = ROOMS[room]; }
+  const oo = smooth(N - 0.15, N + 0.3, s);
+  outro.style.opacity = oo.toFixed(3);
 }
 
 /* =========================================================
@@ -357,10 +256,10 @@ function loop(now) {
   const pm = Math.abs(mx - pmx) + Math.abs(my - pmy) > 0.002;
   pmx += (mx - pmx) * 0.06; pmy += (my - pmy) * 0.06;
 
-  const moving = sCur !== prev || pm || dirty;
+  const moving = sCur !== prev || dirty;
   idle = moving ? 0 : idle + 1;
   // в покое докручиваем пыль ещё ~1 с, затем не рисуем вовсе
-  if (fr.bottom > 0 && fr.top < innerHeight && (moving || idle < 60)) { try { renderFly(dt); } catch (e) { lastGood = null; } dirty = false; }
+  if (fr.bottom > 0 && fr.top < innerHeight && (moving || idle < 2)) { try { renderFly(); } catch (e) { lastGood = null; } dirty = false; }
   if (scrollY !== lastY) { lastY = scrollY; renderPage(); }
 
   if (isFine) { cx += (tx - cx) * 0.2; cy += (ty - cy) * 0.2; cursor.style.transform = `translate(${cx}px,${cy}px)`; }

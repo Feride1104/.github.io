@@ -35,41 +35,26 @@
 <!-- ============ ПОЛЁТ ПО ДОМУ ============ -->
 <section class="fly" id="fly">
   <div class="fly-stick">
-    <canvas id="flybg" width="27" height="48"></canvas><div class="bgshade"></div>
     <canvas id="flycanvas"></canvas>
-    <div class="vignette"></div>
-
-    <div class="space" id="space">
-      <!-- метки, которые пролетают мимо камеры: data-z — где в маршруте, data-x/y — смещение -->
-      <div class="tag big" data-z="0.55" data-x="-0.34" data-y="-0.05"><span class="no">01</span>Гостиная</div>
-      <div class="tag chip" data-z="0.62" data-x="0.3" data-y="-0.2">Реальный объект</div>
-      <div class="tag card" data-z="0.82" data-x="0.33" data-y="0.12"><b>Стена из дубовых реек</b>Натуральный шпон, свет ложится по рельефу.</div>
-      <div class="tag card" data-z="1.65" data-x="-0.33" data-y="0.1"><b>ТВ-зона</b>Подвесная тумба с плавными углами и рельефная стена рядом.</div>
-      <div class="tag chip" data-z="1.8" data-x="0.3" data-y="-0.18">Дуб</div>
-
-      <div class="tag big" data-z="2.45" data-x="0.34" data-y="-0.06"><span class="no">02</span>Кухня</div>
-      <div class="tag chip" data-z="2.6" data-x="-0.3" data-y="-0.2">Реальный объект</div>
-      <div class="tag card" data-z="2.75" data-x="-0.33" data-y="0.12"><b>Пеналы и остров</b>Встроенная техника, подсветка полок, столешница под камень.</div>
-      <div class="tag card" data-z="3.6" data-x="0.33" data-y="0.1"><b>Ящики во всю длину</b>Все на доводчиках, ручки выставлены в одну линию.</div>
-    </div>
+    <div class="shade"></div>
 
     <div class="intro" id="intro">
       <p class="kicker"><span class="dot"></span>Мебель на заказ · Астана · Алматы · с 2008 года</p>
       <h1>Проведём вас<br><em>по дому</em></h1>
-      <p class="lead">Листайте — и пролетите через гостиную и кухню наших заказчиков. Всю мебель, которую вы увидите, мы спроектировали и сделали сами.</p>
+      <p class="lead">Листайте — и пройдите по гостиной и кухне наших заказчиков. Всю мебель, которую вы увидите, мы спроектировали и сделали сами.</p>
       <div class="scroll-hint"><span></span>Листайте</div>
+    </div>
+
+    <div class="cap" id="cap">
+      <p class="kicker"><span class="dot"></span>Реальный объект</p>
+      <b id="caproom">Гостиная</b>
+      <div class="cap-bar"><i id="capbar"></i></div>
     </div>
 
     <div class="outro" id="outro">
       <img src="img/logo.png" alt="PartnerZ">
       <p>Мебель, сделанная под ваш дом</p>
     </div>
-
-    <div class="hud" id="hud">
-      <div class="hud-room"><span id="hudno">01</span><b id="hudname">Гардеробная</b></div>
-      <div class="hud-bar"><i id="hudbar"></i></div>
-    </div>
-    <ol class="route" id="route"></ol>
   </div>
 </section>
 
