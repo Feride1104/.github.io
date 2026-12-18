@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>dr.ilmir — рекламные ролики</title>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<style>html,body{margin:0;background:#000;height:100%;display:flex;align-items:center;justify-content:center}canvas{height:100vh;width:auto;max-width:100vw;aspect-ratio:9/16}</style>
+</head><body><canvas id="c"></canvas>
+<script type="module">
+import { makeCtx, loadFonts, loadImages } from './lib.js';
+const q = new URLSearchParams(location.search); const v = q.get('v') || '1';
+const mod = await import(`./v${v}.js`);
+const canvas = document.getElementById('c'); const g = makeCtx(canvas);
+await loadFonts();
+await loadImages({ coat_body: 'sprites/coat_body.webp', coat_front: 'sprites/coat_front.webp', coat_happy: 'sprites/coat_happy.webp', coat_three4: 'sprites/coat_three4.webp', coat_think: 'sprites/coat_think.webp', coat_surprise: 'sprites/coat_surprise.webp', coat_walk: 'sprites/coat_walk.webp', ...(mod.images || {}) });
+if (mod.init) await mod.init(g);
+window.DUR = mod.dur;
+window.renderAt = (t, q = .9) => { g.save(); mod.draw(g, t); g.restore(); return canvas.toDataURL('image/jpeg', q); };
+window.ready = true;
+if (!q.get('render')) { const t0 = performance.now(); const loop = () => { const t = ((performance.now() - t0) / 1000) % mod.dur; g.save(); mod.draw(g, t); g.restore(); requestAnimationFrame(loop); }; loop(); }
+</script></body></html>
