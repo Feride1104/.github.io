@@ -64,9 +64,12 @@ export function makeFigure({ height = 1.6, shirt = 0x9fb7e0, pants = 0x22325a, s
   if (long) { const back = new THREE.Mesh(new THREE.CapsuleGeometry(.24 * k, .3 * k, 6, 16), hr); back.position.set(0, -.12 * k, -.1 * k); back.scale.z = .7; head.add(back); }
   const eyeM = mat(0x1d2333, { roughness: .2 });
   for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.035 * k, 16, 12), eyeM); e.position.set(s * .095 * k, .03 * k, .25 * k); e.scale.set(1, 1.3, .6); head.add(e); }
-  // улыбка с белыми зубами
-  const mouth = new THREE.Mesh(new THREE.SphereGeometry(.1 * k, 24, 16, 0, Math.PI * 2, Math.PI * .5, Math.PI * .5), mat(0x7a2f45)); mouth.position.set(0, -.08 * k, .225 * k); mouth.rotation.x = -.35; mouth.scale.set(1.2, .7, .5); head.add(mouth);
-  const teeth = new THREE.Mesh(RB(.17 * k, .035 * k, .03 * k, .012 * k), shiny(0xffffff)); teeth.position.set(0, -.085 * k, .255 * k); head.add(teeth);
+  // улыбка: тёмный рот-полумесяц и ряд белых зубов на поверхности лица
+  const mouthShape = new THREE.Shape(); mouthShape.moveTo(-.13 * k, 0); mouthShape.quadraticCurveTo(0, -.16 * k, .13 * k, 0); mouthShape.lineTo(-.13 * k, 0);
+  const mouth = new THREE.Mesh(new THREE.ShapeGeometry(mouthShape, 24), mat(0x6b1f33, { roughness: .6 })); mouth.position.set(0, -.045 * k, .262 * k); mouth.rotation.x = -.32; head.add(mouth);
+  const teethShape = new THREE.Shape(); teethShape.moveTo(-.115 * k, -.004 * k); teethShape.lineTo(.115 * k, -.004 * k); teethShape.quadraticCurveTo(.07 * k, -.06 * k, 0, -.062 * k); teethShape.quadraticCurveTo(-.07 * k, -.06 * k, -.115 * k, -.004 * k);
+  const teeth = new THREE.Mesh(new THREE.ShapeGeometry(teethShape, 24), shiny(0xffffff, { emissive: 0x555555 })); teeth.position.set(0, -.045 * k, .266 * k); teeth.rotation.x = -.32; head.add(teeth);
+  const gapM = mat(0xd9dde4); for (const gx of [-.05, 0, .05]) { const ln = new THREE.Mesh(new THREE.PlaneGeometry(.006 * k, .045 * k), gapM); ln.position.set(gx * k, -.068 * k, .2665 * k); ln.rotation.x = -.32; head.add(ln); }
   for (const s of [-1, 1]) { const bl = new THREE.Mesh(new THREE.SphereGeometry(.045 * k, 16, 12), mat(0xe8828c, { transparent: true, opacity: .45 })); bl.position.set(s * .17 * k, -.05 * k, .2 * k); bl.scale.z = .3; head.add(bl); }
   shadowAll(g); g.userData = { arms, head }; return g;
 }

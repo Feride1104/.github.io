@@ -1,6 +1,6 @@
 // Ролик 1 · 2D-анимация · «Откладываете зубы с прошлого Нового года?»
-import { W, H, C, SERIF, SANS, seg, ease, win, lerp, clamp, text, kinetic, kz, pill, rr, bg, vignette, glow, snow, bokeh, sparkle, toothChar, sprite, card, brandTag, endCard, wipe, flash, shake, toothIcon, titleBlock } from './lib.js';
-export const dur = 18;
+import { W, H, C, SERIF, SANS, seg, ease, win, lerp, clamp, text, kinetic, kz, pill, rr, bg, vignette, glow, snow, bokeh, sparkle, toothChar, sprite, card, brandTag, endCard, wipe, flash, shake, toothIcon, titleBlock, ribbon, priceHit, endCard2, photo, headline } from './lib.js';
+export const dur = 12;
 
 function calendar(g, x, y, s, year, flip) {
   g.save(); g.translate(x, y); g.scale(s, s);
@@ -68,66 +68,45 @@ function check(g, x, y, p) {
 }
 
 export function draw(g, t) {
-  if (t < 3.4) { // календарь годами
+  if (t < 2.4) { // крючок: годы летят
     bg(g, '#1d2b4d', C.deep); bokeh(g, t, .2); snow(g, t, .6);
-    const flips = [.9, 1.8, 2.7]; let year = 2023; let flip = 0;
-    for (const f of flips) { if (t > f) year++; const p = seg(t, f - .4, f); if (p > 0 && p < 1) flip = p; }
-    const zoom = 1 + t * .02;
-    g.save(); g.translate(W / 2, H / 2); g.scale(zoom, zoom); g.translate(-W / 2, -H / 2);
-    calendar(g, 380, 1000, 1, flip > 0 ? year + 1 : year, flip);
+    const flips = [.5, 1.0, 1.5]; let year = 2023; let flip = 0;
+    for (const f of flips) { if (t > f) year++; const p = seg(t, f - .3, f); if (p > 0 && p < 1) flip = p; }
+    calendar(g, 360, 1130, 1, flip > 0 ? year + 1 : year, flip);
     const sad = clamp((year - 2023) / 3);
-    toothChar(g, 790, 1250, 1.15 - .05 * sad, { mood: sad > .3 ? 'sad' : 'ok', crack: sad, squash: Math.sin(t * 6) * .1 });
-    bubble(g, 770, 980, 1, seg(t, .5, .9) * (1 - seg(t, 3, 3.3)), 'после праздников…');
+    toothChar(g, 800, 1380, 1.15 - .05 * sad, { mood: sad > .3 ? 'sad' : 'ok', crack: sad, squash: Math.sin(t * 6) * .1 });
+    bubble(g, 780, 1110, 1, seg(t, .3, .6), 'после праздников…');
+    headline(g, 'Зубы «после праздников» *уже 3 года*?', 'Тістер «мерекеден кейін» — 3 жыл бойы ма?', t, { size: 84 });
+  } else if (t < 4.3) { // орех
+    const lt = t - 2.4;
+    g.save(); shake(g, t, 3.3, .45, 22);
+    bg(g, '#22325a', '#141e38'); bokeh(g, t, .3, [400, 1000]); table(g, t);
+    const bite = seg(lt, .5, .85), after = seg(lt, .85, 1.4);
+    nut(g, 560, 1370, 1.1, ease.out(seg(lt, .85, 1.3)));
+    const ty = lt < .5 ? 1120 + Math.sin(lt * 9) * 12 : lt < .85 ? lerp(1120, 1250, ease.in(bite)) : lerp(1250, 1110, ease.out(after));
+    toothChar(g, 560, ty, 1.05, { mood: lt > .85 ? 'pain' : 'happy', crack: lt > .85 ? 1 : .2, squash: lt > .8 && lt < 1 ? .8 : 0 });
+    burst(g, 820, 1000, .9, seg(lt, .85, 2), 'ХРУСЬ!');
     g.restore();
-    text(g, '2023 → 2024 → 2025 → 2026', W / 2, 1560, { size: 44, weight: 700, color: C.gold2, alpha: seg(t, .8, 1.3) });
-    titleBlock(g, 'Откладываете зубы *с прошлого* Нового года?', 'Тістеріңізді өткен жылдан бері кейінге қалдырып жүрсіз бе?', W / 2, 340, t, { size: 80, box: 'rgba(15,24,48,.78)', kzSize: 34, kzDelay: .9 });
-  } else if (t < 7.2) { // новогодний стол, орех
-    const lt = t - 3.4;
-    g.save(); shake(g, t, 5.1, .5, 22);
-    bg(g, '#22325a', '#141e38'); bokeh(g, t, .3, [200, 1000]); table(g, t);
-    const bite = seg(lt, 1.2, 1.7), after = seg(lt, 1.7, 2.4);
-    nut(g, 560, 1370 - (bite > 0 ? 0 : 0), 1.1, ease.out(seg(lt, 1.7, 2.3)));
-    const ty = lt < 1.2 ? 1120 + Math.sin(lt * 9) * 12 : lt < 1.7 ? lerp(1120, 1250, ease.in(bite)) : lerp(1250, 1110, ease.out(after));
-    toothChar(g, 560, ty, 1.05, { mood: lt > 1.7 ? 'pain' : 'happy', crack: lt > 1.7 ? 1 : .2, squash: lt > 1.6 && lt < 1.9 ? .8 : 0 });
-    burst(g, 820, 1020, .9, seg(lt, 1.7, 3.2), 'ХРУСЬ!');
-    g.restore();
-    titleBlock(g, 'И снова *«после праздников»*?', 'Тағы да «мерекеден кейін» бе?', W / 2, 360, lt, { size: 86, box: 'rgba(15,24,48,.78)' });
-  } else if (t < 11.2) { // клиника, Ильмир
-    const lt = t - 7.2;
+    headline(g, '*Хватит* откладывать', 'Кейінге қалдыруды доғарыңыз', lt, { size: 96 });
+  } else if (t < 6.6) { // Ильмир
+    const lt = t - 4.3;
     clinic(g);
-    const sl = ease.out(seg(lt, 0, .8));
-    sprite(g, 'coat_body', 850 + (1 - sl) * 400, 1720, 1200, { shadow: 30 });
-    const heal = seg(lt, 1.4, 2.2);
-    toothChar(g, 300, 1450 - ease.back(seg(lt, .5, 1.2)) * 60, 1, { mood: heal > .5 ? 'happy' : 'pain', crack: 1 - heal, shine: heal });
-    for (let i = 0; i < 5; i++) { const a = seg(lt, 2 + i * .12, 2.4 + i * .12) * (1 - seg(lt, 3.4, 3.9)); sparkle(g, 300 + Math.cos(i * 1.3) * 150, 1330 + Math.sin(i * 2.1) * 130, 26 + i * 4, a, C.gold); }
-    const tb = titleBlock(g, 'Вылечим *всё* до Нового года', 'Жаңа жылға дейін бәрін емдейміз', 70, 340, lt, { size: 84, color: C.navy, hi: C.wine, align: 'left', maxW: 560, kzColor: C.wine, kzSize: 34 });
-    const r = seg(lt, 1.2, 1.7);
-    ['4–6 визитов', 'одна цена за всё', 'без сюрпризов в чеке'].forEach((s, i) => {
-      const a = seg(lt, 1.2 + i * .25, 1.6 + i * .25);
-      g.save(); g.globalAlpha = a; g.translate((1 - ease.out(a)) * -60, 0);
-      pill(g, 70, tb + 30 + i * 100, 500, 80, C.navy, { r: 40 }); text(g, s, 320, tb + 84 + i * 100, { size: 36, weight: 700, color: '#fff' }); g.restore();
-    });
-    wipe(g, t, 6.95, .55);
-  } else if (t < 14.6) { // состав пакета
-    const lt = t - 11.2;
-    bg(g, C.navy2, C.deep); bokeh(g, t, .18); snow(g, t, .4, 70);
-    text(g, 'Пакет', W / 2, 330, { size: 52, weight: 600, color: C.gold2, alpha: seg(lt, 0, .4) });
-    kinetic(g, '«Все зубы под ключ»', W / 2, 450, lt, { size: 88 });
-    kz(g, 'Барлық тіс — бір пакетте', W / 2, 520, lt - .3, { size: 36, color: C.sky });
-    const items = [['Консультация и план лечения', 'Кеңес және емдеу жоспары'], ['Профессиональная чистка', 'Кәсіби тазалау'], ['Лечение кариеса — до 14 зубов', '14 тіске дейін тісжегіні емдеу'], ['Лечение каналов — до 3 зубов', '3 тіске дейін түбір өзегін емдеу']];
-    items.forEach(([ru, k], i) => {
-      const a = seg(lt, .5 + i * .45, .9 + i * .45); const y = 640 + i * 190;
-      g.save(); g.globalAlpha = a; g.translate((1 - ease.out(a)) * 80, 0);
-      pill(g, 60, y, W - 120, 160, 'rgba(255,255,255,.08)', { r: 30, stroke: 'rgba(201,160,99,.45)', lw: 2 });
-      check(g, 140, y + 80, seg(lt, .7 + i * .45, 1.1 + i * .45));
-      text(g, ru, 200, y + 74, { size: 42, weight: 700, align: 'left' }); text(g, k, 200, y + 122, { size: 30, weight: 500, align: 'left', color: C.sky });
-      g.restore();
-    });
-    const p = ease.back(seg(lt, 2.6, 3.1));
-    g.save(); g.translate(W / 2, 1480); g.scale(p, p); pill(g, -330, -80, 660, 160, C.gold, { r: 34, shadow: 30 }); text(g, '300 000 ₸', 0, 30, { size: 92, weight: 800, color: C.navy }); g.restore();
+    const sl = ease.out(seg(lt, 0, .5));
+    photo(g, 660 + (1 - sl) * 300, 1990, 1220, { alpha: sl });
+    toothChar(g, 190, 1500 - ease.back(seg(lt, .3, .8)) * 50, .8, { mood: 'happy', shine: 1 });
+    for (let i = 0; i < 4; i++) sparkle(g, 190 + Math.cos(i * 1.6) * 120, 1390 + Math.sin(i * 2.1) * 100, 24, seg(lt, .6 + i * .1, .9 + i * .1), C.gold);
+    const tb = headline(g, 'Вылечим *все* зубы до Нового года', 'Жаңа жылға дейін барлық тісті емдейміз', lt, { size: 84, box: 'rgba(253,250,245,.94)', color: C.navy, hi: C.wine, kzColor: C.wine });
+    ['за 4–6 визитов', 'одна цена за всё'].forEach((s, i) => { const a = seg(lt, .7 + i * .2, 1 + i * .2); g.save(); g.globalAlpha = a; pill(g, 60, tb + 20 + i * 96, 430, 80, C.navy, { r: 40 }); text(g, s, 275, tb + 74 + i * 96, { size: 38, weight: 800 }); g.restore(); });
+    ribbon(g, t, -1);
+  } else if (t < 8.8) { // цена
+    const lt = t - 6.6;
+    bg(g, C.navy2, C.deep); bokeh(g, t, .25); snow(g, t, .5, 80);
+    priceHit(g, lt, { y: 1000 });
+    flash(g, t, 6.6, .25);
   } else {
-    endCard(g, t - 14.6, { code: 'ЗУБЫ', sub: 'Премиум-материалы\nгарантия на лечение', subKz: 'Премиум материалдар · емге кепілдік' });
-    flash(g, t, 14.6, .3);
+    endCard2(g, t - 8.8, { code: 'ЗУБЫ', extra: 'премиум-материалы · гарантия', extraKz: 'премиум материалдар · кепілдік' });
+    flash(g, t, 8.8, .25);
   }
-  vignette(g, .35);
+  if (t < 4.3) ribbon(g, t, .25);
+  vignette(g, .3);
 }

@@ -260,3 +260,85 @@ export function titleBlock(g, ru, kzs, x, y, t, o = {}) {
   if (kzs) kz(g, kzs, x, y + hRu - size * lh + size * .3 + 24 + kzSize, t - kzDelay, { size: kzSize, color: kzColor, maxW, align });
   return bottom + (box ? 50 : 0);
 }
+
+// ================== v2: продающие элементы ==================
+C.hot = '#ff5a4e'; C.y1 = '#ffd76e'; C.y2 = '#f2a93b';
+export function goldFill(g, x0, y0, x1, y1) { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, C.y1); gr.addColorStop(1, C.y2); return gr; }
+// Живое фото Ильмира. crop: 'full' | 'head' (верхняя половина)
+export function photo(g, x, y, h, o = {}) {
+  const im = img(o.soft === false ? 'real' : 'real_soft'); if (!im) return; const { alpha = 1, crop = 'full', glowC = null } = o;
+  const sh = crop === 'head' ? im.height * .52 : im.height; const w = im.width * h / sh;
+  g.save(); g.globalAlpha *= alpha; if (glowC) glow(g, x, y - h * .55, h * .6, glowC, .55);
+  g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 40; g.shadowOffsetY = 12;
+  g.drawImage(im, 0, 0, im.width, sh, x - w / 2, y - h, w, h); g.restore();
+}
+// Постоянная лента с оффером сверху
+export function ribbon(g, t, a0 = .3) {
+  const p = ease.out(seg(t, a0, a0 + .45)); if (p <= 0) return;
+  g.save(); g.translate(0, (1 - p) * -160);
+  const y = 160, h = 128;
+  g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 30; g.fillStyle = goldFill(g, 0, y, W, y + h); g.fillRect(0, y, W, h); g.shadowBlur = 0;
+  // блик
+  const sx = ((t * 500) % (W + 900)) - 450; const gr = g.createLinearGradient(sx - 120, 0, sx + 120, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, y, W, h);
+  text(g, 'ВСЕ ЗУБЫ — 300 000 ₸', 50, y + 66, { size: 50, weight: 900, color: C.navy, align: 'left' });
+  text(g, 'Барлық тіс — 300 000 ₸', 52, y + 106, { size: 26, weight: 600, color: 'rgba(24,36,63,.75)', align: 'left' });
+  pill(g, W - 330, y + 22, 290, 84, C.navy, { r: 42 });
+  text(g, '25 000 ₸/мес', W - 185, y + 66, { size: 38, weight: 800, color: '#fff' });
+  text(g, 'Kaspi 0-0-12', W - 185, y + 95, { size: 20, weight: 600, color: C.y1 });
+  g.restore();
+}
+function stamp(g, x, y, s, a, str, sub) {
+  if (a <= 0) return; const e = ease.back(clamp(a)); g.save(); g.translate(x, y); g.rotate(-.14); g.scale(s * (2 - e), s * (2 - e)); g.globalAlpha *= clamp(a * 2);
+  pill(g, -170, -62, 340, 124, C.hot, { r: 24, shadow: 20 }); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 4; rr(g, -158, -50, 316, 100, 16); g.stroke();
+  text(g, str, 0, sub ? 6 : 20, { size: 56, weight: 900, color: '#fff' }); if (sub) text(g, sub, 0, 40, { size: 22, weight: 700, color: '#fff' }); g.restore();
+}
+// Крупный момент цены (≈2 с)
+export function priceHit(g, t, o = {}) {
+  const { y = 1000, dark = true, withPhoto = true } = o; const col = dark ? '#fff' : C.navy;
+  const a = seg(t, 0, .25);
+  if (withPhoto) { const sl = ease.out(seg(t, .3, .9)); photo(g, W / 2, y + 1040 + (1 - sl) * 200, 760, { alpha: sl, glowC: 'rgba(242,169,59,.4)' }); }
+  text(g, 'все зубы под ключ', W / 2, y - 210, { size: 52, weight: 800, color: col, alpha: a });
+  g.save(); g.globalAlpha = seg(t, .1, .35); text(g, 'вместо 357 600 ₸', W / 2 - 60, y - 140, { size: 44, weight: 600, color: dark ? 'rgba(255,255,255,.7)' : 'rgba(24,36,63,.65)' });
+  const lw = 380 * ease.out(seg(t, .35, .6)); g.strokeStyle = C.hot; g.lineWidth = 7; g.beginPath(); g.moveTo(W / 2 - 250, y - 155); g.lineTo(W / 2 - 250 + lw, y - 155); g.stroke(); g.restore();
+  const p = ease.back(seg(t, .3, .7)); const pulse = 1 + .03 * Math.sin(t * 9);
+  g.save(); g.translate(W / 2, y); g.scale(p * pulse, p * pulse);
+  g.shadowColor = 'rgba(242,169,59,.7)'; g.shadowBlur = 60; pill(g, -440, -110, 880, 220, goldFill(g, 0, -110, 0, 110), { r: 50 }); g.shadowBlur = 0;
+  text(g, '300 000 ₸', 0, 52, { size: 150, weight: 900, color: C.navy }); g.restore();
+  stamp(g, W / 2 + 330, y - 115, .85, seg(t, .65, 1), '−57 600 ₸', 'выгода');
+  text(g, 'или 25 000 ₸/мес · Kaspi 0-0-12', W / 2, y + 190, { size: 46, weight: 800, color: col, alpha: seg(t, .8, 1.1) });
+  text(g, 'немесе айына 25 000 ₸', W / 2, y + 240, { size: 32, weight: 600, color: dark ? C.sky : C.wine, alpha: seg(t, .9, 1.2) });
+}
+// Финальная карточка v2 (≈3 с)
+export function endCard2(g, t, o = {}) {
+  const { code = 'ЗУБЫ', extra = null, extraKz = null } = o;
+  bg(g, C.navy2, C.deep); bokeh(g, t, .2); snow(g, t, .45, 70);
+  const sl = ease.out(seg(t, 0, .6));
+  glow(g, 850, 800, 520, 'rgba(242,169,59,.55)', .45 * sl);
+  photo(g, 850 + (1 - sl) * 200, 1330, 920, { alpha: sl });
+  brandTag(g, 300, 330, seg(t, 0, .3));
+  text(g, 'Все зубы', 70, 520, { size: 96, fam: SERIF, align: 'left', alpha: seg(t, .1, .4) });
+  text(g, 'под ключ', 70, 625, { size: 96, fam: SERIF, align: 'left', color: C.y1, alpha: seg(t, .15, .45) });
+  text(g, 'Барлық тіс — бір пакетте', 74, 685, { size: 32, weight: 600, align: 'left', color: C.sky, alpha: seg(t, .2, .5) });
+  const p = ease.back(seg(t, .25, .65)); g.save(); g.translate(330, 820); g.scale(p, p);
+  g.shadowColor = 'rgba(242,169,59,.7)'; g.shadowBlur = 50; pill(g, -270, -80, 540, 160, goldFill(g, 0, -80, 0, 80), { r: 36 }); g.shadowBlur = 0;
+  text(g, '300 000 ₸', 0, 36, { size: 96, weight: 900, color: C.navy }); g.restore();
+  stamp(g, 540, 725, .7, seg(t, .55, .85), '−57 600 ₸', 'выгода');
+  const k = seg(t, .6, .9);
+  text(g, 'или 25 000 ₸/мес', 74, 990, { size: 54, weight: 800, align: 'left', alpha: k });
+  text(g, 'Kaspi 0-0-12 · айына 25 000 ₸', 74, 1040, { size: 30, weight: 600, align: 'left', color: C.y1, alpha: k });
+  const m = seg(t, .8, 1.1);
+  g.save(); g.globalAlpha = m; pill(g, 70, 1085, 470, 70, C.hot, { r: 35 }); g.restore();
+  text(g, '10 мест · до 31 декабря', 305, 1131, { size: 32, weight: 800, alpha: m });
+  if (extra) { text(g, extra, 74, 1215, { size: 34, weight: 700, align: 'left', color: C.y1, alpha: m }); if (extraKz) text(g, extraKz, 74, 1255, { size: 26, weight: 500, align: 'left', color: C.sky, alpha: m }); }
+  const b = ease.back(seg(t, 1, 1.4)); const pulse = 1 + .045 * Math.sin(t * 8) * seg(t, 1.4, 1.6);
+  g.save(); g.translate(W / 2, 1420); g.scale(b * pulse, b * pulse);
+  pill(g, -450, -82, 900, 164, '#25d366', { shadow: 40 });
+  text(g, `Напишите «${code}» в WhatsApp`, 0, 2, { size: 50, weight: 900, color: '#063b1e' });
+  text(g, `ответим за 5 минут · «${code}» деп жазыңыз`, 0, 50, { size: 27, weight: 700, color: '#063b1e' });
+  g.restore();
+  text(g, 'Имеются противопоказания, необходима консультация специалиста. Лицензия № ____', W / 2, 1560, { size: 21, weight: 500, color: 'rgba(255,255,255,.5)' });
+  text(g, 'Қарсы көрсетілімдері бар, маманның кеңесі қажет', W / 2, 1590, { size: 21, weight: 500, color: 'rgba(255,255,255,.5)' });
+}
+// Короткий заголовок: одна мысль, RU + KZ, на подложке, ниже ленты
+export function headline(g, ru, kzs, t, o = {}) { return titleBlock(g, ru, kzs, W / 2, o.y ?? 470, t, { size: o.size ?? 88, box: o.box ?? 'rgba(15,24,48,.8)', color: o.color, hi: o.hi ?? C.y1, kzColor: o.kzColor, kzDelay: .35, maxW: o.maxW ?? 900 }); }

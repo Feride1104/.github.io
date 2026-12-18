@@ -27,13 +27,13 @@ h1.q{font-size:150px;line-height:1.05}
 .kz{font-size:32px;font-weight:500;color:var(--sky);line-height:1.35;position:relative;z-index:2;margin-bottom:14px}
 .cream .kz{color:var(--wine);opacity:.85}
 .kz.big{font-size:40px}
-.price{display:inline-block;align-self:flex-start;background:var(--gold);color:var(--navy);font-weight:800;font-size:96px;padding:18px 44px;border-radius:34px;margin:30px 0 14px;position:relative;z-index:2}
+.price{display:inline-block;align-self:flex-start;background:linear-gradient(180deg,#ffd76e,#f2a93b);box-shadow:0 0 60px rgba(242,169,59,.55);color:var(--navy);font-weight:800;font-size:96px;padding:18px 44px;border-radius:34px;margin:30px 0 14px;position:relative;z-index:2}
 .sub{font-size:40px;font-weight:700;position:relative;z-index:2}
 .ilmir{position:absolute;z-index:1;filter:drop-shadow(0 20px 40px rgba(0,0,0,.35))}
-.ilmir.r{right:-40px;bottom:0;height:1000px}
-.ilmir.r.small{height:640px;right:-30px}
-.ilmir.c{left:50%;transform:translateX(-50%);bottom:250px;height:560px}
-.ilmir.c.story{height:900px;bottom:0}
+.ilmir.r{right:-90px;bottom:0;height:820px}
+.ilmir.r.small{height:600px;right:-60px}
+.ilmir.c{left:50%;transform:translateX(-50%);bottom:250px;height:600px}
+.ilmir.c.story{height:1000px;bottom:0}
 .end .ilmir.c{bottom:300px}
 .foot{position:absolute;left:86px;right:86px;bottom:70px;display:flex;justify-content:space-between;font-weight:700;font-size:32px;z-index:3}
 .foot .kz{margin:0;font-size:28px}
@@ -107,3 +107,4 @@ h1.q{font-size:150px;line-height:1.05}
 #s4_vopros .sticker{bottom:980px}
 #s2_opros .sticker{bottom:500px}
 .narrow{max-width:640px}
+.now{background:linear-gradient(180deg,#ffd76e,#f2a93b)!important;color:var(--navy)!important}.now b{color:var(--navy)!important}

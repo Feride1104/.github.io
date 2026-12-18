@@ -1,7 +1,7 @@
 // Ролик 3 · 3D-анимация · «Подарок семье на Новый год»
-import { W, H, C, seg, ease, lerp, clamp, text, pill, vignette, glow, sparkle, endCard, flash, titleBlock, snow } from './lib.js';
+import { W, H, C, seg, ease, lerp, clamp, text, pill, vignette, glow, sparkle, endCard, flash, titleBlock, snow, ribbon, priceHit, endCard2, photo, headline } from './lib.js';
 import { THREE, makeStage, makeGift, makeFigure, makeTooth, makeOrnament, makeSnow, seedRandom, sparkleSprite } from './lib3d.js';
-export const dur = 16;
+export const dur = 12;
 let S, gift, fam = [], tooth, snowP, orns = [], sparks = [], light;
 
 export function init() {
@@ -28,7 +28,7 @@ function render3d(t) {
   // камера: наезд, потом подъём
   const a = ease.io(seg(t, 0, 4)), b = ease.io(seg(t, 4, 8.5)), c = ease.io(seg(t, 8.5, 12));
   const camZ = lerp(lerp(16, 11.5, a), 12.6, b) + c * .6, camY = lerp(lerp(5.0, 3.4, a), 3.6, b) + c * .6, ang = lerp(-.3, .1, a) + b * -.1 + c * .08;
-  S.camera.position.set(Math.sin(ang) * camZ, camY, Math.cos(ang) * camZ); S.camera.lookAt(0, lerp(1.25, 2.75, b) - c * .55, 0);
+  S.camera.position.set(Math.sin(ang) * camZ, camY, Math.cos(ang) * camZ); S.camera.lookAt(0, lerp(1.25, 3.7, b) - c * 1.45, 0);
   gift.rotation.y = Math.sin(t * .5) * .12 + lerp(-.4, 0, a);
   const lidP = seg(t, 4, 4.9); const lid = gift.userData.lid;
   const shakeP = seg(t, 3.2, 4) * (1 - seg(t, 4, 4.05));
@@ -57,24 +57,27 @@ function render3d(t) {
 }
 
 export function draw(g, t) {
-  if (t < 12.2) {
-    render3d(t);
+  if (t < 8.6) {
+    const ot = t < 2.6 ? 1.4 + t : t < 5.6 ? 4.0 + (t - 2.6) * 1.15 : 8.6 + (t - 5.6) * .9;
+    render3d(ot);
     g.drawImage(S.canvas, 0, 0);
-    if (t > 4 && t < 4.6) glow(g, W / 2, 1150, 700, 'rgba(255,220,160,.9)', (1 - seg(t, 4, 4.6)) * .8);
-    if (t < 4.2) titleBlock(g, 'Что подарить *семье* на Новый год?', 'Отбасыңызға жаңа жылға не сыйлайсыз?', W / 2, 330, t - .2, { size: 88, box: 'rgba(15,24,48,.7)' });
-    else if (t < 8.4) titleBlock(g, '*Здоровые улыбки* всей семьи', 'Бүкіл отбасының сау күлкісі', W / 2, 330, t - 4.7, { size: 92, box: 'rgba(15,24,48,.7)' });
-    else {
-      const lt = t - 8.6; const a = seg(lt, 0, .4);
-      g.save(); g.globalAlpha = a; pill(g, 60, 1330, W - 120, 330, 'rgba(15,24,48,.82)', { r: 40 }); g.restore();
-      text(g, 'Вам — «Все зубы под ключ»', W / 2, 1420, { size: 50, weight: 800, alpha: a });
-      text(g, 'Ребёнку — знакомство', W / 2, 1495, { size: 50, weight: 800, color: C.gold2, alpha: seg(lt, .4, .8) });
-      text(g, 'с доктором в подарок', W / 2, 1560, { size: 50, weight: 800, color: C.gold2, alpha: seg(lt, .4, .8) });
-      text(g, 'Сізге — толық пакет, балаңызға — дәрігермен танысу сыйлыққа', W / 2, 1620, { size: 27, weight: 500, color: C.sky, alpha: seg(lt, .8, 1.2) });
+    if (ot > 4 && ot < 4.6) glow(g, W / 2, 1150, 700, 'rgba(255,220,160,.9)', (1 - seg(ot, 4, 4.6)) * .8);
+    if (t < 2.6) headline(g, 'Лучший подарок — *здоровые зубы*', 'Ең жақсы сыйлық — сау тістер', t, { size: 92, box: 'rgba(15,24,48,.78)' });
+    else if (t < 5.6) {
+      const lt = t - 2.6;
+      if (lt > .5) headline(g, 'Мама лечит зубы — *ребёнку чистка в подарок*', 'Ана тісін емдейді — балаға тазалау сыйлыққа', lt - .5, { size: 78, box: 'rgba(15,24,48,.78)' });
+      const a = ease.back(seg(lt, 1.2, 1.6));
+      g.save(); g.translate(W / 2, 1520); g.scale(a, a); pill(g, -430, -70, 860, 140, 'rgba(15,24,48,.88)', { r: 40, stroke: C.y1, lw: 3 });
+      text(g, 'детская чистка', 0, -8, { size: 40, weight: 800 }); text(g, '16 000 ₸  →  0 ₸', 0, 48, { size: 50, weight: 900, color: C.y1 }); g.strokeStyle = C.hot; g.lineWidth = 6; g.beginPath(); g.moveTo(-205, 32); g.lineTo(-20, 32); g.stroke(); g.restore();
+    } else {
+      g.fillStyle = 'rgba(15,24,48,.62)'; g.fillRect(0, 0, W, H);
+      priceHit(g, t - 5.6, { y: 1050, withPhoto: false });
     }
+    ribbon(g, t, .25);
     vignette(g, .4);
-    flash(g, t, 12.05, .3);
+    flash(g, t, 8.45, .3);
   } else {
-    endCard(g, t - 12.2, { code: 'СЕМЬЯ', sub: 'Ребёнку — чистка и знакомство\nс доктором в подарок', subKz: 'Балаңызға — тазалау мен танысу сыйлыққа' });
+    endCard2(g, t - 8.6, { code: 'СЕМЬЯ', extra: 'ребёнку чистка 16 000 ₸ — в подарок', extraKz: 'балаға тазалау — сыйлыққа' });
     vignette(g, .3);
   }
 }

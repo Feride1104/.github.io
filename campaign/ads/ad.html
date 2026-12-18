@@ -9,7 +9,7 @@ const q = new URLSearchParams(location.search); const v = q.get('v') || '1';
 const mod = await import(`./v${v}.js`);
 const canvas = document.getElementById('c'); const g = makeCtx(canvas);
 await loadFonts();
-await loadImages({ coat_body: 'sprites/coat_body.webp', coat_front: 'sprites/coat_front.webp', coat_happy: 'sprites/coat_happy.webp', coat_three4: 'sprites/coat_three4.webp', coat_think: 'sprites/coat_think.webp', coat_surprise: 'sprites/coat_surprise.webp', coat_walk: 'sprites/coat_walk.webp', ...(mod.images || {}) });
+await loadImages({ real: 'sprites/real.webp', real_soft: 'sprites/real_soft.webp', coat_body: 'sprites/coat_body.webp', coat_front: 'sprites/coat_front.webp', coat_happy: 'sprites/coat_happy.webp', coat_three4: 'sprites/coat_three4.webp', coat_think: 'sprites/coat_think.webp', coat_surprise: 'sprites/coat_surprise.webp', coat_walk: 'sprites/coat_walk.webp', ...(mod.images || {}) });
 if (mod.init) await mod.init(g);
 window.DUR = mod.dur;
 window.renderAt = (t, q = .9) => { g.save(); mod.draw(g, t); g.restore(); return canvas.toDataURL('image/jpeg', q); };
