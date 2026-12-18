@@ -34,7 +34,7 @@
   gsap.to($$('.w', rv), { opacity: 1, stagger: .1, ease: 'none',
     scrollTrigger: { trigger: '.manifest', start: 'top 70%', end: 'bottom 65%', scrub: true } });
 
-  /* ---------- kitchen: assembled from parts while scrolling ---------- */
+  /* ---------- kitchen: assembled from parts, filmed by a moving camera ---------- */
   const cab = $('#cab');
   const world = document.createElement('div'); world.className = 'box world'; cab.appendChild(world);
   const el = (cls, parent) => { const d = document.createElement('div'); d.className = cls; parent && parent.appendChild(d); return d; };
@@ -50,6 +50,7 @@
     ];
     b.f = {};
     faces.forEach(([n, fw, fh, tr]) => {
+      if (n === 'fk' && !cls.includes('ghost')) return;   // back faces sit against the wall, never seen
       const f = el('f ' + n, b);
       f.style.cssText = `width:${fw}px;height:${fh}px;transform:translate(-50%,-50%) ${tr}`;
       b.f[n] = f;
@@ -62,52 +63,58 @@
     gsap.set(p, { xPercent: -50, yPercent: -50 });
     return p;
   }
-  // units: 1px = 5 mm. Floor y=0, wall z=0, kitchen spans x -360..360
-  const wall = plane('wallp', 2600, 1400); gsap.set(wall, { y: -520, z: -1 });
-  const floor = plane('floorp', 2600, 640); gsap.set(floor, { y: 0, z: 260, rotationX: 90 });
-  const shadow = plane('shadowp', 860, 200); gsap.set(shadow, { y: -1, z: 90, rotationX: 90, opacity: 0 });
-  const glow = plane('glow', 480, 132); gsap.set(glow, { x: 120, y: -234, z: 1, opacity: 0 });
+  // continuous oak grain across all fronts
+  const oak = (b, x, y, w, h) => { b.f.ff.style.backgroundPosition = `0 0, ${-(x - w / 2 + 380)}px ${-(y - h / 2 + 560)}px`; return b; };
 
-  const parts = [];           // {b, at, ex, t}
+  // units: 1px = 5 mm. Floor y=0, wall z=0, kitchen spans x -360..360
+  const floor = plane('floorp', 3000, 700); gsap.set(floor, { y: 0, z: 300, rotationX: 90 });
+  const shadow = plane('shadowp', 880, 220); gsap.set(shadow, { y: -1, z: 90, rotationX: 90, opacity: 0 });
+  const ao = plane('aop', 740, 560); gsap.set(ao, { y: -250, z: 0, opacity: 0 });
+  const glow = plane('glow', 480, 132); gsap.set(glow, { x: 120, y: -234, z: 2.5, opacity: 0 });
+
+  const parts = [];
   const add = (b, at, ex, t) => { parts.push({ b, at, ex, t }); return b; };
   const LX = [-60, 60, 180, 300];
 
   // 02 — carcasses
-  add(box(120, 480, 120, 'mat-white'), { x: -300, y: -240, z: 60 }, { y: -900, rotationZ: -10 }, .05);
-  add(box(120, 480, 120, 'mat-white'), { x: -180, y: -240, z: 60 }, { y: -900, rotationZ: 8 }, .12);
-  LX.forEach((x, i) => add(box(120, 144, 116, 'mat-white'), { x, y: -92, z: 58 }, { y: -700, z: 120, rotationX: 30 }, .2 + i * .07));
-  add(box(480, 20, 100, 'mat-dark'), { x: 120, y: -10, z: 50 }, { z: 500 }, .5);
-  LX.forEach((x, i) => add(box(120, 140, 70, 'mat-white'), { x, y: -370, z: 35 }, { y: -650, rotationX: -25 }, .45 + i * .06));
+  add(box(120, 480, 120, 'mat-white'), { x: -300, y: -240, z: 60 }, { y: -900, rotationZ: -10 }, 1.05);
+  add(box(120, 480, 120, 'mat-white'), { x: -180, y: -240, z: 60 }, { y: -900, rotationZ: 8 }, 1.12);
+  LX.forEach((x, i) => add(box(120, 144, 116, 'mat-white'), { x, y: -92, z: 58 }, { y: -700, z: 120, rotationX: 30 }, 1.2 + i * .07));
+  add(box(480, 20, 100, 'mat-dark'), { x: 120, y: -10, z: 50 }, { z: 500 }, 1.5);
+  LX.forEach((x, i) => add(box(120, 140, 70, 'mat-white'), { x, y: -370, z: 35 }, { y: -650, rotationX: -25 }, 1.45 + i * .06));
 
-  // 03 — countertop, fronts, hob and sink
-  add(box(486, 8, 130, 'mat-stone'), { x: 120, y: -168, z: 65 }, { x: 1300 }, 1.05);
-  add(box(480, 12, 4, 'mat-dark'), { x: 120, y: -158, z: 114 }, { x: 1300 }, 1.08);
-  const F = [];
-  F.push(add(box(116, 474, 6, 'mat-oak'), { x: -300, y: -241, z: 123 }, { z: 600, rotationY: -40 }, 1.15));
-  F.push(add(box(116, 146, 6, 'mat-oak'), { x: -180, y: -405, z: 123 }, { z: 600, rotationY: 30 }, 1.2));
-  F.push(add(box(116, 90, 8, 'mat-glass'), { x: -180, y: -283, z: 123 }, { z: 600 }, 1.24));
-  F.push(add(box(116, 105, 6, 'mat-oak'), { x: -180, y: -183, z: 123 }, { z: 600, rotationY: 20 }, 1.28));
-  F.push(add(box(116, 105, 6, 'mat-oak'), { x: -180, y: -76, z: 123 }, { z: 600, rotationY: -20 }, 1.32));
+  // 03 — countertop, backsplash, fronts, appliances
+  add(box(486, 9, 132, 'mat-stone'), { x: 120, y: -168.5, z: 66 }, { x: 1300 }, 2.05);
+  add(box(480, 128, 3, 'mat-stone'), { x: 120, y: -236, z: 1.5 }, { x: -1300 }, 2.1);
+  add(box(480, 12, 4, 'mat-dark'), { x: 120, y: -158, z: 114 }, { x: 1300 }, 2.08);
+  const front = (w, h, d, x, y, z, ex, t, cls = 'mat-oak') => add(cls === 'mat-oak' ? oak(box(w, h, d, cls), x, y, w, h) : box(w, h, d, cls), { x, y, z }, ex, t);
+  front(117, 474, 6, -300, -241, 123, { z: 600, rotationY: -40 }, 2.15);
+  front(117, 146, 6, -180, -405, 123, { z: 600, rotationY: 30 }, 2.2);
+  const oven = add(box(116, 90, 8, 'mat-glass'), { x: -180, y: -283, z: 124 }, { z: 600 }, 2.24);
+  el('oven-bar', oven.f.ff); el('oven-disp', oven.f.ff);
+  front(117, 105, 6, -180, -183, 123, { z: 600, rotationY: 20 }, 2.28);
+  front(117, 105, 6, -180, -76, 123, { z: 600, rotationY: -20 }, 2.32);
   let drawer;
   LX.forEach((x, i) => {
-    let top;
     if (i === 2) {           // this drawer opens at the end
-      top = el('box', world);
-      const fr = box(116, 46, 6, 'mat-oak', top);
-      const inner = box(104, 36, 100, 'mat-white', top);
+      drawer = el('box', world);
+      oak(box(117, 46, 6, 'mat-oak', drawer), x, -129, 117, 46);
+      const inner = box(104, 36, 100, 'mat-white inner', drawer);
       gsap.set(inner, { y: 2, z: -53 });
-      drawer = top;
-    } else top = box(116, 46, 6, 'mat-oak');
-    F.push(add(top, { x, y: -129, z: 119 }, { z: 600, rotationX: 30 }, 1.36 + i * .05));
-    F.push(add(box(116, 82, 6, 'mat-oak'), { x, y: -63, z: 119 }, { z: 600, rotationX: -25 }, 1.4 + i * .05));
-    F.push(add(box(117, 136, 5, 'mat-front'), { x, y: -370, z: 72.5 }, { z: 500, rotationY: i % 2 ? 25 : -25 }, 1.3 + i * .05));
+      add(drawer, { x, y: -129, z: 119 }, { z: 600, rotationX: 30 }, 2.36 + i * .05);
+    } else front(117, 46, 6, x, -129, 119, { z: 600, rotationX: 30 }, 2.36 + i * .05);
+    front(117, 82, 6, x, -63, 119, { z: 600, rotationX: -25 }, 2.4 + i * .05);
+    front(117, 136, 5, x, -370, 72.5, { z: 500, rotationY: i % 2 ? 25 : -25 }, 2.3 + i * .05, 'mat-front');
   });
-  const hob = add(plane('hob', 100, 64), { x: 240, y: -172.5, z: 66, rotationX: 90 }, { y: -320 }, 1.7);
-  const sink = add(plane('sink', 86, 56), { x: 0, y: -172.5, z: 66, rotationX: 90 }, { y: -320 }, 1.74);
-  add(box(5, 46, 5, 'mat-dark'), { x: 0, y: -195, z: 26 }, { y: -320 }, 1.78);
+  add(plane('hob', 100, 64), { x: 240, y: -173.5, z: 68, rotationX: 90 }, { y: -320 }, 2.7);
+  add(plane('sink', 86, 56), { x: 10, y: -173.5, z: 68, rotationX: 90 }, { y: -320 }, 2.74);
+  const tap = add(el('box', world), { x: 10, y: -173, z: 24 }, { y: -320 }, 2.78);
+  gsap.set(box(5, 50, 5, 'mat-steel', tap), { y: -25 });
+  gsap.set(box(5, 5, 30, 'mat-steel', tap), { y: -48, z: 15 });
 
   // 04 — light
   const led = plane('ledbar', 470, 3); gsap.set(led, { x: 120, y: -298, z: 62, opacity: 0 });
+  const pool = plane('pool', 480, 130); gsap.set(pool, { x: 120, y: -174, z: 66, rotationX: 90, opacity: 0 });
 
   // drawing: outlines + dimensions
   const ghosts = [
@@ -118,69 +125,128 @@
   const dimD = plane('dimline h', 130, 2); dimD.innerHTML = '<span>650 мм</span>'; gsap.set(dimD, { x: 392, y: -1, z: 65, rotationY: 90, rotationX: 90 });
   const dims = [dimH, dimV, dimD];
 
-  // text painted on the wall, inside the scene
-  const wt = el('walltext', world);
-  wt.appendChild($('#wallText').content.cloneNode(true));
-  const steps = $$('.wt', wt);
-  gsap.set(steps, { opacity: 0, y: 30 });
-  gsap.set(wt, { xPercent: -50, yPercent: -50, z: 2 });
+  // step texts painted on the wall, each next to the part being shown
+  const tpl = $('#wallText').content;
+  const texts = $$('.wt', tpl).map((n, i) => {
+    const w = el('walltext', world);
+    if (i === 0) w.appendChild($('.wt-kicker', tpl).cloneNode(true));
+    w.appendChild(n.cloneNode(true));
+    gsap.set(w, { xPercent: -50, yPercent: -50, z: 2, opacity: 0 });
+    return w;
+  });
 
-  // exploded start
   parts.forEach(({ b, at, ex }) => {
     const from = { ...at, opacity: 0 };
     for (const k in ex) from[k] = (at[k] || 0) + ex[k];
     gsap.set(b, from);
   });
 
-  let layout = '';
-  function fitCab() {
-    const m = mob();
-    if (m) {
-      gsap.set(wt, { x: 0, y: -810 });
-      gsap.set(world, { x: 0, y: 420, z: -60 });
-      gsap.set(cab, { scale: Math.min(innerWidth * .78 / 800, innerHeight * .8 / 1080) });
-    } else {
-      gsap.set(wt, { x: -680, y: -300 });
-      gsap.set(world, { x: 220, y: 230, z: -60 });
-      gsap.set(cab, { scale: Math.min(innerWidth * .92 / 1350, innerHeight * .82 / 640, 1.15) });
+  /* camera: focus point (fx,fy,fz), dolly d (towards viewer), tilt rx, orbit ry */
+  const cam = { fx: 0, fy: -260, fz: 60, d: 0, rx: -8, ry: -14 };
+  let S = 1;
+  const setW = { x: gsap.quickSetter(world, 'x', 'px'), y: gsap.quickSetter(world, 'y', 'px'), z: gsap.quickSetter(world, 'z', 'px') };
+  const applyCam = () => {
+    setW.x(-cam.fx); setW.y(-cam.fy); setW.z(-cam.fz);
+    gsap.set(cab, { z: cam.d, rotationX: cam.rx, rotationY: cam.ry, scale: S });
+  };
+  // keyframes [time, fx, fy, fz, d, rx, ry]; rests at 1,2,3,4 = steps 01..04
+  const KD = [
+    [0,   -60, -280, 60, -520, -2, -36],
+    [1,  -220, -250, 60,    0, -8, -14],
+    [1.15,-200,-250, 60,   30, -8, -11],
+    [1.5,   40, -190, 80,  560,  3, -40],
+    [1.85, 300, -270, 40,   20, -7,  13],
+    [2.15, 290, -270, 40,   40, -7,  16],
+    [2.5,  -40, -175,100,  640,-26,  30],
+    [2.85,-230, -250, 60,    0, -8, -19],
+    [3.15,-210, -250, 60,   30, -8, -15],
+    [3.45, 170, -235, 90,  720,-10, -32],
+    [3.75, 180, -140,140,  640,-22,  12],
+    [4.1,  300, -270, 40,    0, -7,  17],
+    [4.3,  300, -270, 40,  -40, -7,  19],
+  ];
+  const KM = [
+    [0,     0, -400, 60, -500, -2, -30],
+    [1,     0, -430, 60,    0, -7, -12],
+    [1.15,  0, -430, 60,   30, -7, -10],
+    [1.5,  60, -180, 80,  700,  2, -38],
+    [1.85,  0, -430, 60,   10, -7,  12],
+    [2.15,  0, -430, 60,   40, -7,  14],
+    [2.5,  40, -160,100,  780,-26,  32],
+    [2.85,  0, -430, 60,    0, -7, -14],
+    [3.15,  0, -430, 60,   30, -7, -12],
+    [3.45, 180, -235, 90,  900,-12, -30],
+    [3.75, 180, -140,140,  820,-22,  12],
+    [4.1,   0, -430, 60,    0, -7,  14],
+    [4.3,   0, -430, 60,  -40, -7,  16],
+  ];
+  const TPD = [[-680, -300], [720, -300], [-680, -300], [720, -300]];
+
+  gsap.matchMedia().add({ m: '(max-width:820px)', d: '(min-width:821px)' }, ctx => {
+    const m = ctx.conditions.m;
+    const K = m ? KM : KD;
+    const fit = () => { S = m ? Math.min(innerWidth * .78 / 800, innerHeight * .8 / 1080) : Math.min(innerWidth * .92 / 1350, innerHeight * .82 / 640, 1.15); applyCam(); };
+    texts.forEach((t, i) => gsap.set(t, m ? { x: 0, y: -810 } : { x: TPD[i][0], y: TPD[i][1] }));
+    const [, fx, fy, fz, d, rx, ry] = K[0]; Object.assign(cam, { fx, fy, fz, d, rx, ry });
+    fit();
+
+    const tl = gsap.timeline({ defaults: { ease: 'power2.out' },
+      scrollTrigger: { trigger: '.build', start: 'top bottom', end: 'bottom bottom', scrub: .5, onRefresh: fit,
+        onUpdate: st => { const t = st.progress * 4.3; $('#bnum').textContent = '0' + Math.max(1, Math.min(4, Math.round(t))); } } });
+    for (let i = 1; i < K.length; i++) {
+      const [t, fx, fy, fz, d, rx, ry] = K[i];
+      tl.to(cam, { fx, fy, fz, d, rx, ry, duration: t - K[i - 1][0], ease: 'sine.inOut', onUpdate: applyCam }, K[i - 1][0]);
     }
-    layout = m ? 'm' : 'd';
-  }
-  fitCab();
-  gsap.set(cab, { rotationX: -8, rotationY: -16 });
-
-  // 01 — the drawing appears as the section arrives
-  gsap.timeline({ scrollTrigger: { trigger: '.build', start: 'top 70%', end: 'top top', scrub: .4 } })
-    .from($('.wt-kicker', wt), { opacity: 0, y: 30, duration: .4 }, 0)
-    .to(steps[0], { opacity: 1, y: 0, duration: .4 }, .1)
-    .to(ghosts, { opacity: 1, stagger: .1, duration: .4 }, .2)
-    .to(dims, { opacity: 1, stagger: .12, duration: .35 }, .4);
-
-  // 02–04 — scrubbed with the scroll
-  const tl = gsap.timeline({ defaults: { ease: 'power2.out' },
-    scrollTrigger: { trigger: '.build', start: 'top top', end: 'bottom bottom', scrub: .4,
-      onUpdate: st => { $('#bnum').textContent = '0' + Math.min(4, Math.round(st.progress * 3) + 1); } } });
-  tl.to(cab, { rotationY: 14, ease: 'none', duration: 3 }, 0);
-  parts.forEach(({ b, at, t }) => tl.to(b, { x: 0, y: 0, z: 0, rotationX: 0, rotationY: 0, rotationZ: 0, ...at, opacity: 1, duration: .42 }, t));
-  tl.to(shadow, { opacity: 1, duration: .5 }, .3)
-    .to(ghosts, { opacity: 0, duration: .3 }, .62)
-    .to(dims, { opacity: 0, duration: .25 }, .7);
-  [1, 2, 3].forEach(i => {
-    tl.to(steps[i - 1], { opacity: 0, y: -30, duration: .18, ease: 'power1.in' }, i - .55)
-      .to(steps[i], { opacity: 1, y: 0, duration: .2 }, i - .35);
+    tl.to(texts[0], { opacity: 1, duration: .3 }, .45)
+      .to(ghosts, { opacity: 1, stagger: .08, duration: .3 }, .5)
+      .to(dims, { opacity: 1, stagger: .1, duration: .25 }, .65);
+    parts.forEach(({ b, at, t }) => tl.to(b, { x: 0, y: 0, z: 0, rotationX: 0, rotationY: 0, rotationZ: 0, ...at, opacity: 1, duration: .42 }, t));
+    tl.to([shadow, ao], { opacity: 1, duration: .5 }, 1.3)
+      .to(ghosts, { opacity: 0, duration: .3 }, 1.62)
+      .to(dims, { opacity: 0, duration: .25 }, 1.6);
+    [1, 2, 3].forEach(k => {
+      tl.to(texts[k - 1], { opacity: 0, duration: .15, ease: 'power1.in' }, k + .22)
+        .to(texts[k], { opacity: 1, duration: .2 }, k + .72);
+    });
+    tl.to([led, glow, pool], { opacity: 1, duration: .3 }, 3.2)
+      .to(drawer, { z: 119 + 85, duration: .4, ease: 'power2.inOut' }, 3.5)
+      .set({}, {}, 4.3);
+    return () => {};
   });
-  tl.to([led, glow], { opacity: 1, duration: .3 }, 2.15)
-    .to(drawer, { z: 119 + 80, duration: .45, ease: 'power2.inOut' }, 2.35)
-    .set({}, {}, 3);
 
-  /* ---------- works: rows moving opposite ---------- */
-  const r1 = $('.r1'), r2 = $('.r2');
-  const span = r => Math.max(0, r.scrollWidth - innerWidth);
-  const wST = { trigger: '.works', start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true };
-  gsap.fromTo(r1, { x: () => innerWidth * .04 }, { x: () => -span(r1) - innerWidth * .04, ease: 'none', scrollTrigger: wST });
-  gsap.fromTo(r2, { x: () => -span(r2) - innerWidth * .04 }, { x: () => innerWidth * .04, ease: 'none', scrollTrigger: { ...wST } });
+  /* ---------- works: rows drift with the page, and can be swiped/dragged left & right ---------- */
+  const rails = $$('.rail');
+  const wST = { trigger: '.works', start: 'top bottom', end: 'bottom top', scrub: true };
+  gsap.fromTo('.r1', { x: () => innerWidth * .06 }, { x: () => -innerWidth * .06, ease: 'none', scrollTrigger: wST });
+  gsap.fromTo('.r2', { x: () => -innerWidth * .06 }, { x: () => innerWidth * .06, ease: 'none', scrollTrigger: { ...wST } });
   $$('.row img').forEach(img => gsap.fromTo(img, { scale: 1.18 }, { scale: 1, ease: 'none',
     scrollTrigger: { trigger: img.parentNode, start: 'top bottom', end: 'bottom top', scrub: true } }));
+  const midR2 = () => { const r = rails[1]; r.scrollLeft = (r.scrollWidth - r.clientWidth) / 2; };
+  midR2(); addEventListener('load', midR2);
+  rails.forEach(r => {
+    let sx = 0, sl = 0, moved = 0, down = false, vx = 0, lx = 0, lt = 0;
+    r.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse') return;
+      down = true; moved = 0; sx = lx = e.clientX; sl = r.scrollLeft; lt = performance.now(); vx = 0;
+      r.classList.add('drag'); r.setPointerCapture(e.pointerId);
+    });
+    r.addEventListener('pointermove', e => {
+      if (!down) return;
+      const dx = e.clientX - sx; moved = Math.max(moved, Math.abs(dx));
+      r.scrollLeft = sl - dx;
+      const now = performance.now(); vx = (e.clientX - lx) / Math.max(1, now - lt); lx = e.clientX; lt = now;
+    });
+    const up = () => {
+      if (!down) return; down = false; r.classList.remove('drag');
+      if (Math.abs(vx) > .2) gsap.to(r, { scrollLeft: r.scrollLeft - vx * 380, duration: .9, ease: 'power3.out' });
+    };
+    r.addEventListener('pointerup', up); r.addEventListener('pointercancel', up);
+    r.addEventListener('click', e => { if (moved > 6) { e.preventDefault(); e.stopPropagation(); } }, true);
+  });
+  $$('.arr').forEach(b => b.addEventListener('click', () => {
+    const dir = +b.dataset.dir;
+    rails.forEach((r, i) => gsap.to(r, { scrollLeft: r.scrollLeft + dir * r.clientWidth * .6, duration: .8, ease: 'power3.inOut' }));
+  }));
 
   /* ---------- motion: cards slide & grow ---------- */
   $$('.vcard').forEach(c => {
@@ -226,7 +292,7 @@
   let lw = innerWidth;
   addEventListener('resize', () => {
     if (innerWidth === lw) return; // ignore mobile URL-bar height changes
-    lw = innerWidth; fitCab(); ScrollTrigger.refresh();
+    lw = innerWidth; ScrollTrigger.refresh();
   });
   addEventListener('load', () => ScrollTrigger.refresh());
 })();
