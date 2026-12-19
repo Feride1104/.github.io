@@ -84,12 +84,44 @@
     scrollTrigger: { trigger: '#craftMedia', start: 'top 90%', end: 'center 45%', scrub: true } });
   gsap.from('.craft-text > *', { y: 60, opacity: 0, stagger: .1, ease: 'none',
     scrollTrigger: { trigger: '.craft-text', start: 'top 90%', end: 'top 45%', scrub: true } });
-  const cnt = $('.count');
-  const o = { v: 1990 };
-  gsap.to(o, { v: 2008, duration: 1.6, ease: 'power2.out', onUpdate: () => cnt.textContent = Math.round(o.v),
-    scrollTrigger: { trigger: '.facts', start: 'top 85%', once: true } });
-  gsap.from('.facts > div', { y: 50, opacity: 0, stagger: .12, ease: 'none',
-    scrollTrigger: { trigger: '.facts', start: 'top 95%', end: 'top 60%', scrub: true } });
+
+  /* ---------- numbers: odometer rolls in from the depth, then flies at the viewer ---------- */
+  const nums = [...document.querySelectorAll('.num')];
+  const numData = nums.map(el => {
+    const digits = el.dataset.n.split('').map(Number), odo = el.querySelector('.odo');
+    const strips = digits.map((d, i) => {
+      const col = document.createElement('span'); col.className = 'col';
+      const st = document.createElement('span'); st.className = 'strip';
+      const loops = 2 + digits.length - i;                  // left digits settle first
+      for (let k = 0; k <= loops * 10 + d; k++) { const n = document.createElement('i'); n.textContent = k % 10; st.appendChild(n); }
+      col.appendChild(st); odo.appendChild(col);
+      return { st, steps: loops * 10 + d, delay: i * .08 };
+    });
+    return { el, p: el.querySelector('p'), strips };
+  });
+  const cl = v => v < 0 ? 0 : v > 1 ? 1 : v, eo = v => 1 - Math.pow(1 - v, 3), ei = v => v * v * v;
+  const barI = document.querySelector('.nums-bar i');
+  function nRender(pr) {
+    const P = pr * nums.length;
+    numData.forEach((n, i) => {
+      const l = P - i, last = i === nums.length - 1;
+      const kin = eo(cl(l / .38)), kout = last ? 0 : ei(cl((l - .72) / .28));
+      const sc = (.28 + .72 * kin) * (1 + 3.2 * kout);
+      n.el.style.opacity = l < 0 ? 0 : Math.min(kin * 1.4, 1) * (1 - kout);
+      n.el.style.transform = `scale(${sc})`;
+      n.el.style.filter = kin < 1 || kout > 0 ? `blur(${(1 - kin) * 14 + kout * 18}px)` : 'none';
+      n.strips.forEach(s => { const k = eo(cl((l - s.delay) / .5)); s.st.style.transform = `translateY(${-k * s.steps}em)`; });
+      const pk = cl((l - .3) / .2);
+      n.p.style.opacity = pk * (1 - kout * 3);
+      n.p.style.transform = `translateY(${(1 - eo(pk)) * 40}px)`;
+    });
+    barI.style.transform = `scaleX(${pr})`;
+  }
+  nRender(0);
+  ScrollTrigger.create({ trigger: '.nums', start: 'top top', end: 'bottom bottom', scrub: .5,
+    onUpdate: st => nRender(st.progress) });
+  gsap.from('.nums-stage', { scale: .92, borderRadius: 48, ease: 'none',
+    scrollTrigger: { trigger: '.nums', start: 'top bottom', end: 'top top', scrub: true } });
 
   /* ---------- contact: letters rise ---------- */
   const wm = $('#wordmark');
