@@ -55,6 +55,10 @@ STY = {
  'soft':  dict(bpm=84, key=64, prog=[[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]]),
  'lux':   dict(bpm=70, key=62, prog=[[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]]),
  'lux2':  dict(bpm=78, key=57, prog=[[0, 3, 7, 10], [8, 12, 15, 19], [5, 8, 12, 15], [7, 10, 14, 17]]),
+ 'lux3':  dict(bpm=66, key=65, prog=[[0, 4, 7, 11], [5, 9, 12, 16], [2, 5, 9, 12], [7, 11, 14, 17]]),
+ 'lux4':  dict(bpm=74, key=60, prog=[[9, 12, 16, 19], [5, 9, 12, 16], [0, 4, 7, 11], [7, 11, 14, 17]]),
+ 'kids5': dict(bpm=100, key=64, prog=[[0, 4, 7], [5, 9, 12], [7, 11, 14], [5, 9, 12]]),
+ 'kids6': dict(bpm=112, key=69, prog=[[0, 4, 7], [9, 12, 16], [2, 5, 9], [7, 11, 14]]),
  'kids1': dict(bpm=118, key=65, prog=[[0, 4, 7], [5, 9, 12], [9, 12, 16], [7, 11, 14]]),
  'kids2': dict(bpm=104, key=62, prog=[[0, 4, 7], [7, 11, 14], [5, 9, 12], [7, 11, 14]]),
  'kids3': dict(bpm=96, key=67, prog=[[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]]),
@@ -121,7 +125,7 @@ while t0 < end:
             if s in (0, 4): add(kick() * .7, ts, 0, .4)
         mel = [12, 14, 16, 12, 19, 16, 14, 12]
         if b % 2 == 1: [add(marimba(NOTE(K + 12 + m), .3), t0 + i * beat / 2, .2, .12) for i, m in enumerate(mel)]
-    elif style == 'lux':
+    elif style in ('lux', 'lux3', 'lux4'):
         add(strings([NOTE(m - 12) for m in ch], bar + .6) * .8, t0, 0, .14)
         arp = [0, 2, 1, 3, 2, 1, 3, 2]
         for s_i in range(8):
@@ -140,7 +144,7 @@ while t0 < end:
             if s_i in (8,): add(snare() * .4, ts, 0, .2)
         add(piano(NOTE(ch[1] + 12), 2.4), t0, -.2, .18); add(bassn(NOTE(root - 24), bar * .95), t0, 0, .32)
     elif style.startswith('kids'):
-        v = int(style[-1])
+        v = (int(style[-1]) - 1) % 4 + 1
         add(pad([NOTE(m - 12) for m in ch], bar + .3, 16), t0, 0, .08)
         for s_i in range(8):
             ts = t0 + s_i * beat / 2
