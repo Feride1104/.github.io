@@ -53,7 +53,18 @@ STY = {
  'tech':  dict(bpm=124, key=57, prog=[[0, 3, 7], [8, 12, 15], [3, 7, 10], [10, 14, 17]]),
  'quirky':dict(bpm=132, key=60, prog=[[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]]),
  'soft':  dict(bpm=84, key=64, prog=[[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]]),
+ 'lux':   dict(bpm=70, key=62, prog=[[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]]),
+ 'lux2':  dict(bpm=78, key=57, prog=[[0, 3, 7, 10], [8, 12, 15, 19], [5, 8, 12, 15], [7, 10, 14, 17]]),
+ 'kids1': dict(bpm=118, key=65, prog=[[0, 4, 7], [5, 9, 12], [9, 12, 16], [7, 11, 14]]),
+ 'kids2': dict(bpm=104, key=62, prog=[[0, 4, 7], [7, 11, 14], [5, 9, 12], [7, 11, 14]]),
+ 'kids3': dict(bpm=96, key=67, prog=[[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]]),
+ 'kids4': dict(bpm=126, key=60, prog=[[0, 4, 7], [0, 5, 9], [2, 7, 11], [0, 4, 7]]),
 }[style]
+def piano(f, d=1.6):
+    n = int(SR * d); t = tt(n); s_ = sum(a * np.sin(2 * np.pi * f * k * t * (1 + .0004 * k * k)) * np.exp(-t * (1.2 + k * .9)) for k, a in [(1, 1), (2, .45), (3, .22), (4, .12), (5, .06)])
+    return s_ * env(n, .003, d * .6) * .8
+def glock(f, d=.6): n = int(SR * d); t = tt(n); return (np.sin(2 * np.pi * f * t) + .3 * np.sin(2 * np.pi * f * 3.9 * t) * np.exp(-t * 18)) * env(n, .001, d * .35)
+def whistle(f, d): n = int(SR * d); t = tt(n); return np.sin(2 * np.pi * f * t + .4 * np.sin(2 * np.pi * 5.5 * t) * np.minimum(1, t / .2)) * adsr(n, .04, .08) * .6
 beat = 60 / STY['bpm']; bar = beat * 4; K = STY['key']; end = dur - 1.6
 b = 0; t0 = 0
 while t0 < end:
@@ -110,6 +121,41 @@ while t0 < end:
             if s in (0, 4): add(kick() * .7, ts, 0, .4)
         mel = [12, 14, 16, 12, 19, 16, 14, 12]
         if b % 2 == 1: [add(marimba(NOTE(K + 12 + m), .3), t0 + i * beat / 2, .2, .12) for i, m in enumerate(mel)]
+    elif style == 'lux':
+        add(strings([NOTE(m - 12) for m in ch], bar + .6) * .8, t0, 0, .14)
+        arp = [0, 2, 1, 3, 2, 1, 3, 2]
+        for s_i in range(8):
+            ts = t0 + s_i * beat / 2
+            if ts >= end: break
+            add(piano(NOTE(ch[arp[s_i]] + 12), 1.8), ts, (s_i / 7 - .5) * .6, .2)
+        add(piano(NOTE(root - 12), 3.0), t0, 0, .25); add(bassn(NOTE(root - 24), bar * .95), t0, 0, .3)
+        if b % 2: add(bell(NOTE(ch[3] + 24), 1.6), t0 + beat * 2.5, .3, .05)
+    elif style == 'lux2':
+        add(strings([NOTE(m - 12) for m in ch], bar + .6) * .9, t0, 0, .16)
+        for s_i in range(16):
+            ts = t0 + s_i * beat / 4
+            if ts >= end: break
+            add(pluck(NOTE(ch[[0, 2, 1, 2][s_i % 4]]), .16, 5), ts, (s_i % 2 - .5) * .5, .09)
+            if s_i in (0, 10): add(kick() * .8, ts, 0, .5)
+            if s_i in (8,): add(snare() * .4, ts, 0, .2)
+        add(piano(NOTE(ch[1] + 12), 2.4), t0, -.2, .18); add(bassn(NOTE(root - 24), bar * .95), t0, 0, .32)
+    elif style.startswith('kids'):
+        v = int(style[-1])
+        add(pad([NOTE(m - 12) for m in ch], bar + .3, 16), t0, 0, .08)
+        for s_i in range(8):
+            ts = t0 + s_i * beat / 2
+            if ts >= end: break
+            pat = [[0, 2, 1, 2, 0, 2, 1, 2], [0, 1, 2, 1, 0, 1, 2, 1], [2, 1, 0, 1, 2, 1, 0, 1], [0, 0, 2, 0, 1, 0, 2, 1]][v - 1]
+            inst = [pizz, lambda f: pluck(f, .25, 4), lambda f: marimba(f, .4), lambda f: glock(f, .35)][v - 1]
+            add(inst(NOTE(ch[pat[s_i]] + 12)), ts, (s_i % 2 - .5) * .5, .2)
+            if s_i in (0, 4) or (v == 4 and s_i in (3, 7)): add(kick() * .7, ts, 0, .4)
+            if s_i in (2, 6): add((clap() if v % 2 else snare()) * .5, ts, 0, .28)
+            add(shaker(), ts + beat / 4, .3, .7)
+            if s_i % 2 == 0: add(bassn(NOTE(root - 24 + (7 if s_i == 4 else 0)), beat * .5), ts, 0, .32)
+        mels = [[12, 16, 19, 16, 14, 12, 7, 12], [7, 9, 12, 14, 12, 9, 7, 4], [16, 14, 12, 14, 16, 19, 16, 12], [12, 12, 14, 16, 19, 16, 14, 12]]
+        if b % 2 == 1:
+            for i_, m_ in enumerate(mels[v - 1]):
+                if t0 + i_ * beat / 2 < end: add((whistle(NOTE(K + 12 + m_), beat * .45) if v in (1, 3) else glock(NOTE(K + 24 + m_), .5)), t0 + i_ * beat / 2, .15, .11)
     else:  # soft
         add(pad([NOTE(m - 12) for m in ch], bar + .3, 20), t0, 0, .12)
         for s in range(4): add(marimba(NOTE(ch[s % 3] + 12), .7), t0 + s * beat, (s % 2 - .5) * .4, .12)
@@ -137,6 +183,11 @@ def chime():
 FX = {'whoosh': (whoosh, .35), 'pop': (pop, .5), 'cash': (cash, .55), 'riser': (riser, .3), 'impact': (impact, .7), 'crunch': (crunch, .8), 'flip': (flip, .45), 'strike': (strike, .4), 'chime': (chime, .3)}
 for typ, t_ in cues:
     f, gn = FX[typ]; sig = f(); start = float(t_) - (len(sig) / SR if typ == 'riser' else 0); add(sig, start, (rng.random() - .5) * .3, gn)
+if style.startswith('lux'):  # реверб: свёртка с затухающим шумом
+    nir = int(SR * 2.2); ir = rng.standard_normal(nir) * np.exp(-tt(nir) / .55); ir[0] = 0
+    for arr in (L, R):
+        nn = len(arr) + nir; F = np.fft.rfft(arr, nn) * np.fft.rfft(lp(ir, 3), nn); wet = np.fft.irfft(F, nn)[:len(arr)]
+        arr += wet / np.abs(wet).max() * np.abs(arr).max() * .35
 mix = np.stack([L, R], 1)[:int(SR * dur)]
 fade = int(SR * .35); mix[-fade:] *= np.linspace(1, 0, fade)[:, None]
 mix = np.tanh(mix * 1.4); mix /= np.abs(mix).max() / .89
