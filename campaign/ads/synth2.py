@@ -59,6 +59,11 @@ STY = {
  'lux4':  dict(bpm=74, key=60, prog=[[9, 12, 16, 19], [5, 9, 12, 16], [0, 4, 7, 11], [7, 11, 14, 17]]),
  'kids5': dict(bpm=100, key=64, prog=[[0, 4, 7], [5, 9, 12], [7, 11, 14], [5, 9, 12]]),
  'kids6': dict(bpm=112, key=69, prog=[[0, 4, 7], [9, 12, 16], [2, 5, 9], [7, 11, 14]]),
+ 'kids7': dict(bpm=122, key=62, prog=[[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]]),
+ 'kids8': dict(bpm=108, key=67, prog=[[0, 4, 7], [5, 9, 12], [0, 4, 7], [7, 11, 14]]),
+ 'kids9': dict(bpm=92, key=60, prog=[[0, 4, 7], [9, 12, 16], [2, 5, 9], [7, 11, 14]]),
+ 'lux5':  dict(bpm=72, key=52, prog=[[0, 3, 7, 10], [5, 8, 12, 15], [8, 12, 15, 19], [7, 10, 14, 17]]),
+ 'soft2': dict(bpm=88, key=66, prog=[[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]]),
  'kids1': dict(bpm=118, key=65, prog=[[0, 4, 7], [5, 9, 12], [9, 12, 16], [7, 11, 14]]),
  'kids2': dict(bpm=104, key=62, prog=[[0, 4, 7], [7, 11, 14], [5, 9, 12], [7, 11, 14]]),
  'kids3': dict(bpm=96, key=67, prog=[[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]]),
@@ -134,7 +139,7 @@ while t0 < end:
             add(piano(NOTE(ch[arp[s_i]] + 12), 1.8), ts, (s_i / 7 - .5) * .6, .2)
         add(piano(NOTE(root - 12), 3.0), t0, 0, .25); add(bassn(NOTE(root - 24), bar * .95), t0, 0, .3)
         if b % 2: add(bell(NOTE(ch[3] + 24), 1.6), t0 + beat * 2.5, .3, .05)
-    elif style == 'lux2':
+    elif style in ('lux2', 'lux5'):
         add(strings([NOTE(m - 12) for m in ch], bar + .6) * .9, t0, 0, .16)
         for s_i in range(16):
             ts = t0 + s_i * beat / 4
@@ -160,7 +165,7 @@ while t0 < end:
         if b % 2 == 1:
             for i_, m_ in enumerate(mels[v - 1]):
                 if t0 + i_ * beat / 2 < end: add((whistle(NOTE(K + 12 + m_), beat * .45) if v in (1, 3) else glock(NOTE(K + 24 + m_), .5)), t0 + i_ * beat / 2, .15, .11)
-    else:  # soft
+    else:  # soft / soft2
         add(pad([NOTE(m - 12) for m in ch], bar + .3, 20), t0, 0, .12)
         for s in range(4): add(marimba(NOTE(ch[s % 3] + 12), .7), t0 + s * beat, (s % 2 - .5) * .4, .12)
         add(bassn(NOTE(root - 24), bar * .8), t0, 0, .25)
