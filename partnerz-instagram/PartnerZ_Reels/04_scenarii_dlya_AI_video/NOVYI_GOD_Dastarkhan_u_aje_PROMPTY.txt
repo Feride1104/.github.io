@@ -1,0 +1,173 @@
+PartnerZ — НОВОГОДНИЙ МУЛЬТИК «ДАСТАРХАН У ӘЖЕ»
+3D-мультик в стиле семейного анимационного кино, казахская семья.
+6 сцен по 8–10 секунд ≈ 50 секунд. Формат 9:16.
+
+═══════════════════════════════════════════════════════════
+ШАГ 1. СНАЧАЛА ГЕРОИ (чтобы они были одинаковыми во всех сценах)
+═══════════════════════════════════════════════════════════
+Сгенерируйте 2 картинки-«карточки героев». Потом загружайте их как
+референс в каждую сцену:
+• Kling — «Elements» / «Reference image»;
+• Midjourney — --cref [ссылка на карточку];
+• Runway / Hailuo / Veo — «Image to Video» из первого кадра сцены,
+  сгенерированного с этой карточкой.
+
+КАРТОЧКА 1 — СЕМЬЯ:
+3D animated movie character sheet, full body, front view, a warm Kazakh
+family standing side by side on a plain light background: a kind Kazakh
+grandmother (әже) about 70 years old with a round smiling face, rosy cheeks,
+small kind eyes, wearing a burgundy velvet sleeveless camisole with golden
+Kazakh ornament over a white blouse and a white headscarf; a Kazakh
+grandfather (ата) about 72 with a grey moustache and short grey beard,
+wearing a dark green embroidered skullcap and a dark vest; a father about 38
+with short black hair and a light stubble in a beige knit sweater; a mother
+about 35 with long black hair in a soft bun in a cream knit dress; a
+9-year-old boy with short black hair in a dark green sweater; a 6-year-old
+girl with two black braids in a red dress with a small white collar.
+All have friendly Central Asian facial features, expressive big eyes,
+soft rounded shapes, high-quality family animation style, soft studio
+lighting, consistent proportions --ar 16:9
+
+КАРТОЧКА 2 — КУХНЯ PartnerZ (та же, что в прошлых роликах):
+3D animated movie style interior, a bright modern Kazakh apartment kitchen at
+evening: warm greige matte handleless cabinets with thin brass edge profiles,
+white Calacatta marble countertop and backsplash, brushed brass faucet, warm
+LED strips under the upper cabinets, dark oak herringbone floor, a large
+window with falling snow and the night lights of Astana city with the
+Baiterek tower in the distance, a small decorated New Year tree in the corner
+with warm lights, a table runner with a red and gold Kazakh ornament,
+cozy warm atmosphere, high-quality family animation style --ar 9:16
+
+ОБЩИЙ NEGATIVE PROMPT (для всех сцен):
+realistic photo, live action, creepy faces, uncanny, distorted faces,
+deformed hands, extra fingers, extra limbs, text, letters, logo, watermark,
+stereotypical caricature, dark gloomy lighting, low quality, flickering
+
+
+═══════════════════════════════════════════════════════════
+СЦЕНА 1 · 0–8 с · ӘЖЕ В СТАРОЙ ТЕСНОЙ КУХНЕ
+═══════════════════════════════════════════════════════════
+Текст на экране: «31 декабря. Әже готовит праздник…»
+
+VIDEO PROMPT:
+3D animated family movie scene, vertical 9:16. A small old cramped kitchen
+with worn brown cabinets and a tiny cluttered countertop, flour everywhere.
+A kind Kazakh grandmother with a round smiling face, rosy cheeks, a burgundy
+velvet camisole with golden Kazakh ornament and a white headscarf kneads dough
+for baursaks. She opens an overfilled upper cabinet and a funny avalanche of
+pots, a big kazan lid and bowls tumbles out; she catches a bowl and puffs
+flour off her nose with a comic surprised expression. Snow falls outside the
+small window. Warm evening light, expressive cartoon animation, gentle humor,
+slow camera push-in, 8 seconds.
+
+
+═══════════════════════════════════════════════════════════
+СЦЕНА 2 · 8–16 с · ВНУКИ ВЕДУТ ӘЖЕ В НОВУЮ КУХНЮ
+═══════════════════════════════════════════════════════════
+Текст: «Әже, пойдём! У нас сюрприз!»
+
+VIDEO PROMPT:
+3D animated family movie scene, vertical 9:16. A 9-year-old Kazakh boy in a
+dark green sweater and a 6-year-old girl with two black braids in a red dress
+excitedly pull their grandmother by the hands. The grandmother in a burgundy
+velvet camisole and white headscarf steps through a doorway into a bright
+modern kitchen with warm greige matte handleless cabinets, thin brass edge
+profiles, white marble countertop and backsplash, brass faucet and glowing
+warm LED strips. She stops, clasps her hands to her cheeks in happy amazement,
+her eyes sparkle. Behind the large window snow falls over the night lights of
+Astana. Camera slowly moves behind them into the kitchen, warm cozy light,
+heartwarming, 8 seconds.
+
+
+═══════════════════════════════════════════════════════════
+СЦЕНА 3 · 16–24 с · КАЗАН ИЗ ШИРОКОГО ЯЩИКА (главный кадр мебели)
+═══════════════════════════════════════════════════════════
+Текст: «Всё под рукой — даже большой казан»
+
+VIDEO PROMPT:
+3D animated family movie scene, vertical 9:16, close-up. In a bright modern
+kitchen with warm greige matte handleless cabinets and a white marble
+countertop, a Kazakh father with short black hair and light stubble in a beige
+knit sweater pulls open a wide deep drawer; it glides out smoothly and softly
+on hidden runners, revealing neatly organized pots and a big shiny black
+kazan. He lifts the kazan with a proud smile and winks. The grandmother in a
+burgundy camisole and white headscarf nods approvingly next to him. Warm LED
+light, satisfying smooth motion, gentle comedy, slow push-in, 8 seconds.
+
+
+═══════════════════════════════════════════════════════════
+СЦЕНА 4 · 24–33 с · ГОТОВЯТ ВСЕЙ СЕМЬЁЙ
+═══════════════════════════════════════════════════════════
+Текст: «Когда на кухне хватает места — готовить хочется вместе»
+
+VIDEO PROMPT:
+3D animated family movie scene, vertical 9:16. A Kazakh family cooks together
+at a long white marble countertop in a bright modern kitchen with warm greige
+handleless cabinets and brass details: the mother with a soft black bun in a
+cream knit dress slices vegetables, the boy and the girl shape small dough
+pieces, the grandmother drops baursaks into the kazan where they puff up
+golden and crispy, the girl gets flour on her nose and everyone laughs. Snow
+falls outside the large window, a small New Year tree glows in the corner.
+Warm cozy light, lively joyful animation, smooth camera glide along the
+countertop, 9 seconds.
+
+
+═══════════════════════════════════════════════════════════
+СЦЕНА 5 · 33–42 с · ДАСТАРХАН И ТОСТ АТА
+═══════════════════════════════════════════════════════════
+Текст: «Пусть новый год соберёт всю семью за одним столом»
+
+VIDEO PROMPT:
+3D animated family movie scene, vertical 9:16. A festive Kazakh dastarkhan
+table in a cozy modern apartment: a red and gold Kazakh ornament table
+runner, a big plate of beshbarmak, a mountain of golden baursaks, sliced kazy,
+bowls of tangerines, sweets and tea in white piala cups with a blue pattern.
+The whole family sits around the table: the grandfather with a grey moustache
+in a green embroidered skullcap raises his piala with a warm speech, the
+grandmother smiles with tears of joy, the parents hug, the kids giggle.
+Warm golden light, a decorated New Year tree glows behind them, snow falls
+outside the window. Slow camera arc around the table, heartwarming, 9 seconds.
+
+
+═══════════════════════════════════════════════════════════
+СЦЕНА 6 · 42–52 с · ФИНАЛ: САЛЮТ НАД БАЙТЕРЕКОМ
+═══════════════════════════════════════════════════════════
+Текст: «Жаңа жылыңызбен! С Новым годом!»
+Последние 3 секунды: логотип PartnerZ + «Мебель на заказ · Астана · Алматы»
+
+VIDEO PROMPT:
+3D animated family movie scene, vertical 9:16. The Kazakh family stands
+hugging by a large window of a cozy modern apartment, seen from behind:
+grandparents in the middle, parents on the sides, the little girl on the
+father's shoulders. Outside, colorful fireworks burst over the snowy night
+city of Astana and the glowing Baiterek tower. The little girl hangs a glowing
+emerald-green glass ball ornament on the small New Year tree by the window, it
+softly sparkles. Slow camera pull-back into the warm kitchen, magical festive
+atmosphere, 10 seconds.
+
+
+═══════════════════════════════════════════════════════════
+ОЗВУЧКА (по желанию, голос тёплый, женский или мужской)
+═══════════════════════════════════════════════════════════
+1: «Тридцать первое декабря. Әже, как всегда, готовит праздник…»
+2: (дети) «Әже, пойдём! У нас сюрприз!»
+3: «Теперь всё под рукой — даже самый большой казан».
+4: «Когда на кухне хватает места, готовить хочется вместе».
+5: «Пусть новый год соберёт всю семью за одним столом».
+6: «Жаңа жылыңызбен! PartnerZ — мебель, в которой живут традиции».
+
+МУЗЫКА: тёплая новогодняя мелодия с домброй и колокольчиками
+(в библиотеке Instagram ищите «Kazakh New Year», «dombra», «christmas
+bells»), либо спокойная праздничная инструментальная.
+
+═══════════════════════════════════════════════════════════
+СОВЕТЫ
+═══════════════════════════════════════════════════════════
+• Генерируйте каждую сцену 2–3 раза и берите лучший вариант.
+• Если сцена с несколькими героями «ломает» лица, оставьте в кадре
+  1–2 героя крупно, а остальных на заднем плане.
+• Если ящик в сцене 3 снова открывается криво, используйте вариант,
+  где ящик выдвигается сам, без рук: уберите из промпта «pulls open»
+  и напишите «a wide deep drawer slowly opens by itself».
+• Пришлите готовые сцены — я соберу мультик с титрами, логотипом,
+  переходами и (если нужно) озвучкой.
